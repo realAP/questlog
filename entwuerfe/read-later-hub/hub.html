@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Hub, Varianten</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* A: große Karten */
+  .ka { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 24px; background: var(--c2); }
+  .ka b { font-size: 22px; font-weight: 600; display: block; } .ka span { font-size: 15px; color: var(--mu); }
+  .ka .go { margin-left: auto; color: var(--qu); transform: rotate(180deg); }
+  .gridA { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .gridA .ka { flex-direction: column; align-items: flex-start; padding: 26px; min-height: 220px; }
+  .gridA .ka .go { display: none; } .gridA .ka .st { margin-top: auto; }
+  /* B: Kacheln mit Zahl */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 22px 10px 18px; border-radius: 20px; background: var(--c2); text-align: center; }
+  .tile .num { font-size: 34px; font-weight: 700; line-height: 1; margin: 12px 0 2px; font-variant-numeric: tabular-nums; }
+  .tile b { font-size: 17px; } .tile span { font-size: 13px; color: var(--mu); }
+  .tilesD { grid-template-columns: repeat(4, 1fr); gap: 20px; } .tilesD .tile { padding: 32px 16px 26px; }
+  /* C: gruppierte Zeilen */
+  .grp { border-radius: 20px; background: var(--c2); overflow: hidden; }
+  .grp a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 72px; }
+  .grp a + a { border-top: 1px solid var(--c3); }
+  .grp .appicon { width: 44px; height: 44px; border-radius: 12px; } .grp .appicon .i { width: 24px; height: 24px; }
+  .grp b { font-size: 17px; font-weight: 600; display: block; } .grp small { font-size: 15px; color: var(--mu); }
+  .grp .go { margin-left: auto; color: var(--qu); transform: rotate(180deg); width: 18px; height: 18px; }
+  .grpD { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .grpD a + a { border-top: 0; } .grpD a:nth-child(2n) { border-left: 1px solid var(--c3); }
+  .dwrap { flex: 1; padding: 40px 64px; display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Hub: Varianten</h1>
+  <p>Die Einstiegsseite mit einer Kachel pro Unter-App und einem kurzen Live-Status. Alle Farben, Radien und Schriftgrößen kommen aus DESIGN.md. Neu ist nur das Desktop-Raster. Antippen vergrößert einen Rahmen.</p>
+  <nav><a href="index.html">Übersicht</a><a class="on" href="hub.html">Hub</a><a href="liste.html">Liste</a><a href="detail.html">Detail</a><a href="lesemodus.html">Lesemodus</a></nav>
+
+  <!-- ============ A ============ -->
+  <section class="variant">
+    <h2>A: Große Karten <small>wie die Fokus-Karte der Übersicht</small></h2>
+    <ul class="terms">
+      <li><b>Karte</b> pro Unter-App in <code>base-200</code>, Radius 24, Symbol im getönten Quadrat, Name in 22 px, Status in 15 px darunter.</li>
+      <li>Handy: untereinander, ganze Karte ist der Link. Desktop: drei nebeneinander im Raster, Status rutscht nach unten.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <p class="date" style="margin:12px 0 0">Samstag, 28. November</p>
+        <h1 class="h1">Questlog</h1>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:22px">
+          <a class="ka"><span class="appicon"><svg data-i="basket"></svg></span><div><b>Haushalt</b><span>2 Quests warten</span></div><svg data-i="back" class="go"></svg></a>
+          <a class="ka"><span class="appicon"><svg data-i="book"></svg></span><div><b>Read Later</b><span>14 ungelesen</span></div><svg data-i="back" class="go"></svg></a>
+        </div>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk"><div class="dwrap">
+        <p class="date" style="margin:0">Samstag, 28. November</p>
+        <h1 class="h1" style="margin-bottom:28px">Questlog</h1>
+        <div class="gridA">
+          <a class="ka"><span class="appicon big"><svg data-i="basket"></svg></span><b style="margin-top:18px">Haushalt</b><span class="st">2 Quests warten</span></a>
+          <a class="ka"><span class="appicon big"><svg data-i="book"></svg></span><b style="margin-top:18px">Read Later</b><span class="st">14 ungelesen</span></a>
+        </div>
+      </div></div></div><figcaption><b>Desktop</b></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="variant">
+    <h2>B: Kacheln mit Zahl <small>die Zahl ist das Größte</small></h2>
+    <ul class="terms">
+      <li><b>Kachel</b> wie in <code>entwuerfe/allgemein/login-uebersicht.html</code>: zwei nebeneinander auf dem Handy, vier im Desktop-Raster.</li>
+      <li>Der Live-Status steht als große Zahl in der Mitte, darunter Name und was die Zahl bedeutet. Man sieht auf einen Blick, wo etwas liegt.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <p class="date" style="margin:12px 0 0">Samstag, 28. November</p>
+        <h1 class="h1">Questlog</h1>
+        <div class="tiles" style="margin-top:22px">
+          <a class="tile"><span class="appicon"><svg data-i="basket"></svg></span><span class="num">2</span><b>Haushalt</b><span>Quests warten</span></a>
+          <a class="tile"><span class="appicon"><svg data-i="book"></svg></span><span class="num">14</span><b>Read Later</b><span>ungelesen</span></a>
+        </div>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk"><div class="dwrap">
+        <p class="date" style="margin:0">Samstag, 28. November</p>
+        <h1 class="h1" style="margin-bottom:28px">Questlog</h1>
+        <div class="tiles tilesD">
+          <a class="tile"><span class="appicon"><svg data-i="basket"></svg></span><span class="num">2</span><b>Haushalt</b><span>Quests warten</span></a>
+          <a class="tile"><span class="appicon"><svg data-i="book"></svg></span><span class="num">14</span><b>Read Later</b><span>ungelesen</span></a>
+        </div>
+      </div></div></div><figcaption><b>Desktop</b></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="variant">
+    <h2>C: Gruppierte Zeilen <small>wie die iOS-Einstellungen</small></h2>
+    <ul class="terms">
+      <li>Eine <b>Gruppe</b> in <code>base-200</code> mit einer Zeile pro Unter-App, getrennt durch eine Linie. Rechts die Zahl als <b>Badge</b> und ein Pfeil.</li>
+      <li>Am kompaktesten, bleibt auch bei fünf oder sechs Unter-Apps ruhig. Desktop: zwei Spalten.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <p class="date" style="margin:12px 0 0">Samstag, 28. November</p>
+        <h1 class="h1">Questlog</h1>
+        <div class="grp" style="margin-top:22px">
+          <a><span class="appicon"><svg data-i="basket"></svg></span><div><b>Haushalt</b><small>Quests warten</small></div><span class="badge p" style="margin-left:auto">2</span><svg data-i="back" class="go" style="margin-left:4px"></svg></a>
+          <a><span class="appicon"><svg data-i="book"></svg></span><div><b>Read Later</b><small>ungelesen</small></div><span class="badge p" style="margin-left:auto">14</span><svg data-i="back" class="go" style="margin-left:4px"></svg></a>
+        </div>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk"><div class="dwrap">
+        <p class="date" style="margin:0">Samstag, 28. November</p>
+        <h1 class="h1" style="margin-bottom:28px">Questlog</h1>
+        <div class="grp grpD">
+          <a><span class="appicon"><svg data-i="basket"></svg></span><div><b>Haushalt</b><small>Quests warten</small></div><span class="badge p" style="margin-left:auto">2</span><svg data-i="back" class="go" style="margin-left:4px"></svg></a>
+          <a><span class="appicon"><svg data-i="book"></svg></span><div><b>Read Later</b><small>ungelesen</small></div><span class="badge p" style="margin-left:auto">14</span><svg data-i="back" class="go" style="margin-left:4px"></svg></a>
+        </div>
+      </div></div></div><figcaption><b>Desktop</b></figcaption></figure>
+    </div>
+  </section>
+
+  <div class="note"><b>Meine Einschätzung:</b> A. Es sind erst zwei Unter-Apps, große Karten füllen den Bildschirm ruhig und passen zur Übersicht im Haushalt. B lenkt mit den großen Zahlen eher Richtung „Druck“. C lohnt sich erst ab vier oder mehr Unter-Apps.<br>
+  <b>Offen:</b> Das Symbol für Haushalt ist hier der Wäschekorb aus <code>icons.html</code>, für Read Later ein neues Buch-Symbol in derselben Strichart.</div>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>

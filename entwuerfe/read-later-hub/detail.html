@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Read-Later-Detail, Varianten</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .t30 { font-size: 30px; font-weight: 600; line-height: 1.2; margin: 6px 0 0; }
+  .grp { border-radius: 20px; background: var(--c2); overflow: hidden; }
+  .grp > div { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 56px; font-size: 17px; }
+  .grp > div + div { border-top: 1px solid var(--c3); }
+  .grp .v { margin-left: auto; color: var(--mu); font-size: 15px; display: flex; align-items: center; gap: 4px; }
+  .grp .v .i { width: 16px; height: 16px; transform: rotate(180deg); }
+  .grp .lead { color: var(--mu); }
+  .sheetbg { position: absolute; inset: 0; z-index: 1; background: oklch(0% 0 0 / .35); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 20px 34px; border-radius: 22px 22px 0 0; background: var(--bg); display: flex; flex-direction: column; gap: 14px; z-index: 2; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--c3); align-self: center; }
+  .q15 { font-size: 15px; color: var(--mu); margin: 0; }
+  .readcard { padding: 18px; border-radius: 24px; background: var(--c2); display: flex; flex-direction: column; gap: 6px; }
+  .readcard a.open { all: unset; display: flex; align-items: center; gap: 6px; color: var(--p); font-size: 17px; font-weight: 600; margin-top: 8px; }
+  .titlecheck { display: flex; gap: 14px; align-items: flex-start; } .titlecheck .check { width: 36px; height: 36px; margin-top: 10px; }
+  .run { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--mu); } .run .i { width: 18px; height: 18px; }
+  /* Desktop */
+  .two { flex: 1; display: flex; min-height: 0; }
+  .two .left { width: 400px; flex: none; border-right: 1px solid var(--c3); padding: 24px; display: flex; flex-direction: column; }
+  .two .right { flex: 1; padding: 36px 56px; display: flex; flex-direction: column; gap: 16px; max-width: 800px; }
+  .mini { padding: 12px 10px; border-radius: 14px; font-size: 16px; font-weight: 500; } .mini.sel { background: var(--c2); }
+  .mini small { display: block; font-size: 13px; color: var(--mu); font-weight: 400; margin-top: 2px; }
+  .acts { display: flex; gap: 12px; align-items: center; } .acts .btn { width: auto; padding: 0 24px; }
+  .cols { display: grid; grid-template-columns: 1fr 300px; gap: 28px; align-items: start; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Read-Later-Detail: Varianten</h1>
+  <p>Ein Eintrag mit allem, was man nachträglich einstellt: Dringlichkeit, Erinnerung, Gelesen samt Lesezeit. Die Zusammenfassung bleibt im MVP leer, ihr Platz ist aber vorgesehen. Die Varianten unterscheiden sich vor allem darin, was die Hauptaktion ist und wie die Lesezeit erfasst wird.</p>
+  <nav><a href="index.html">Übersicht</a><a href="hub.html">Hub</a><a href="liste.html">Liste</a><a class="on" href="detail.html">Detail</a><a href="lesemodus.html">Lesemodus</a></nav>
+
+  <!-- ============ A ============ -->
+  <section class="variant">
+    <h2>A: Öffnen als Hauptaktion <small>Lesezeit danach im Sheet</small></h2>
+    <ul class="terms">
+      <li>Oben Typ und Domain, darunter der Titel in 30 px wie ein <b>Schritt-Titel</b>. Dann die Pille zur HN-Diskussion und der leere Platz für die Zusammenfassung.</li>
+      <li>Einstellungen als <b>Gruppe</b> mit zwei Zeilen: Dringlichkeit (kleine Segment-Leiste) und Erinnerung.</li>
+      <li><b>Hauptaktion</b> „Öffnen“, darüber die <b>Zweitaktion</b> „Gelesen“. Nach „Gelesen“ fragt ein <b>Sheet</b> mit der Zeitwahl, wie lange es gedauert hat.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span></div>
+        <p class="tag" style="margin-top:8px"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev · heute</p>
+        <h2 class="t30">Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+        <a class="pill" style="align-self:flex-start;margin-top:16px"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf Hacker News</a>
+        <div class="empty" style="margin-top:16px">Zusammenfassung kommt später.</div>
+        <div class="grp" style="margin-top:16px">
+          <div><svg data-i="flag" class="lead"></svg>Dringend<span class="v"><span class="seg small" style="width:150px;height:34px"><span class="on">Nein</span><span>Ja</span></span></span></div>
+          <div><svg data-i="bell" class="lead"></svg>Erinnern<span class="v">Nie<svg data-i="back"></svg></span></div>
+        </div>
+        <div class="spacer"></div>
+        <a class="btn second" style="margin-bottom:10px"><svg data-i="check"></svg>Gelesen</a>
+        <a class="btn primary"><svg data-i="external"></svg>Öffnen</a>
+      </div></div></div><figcaption><b>Handy:</b> Detail</figcaption></figure>
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span></div>
+        <h2 class="t30">Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+      </div>
+        <div class="sheetbg"></div>
+        <div class="sheet">
+          <span class="grab"></span>
+          <p style="font-size:22px;font-weight:600;margin:4px 0 0">Gelesen</p>
+          <p class="q15">Wie lange hast du gelesen?</p>
+          <div class="seg"><span>5 Min</span><span class="on">15 Min</span><span>30 Min</span><span>Andere</span></div>
+          <a class="btn primary" style="margin-top:8px">Fertig</a>
+          <a class="btn ghost">Überspringen</a>
+        </div>
+      </div></div><figcaption><b>Handy:</b> nach „Gelesen“</figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later/42"><div class="two">
+        <div class="left">
+          <h1 class="h1" style="margin-bottom:12px">Read Later</h1>
+          <div class="mini sel">Warum wir unsere Queue zurück nach Postgres geholt haben<small>blog.fastqueue.dev · heute</small></div>
+          <div class="mini">The hidden cost of feature flags<small>martinsnotes.io · gestern</small></div>
+          <div class="mini">Spring Modulith in 20 Minuten<small>youtube.com · vor 2 Tagen</small></div>
+          <div class="mini">A gentle guide to CRDTs<small>crdt-notes.org · vor 4 Tagen</small></div>
+        </div>
+        <div class="right">
+          <p class="tag"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev · heute</p>
+          <h2 class="t30" style="margin:0">Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+          <div class="cols">
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <div class="empty">Zusammenfassung kommt später.</div>
+              <div class="acts"><a class="btn primary"><svg data-i="external"></svg>Öffnen</a><a class="btn second"><svg data-i="check"></svg>Gelesen</a></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <a class="pill"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf HN</a>
+              <div class="grp">
+                <div><svg data-i="flag" class="lead"></svg>Dringend<span class="v"><span class="seg small" style="width:120px;height:34px"><span class="on">Nein</span><span>Ja</span></span></span></div>
+                <div><svg data-i="bell" class="lead"></svg>Erinnern<span class="v">Nie<svg data-i="back"></svg></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div></div><figcaption><b>Desktop:</b> Einstellungen rechts neben der Zusammenfassung.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="variant">
+    <h2>B: Gelesen als Hauptaktion <small>Lesezeit immer sichtbar</small></h2>
+    <ul class="terms">
+      <li>Oben eine <b>Lesekarte</b> in <code>base-200</code> mit Typ, Titel und dem Link „Öffnen“ in <code>primary</code>. Darunter die Pille zur HN-Diskussion.</li>
+      <li>Unten fest: „Wie lange hast du gelesen?“ als <b>Segment-Leiste</b>, darunter die <b>Hauptaktion</b> „Gelesen“. Kein Sheet, ein Tipp weniger.</li>
+      <li>Dringlichkeit und Erinnerung als zwei schmale Zeilen zwischen Karte und Lesezeit.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span></div>
+        <div class="readcard" style="margin-top:8px">
+          <p class="tag" style="margin:0"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev</p>
+          <h2 style="font-size:22px;font-weight:600;line-height:1.25;margin:0">Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+          <a class="open"><svg data-i="external"></svg>Öffnen</a>
+        </div>
+        <a class="pill" style="align-self:flex-start;margin-top:14px"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf Hacker News</a>
+        <div class="empty" style="margin-top:14px">Zusammenfassung kommt später.</div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:15px" class="mu"><span class="tag" style="font-size:15px"><svg data-i="flag"></svg>Nicht dringend</span><span class="tag" style="font-size:15px"><svg data-i="bell"></svg>Keine Erinnerung</span></div>
+        <div class="spacer"></div>
+        <p class="q15" style="margin-bottom:10px">Wie lange hast du gelesen?</p>
+        <div class="seg" style="margin-bottom:12px"><span>5 Min</span><span class="on">15 Min</span><span>30 Min</span><span>Andere</span></div>
+        <a class="btn primary"><svg data-i="check"></svg>Gelesen</a>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later/42"><div class="two">
+        <div class="left">
+          <h1 class="h1" style="margin-bottom:12px">Read Later</h1>
+          <div class="mini sel">Warum wir unsere Queue zurück nach Postgres geholt haben<small>blog.fastqueue.dev · heute</small></div>
+          <div class="mini">The hidden cost of feature flags<small>martinsnotes.io · gestern</small></div>
+          <div class="mini">Spring Modulith in 20 Minuten<small>youtube.com · vor 2 Tagen</small></div>
+          <div class="mini">A gentle guide to CRDTs<small>crdt-notes.org · vor 4 Tagen</small></div>
+        </div>
+        <div class="right">
+          <div class="readcard">
+            <p class="tag" style="margin:0"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev · heute</p>
+            <h2 style="font-size:30px;font-weight:600;line-height:1.2;margin:0">Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+            <div style="display:flex;gap:24px;align-items:center"><a class="open"><svg data-i="external"></svg>Öffnen</a><a class="open" style="color:var(--mu);font-weight:400"><svg data-i="chat"></svg>214 Kommentare auf HN</a></div>
+          </div>
+          <div class="empty">Zusammenfassung kommt später.</div>
+          <div class="spacer"></div>
+          <p class="q15">Wie lange hast du gelesen?</p>
+          <div class="acts"><div class="seg" style="width:420px"><span>5 Min</span><span class="on">15 Min</span><span>30 Min</span><span>Andere</span></div><a class="btn primary"><svg data-i="check"></svg>Gelesen</a></div>
+        </div>
+      </div></div></div><figcaption><b>Desktop</b></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="variant">
+    <h2>C: Abhaken am Titel <small>Lesezeit wird gemessen</small></h2>
+    <ul class="terms">
+      <li>Neben dem Titel der <b>Abhaken</b>-Kreis wie bei den Quests. Antippen markiert als gelesen, mit kleiner Rückmeldung (Häkchen, kein Funkeln).</li>
+      <li>Nach „Öffnen“ zeigt die Seite „Liest seit 12 Min“. Die <b>Lesezeit</b> ist die Zeit von „Öffnen“ bis zum Abhaken, man gibt nichts ein. Korrigieren geht über „Mehr“.</li>
+      <li>Dringlichkeit, Erinnerung und Archivieren stecken hinter der <b>Zweitaktion</b> „Mehr“. Der Bildschirm zeigt nur Titel, Diskussion und Öffnen.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span><span class="mu" style="font-size:17px">Mehr</span></div>
+        <p class="tag" style="margin-top:8px"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev · heute</p>
+        <div class="titlecheck"><h2 class="t30" style="flex:1">Warum wir unsere Queue zurück nach Postgres geholt haben</h2><span class="check"><svg data-i="check"></svg></span></div>
+        <a class="pill" style="align-self:flex-start;margin-top:16px"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf Hacker News</a>
+        <div class="empty" style="margin-top:16px">Zusammenfassung kommt später.</div>
+        <div class="spacer"></div>
+        <p class="run" style="justify-content:center;margin:0 0 12px"><svg data-i="clock"></svg>Liest seit 12 Min</p>
+        <a class="btn primary"><svg data-i="external"></svg>Weiterlesen</a>
+      </div></div></div><figcaption><b>Handy:</b> nachdem der Artikel einmal geöffnet wurde</figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later/42"><div class="two">
+        <div class="left">
+          <h1 class="h1" style="margin-bottom:12px">Read Later</h1>
+          <div class="mini sel">Warum wir unsere Queue zurück nach Postgres geholt haben<small>blog.fastqueue.dev · heute</small></div>
+          <div class="mini">The hidden cost of feature flags<small>martinsnotes.io · gestern</small></div>
+          <div class="mini">Spring Modulith in 20 Minuten<small>youtube.com · vor 2 Tagen</small></div>
+          <div class="mini">A gentle guide to CRDTs<small>crdt-notes.org · vor 4 Tagen</small></div>
+        </div>
+        <div class="right">
+          <div style="display:flex;justify-content:space-between"><p class="tag" style="margin:0"><svg data-i="doc"></svg>Artikel · blog.fastqueue.dev · heute</p><span class="mu">Mehr</span></div>
+          <div class="titlecheck"><h2 class="t30" style="flex:1;margin:0">Warum wir unsere Queue zurück nach Postgres geholt haben</h2><span class="check"><svg data-i="check"></svg></span></div>
+          <div class="empty">Zusammenfassung kommt später.</div>
+          <div class="acts"><a class="btn primary"><svg data-i="external"></svg>Weiterlesen</a><a class="pill"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf HN</a><span class="run" style="margin-left:auto"><svg data-i="clock"></svg>Liest seit 12 Min</span></div>
+        </div>
+      </div></div></div><figcaption><b>Desktop</b></figcaption></figure>
+    </div>
+  </section>
+
+  <div class="note"><b>Meine Einschätzung:</b> A. Das Sheet fragt die Lesezeit genau dann, wenn sie anfällt, und lässt sich überspringen. C ist am bequemsten, misst aber falsch, wenn der Tab offen liegen bleibt oder du auf dem iPhone liest und am Desktop abhakst. B zeigt die Frage nach der Lesezeit, bevor du überhaupt angefangen hast.<br>
+  <b>Offen (#62):</b> Lesezeit eingeben (A, B) oder messen (C)? Und reicht für die Dringlichkeit „Ja / Nein“?</div>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>

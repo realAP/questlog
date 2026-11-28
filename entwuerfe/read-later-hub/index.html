@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Mocks für Read Later und Hub</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 18px; max-width: 960px; }
+  .views a { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 24px; background: var(--c2); }
+  .views b { font-size: 20px; font-weight: 600; display: block; } .views span.mu { font-size: 15px; }
+  table { border-collapse: collapse; margin-top: 10px; font-size: 15px; } td, th { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--c3); vertical-align: top; } th { font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Mocks für Phase 3: [Read Later + Hub]</h1>
+  <p>Etappe 1 (#51). Statische Mocks im Designsystem aus DESIGN.md, je Ansicht drei Varianten. Sie zeigen Anordnung und Bedienung, keine Animationen. Wähle pro Ansicht eine Variante, gern auch gemischt („Liste A, aber mit dem Eingabefeld aus B“). Hell oder dunkel folgt der Systemeinstellung.</p>
+  <div class="views">
+    <a href="hub.html"><span class="appicon"><svg data-i="basket"></svg></span><div><b>Hub</b><span class="mu">Handy und Desktop</span></div></a>
+    <a href="liste.html"><span class="appicon"><svg data-i="book"></svg></span><div><b>Liste</b><span class="mu">Handy und Desktop zweispaltig</span></div></a>
+    <a href="detail.html"><span class="appicon"><svg data-i="doc"></svg></span><div><b>Detail</b><span class="mu">mit Gelesen und Lesezeit</span></div></a>
+    <a href="lesemodus.html"><span class="appicon"><svg data-i="sparkle"></svg></span><div><b>Lesemodus</b><span class="mu">Zeit, Thema, Vorschläge</span></div></a>
+  </div>
+
+  <h2 style="font-size:22px;margin:40px 0 4px">Was die Varianten unterscheidet</h2>
+  <table>
+    <tr><th>Ansicht</th><th>A</th><th>B</th><th>C</th></tr>
+    <tr><td>Hub</td><td>Große Karten</td><td>Kacheln mit großer Zahl</td><td>Gruppierte Zeilen</td></tr>
+    <tr><td>Liste</td><td>Zeilen mit Abhaken, Lesemodus als Hauptaktion</td><td>Karten, Eingabefeld oben, Wischen für Gelesen</td><td>Zeitfrage oben, Liste nach Wochen gruppiert</td></tr>
+    <tr><td>Detail</td><td>Öffnen als Hauptaktion, Lesezeit im Sheet</td><td>Gelesen als Hauptaktion, Lesezeit immer sichtbar</td><td>Abhaken am Titel, Lesezeit gemessen</td></tr>
+    <tr><td>Lesemodus</td><td>Ein Bildschirm, dann Auswahl</td><td>Schritt für Schritt, ein Vorschlag nach dem anderen</td><td>Leseliste für heute, Budget läuft mit</td></tr>
+  </table>
+
+  <div class="note"><b>Was neu ist gegenüber DESIGN.md:</b> das Desktop-Layout (Raster, zwei Spalten mit Browserleiste), die Listenzeile und das Eingabefeld außerhalb des Logins (#17), der Zeitbalken als Budget und zwölf Symbole in derselben Strichart (Buch, Artikel, Video, Link, Diskussion, Glocke, Suche, Sortieren, Öffnen, Archiv, Fahne, Funkeln). Alles Übrige ist aus dem bestehenden Design übernommen.<br>
+  <b>Nicht als Mock:</b> Apple-Kurzbefehl und Bookmarklet haben keine eigene Oberfläche in Questlog, sie zeigen höchstens eine Systemmeldung „Gespeichert“.</div>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>
