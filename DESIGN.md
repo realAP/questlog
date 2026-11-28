@@ -325,7 +325,7 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 
 ### Wartungsseite
 
-[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu. Entwürfe dazu liegen in `entwuerfe/wartung-*.html`.
+[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu. Entwürfe dazu liegen in `entwuerfe/allgemein/wartung-*.html`.
 
 ---
 
@@ -345,7 +345,7 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 
 **Referenz für Aufbau und Verhalten:** [`templates/mockup/draft-laundry.html`](src/main/resources/templates/mockup/draft-laundry.html) mit [`static/js/draft.js`](src/main/resources/static/js/draft.js) (Konstanten `DESIGN`, `RING`, `EASE_*` ganz oben), [`templates/quest/overview.html`](src/main/resources/templates/quest/overview.html) und [`templates/login.html`](src/main/resources/templates/login.html).
 
-**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen in [`entwuerfe/`](entwuerfe/). Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
+**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen in [`entwuerfe/`](entwuerfe/), je Feature ein Unterordner (`allgemein`, `waesche`, `read-later-hub`). Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
 
 **Prüfen, ob ein Neubau stimmt:** Jeden Bildschirm aus [Abschnitt 8](#8-bildschirme) auf iPhone-15-Größe (390 × 844) hell und dunkel aufnehmen und neben die Bilder in `docs/design/` legen.
 
