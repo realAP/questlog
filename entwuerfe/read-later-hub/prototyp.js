@@ -47,7 +47,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 let S;
 function reset() {
   nextId = 1;
-  const keep = S ? { v: S.v, device: S.device } : { v: { hub: 'A', list: 'A', detail: 'A', read: 'A' }, device: 'phone' };
+  const keep = S ? { v: S.v, device: S.device, pick: S.pick } : { v: { hub: 'A', list: 'A', detail: 'A', read: 'A' }, device: 'phone', pick: true };
   S = {
     ...keep,
     items: SEED.map(([t, u, d, x]) => makeItem(t, u, d, x)),
@@ -58,6 +58,8 @@ function reset() {
     timers: {},
   };
 }
+// Auswahl des Users: Hub C, Liste A, Detail B, ohne Dringend, Erinnern, Lesezeit und Lesemodus
+const PICKED = { hub: 'C', list: 'A', detail: 'B', read: 'A' };
 const items = () => S.items.filter(i => !i.read && !i.archived);
 const byId = id => S.items.find(i => i.id === Number(id));
 function sorted(list) {
@@ -83,9 +85,9 @@ function pick() {
 // ---------- Bausteine ----------
 function meta(it, opts = {}) {
   const p = [`<span class="tag">${ico(it.type)}${esc(it.host)}</span>`, `<span class="tag">${age(it.days)}</span>`];
-  if (it.urgent) p.push(`<span class="tag urgent">${ico('flag')}Dringend</span>`);
+  if (it.urgent && !S.pick) p.push(`<span class="tag urgent">${ico('flag')}Dringend</span>`);
   if (it.hn && !opts.noHn) p.push(`<span class="tag">${ico('chat')}${it.hn}</span>`);
-  if (it.remind !== 'Nie' && !opts.noHn) p.push(`<span class="tag">${ico('bell')}${it.remind}</span>`);
+  if (it.remind !== 'Nie' && !opts.noHn && !S.pick) p.push(`<span class="tag">${ico('bell')}${it.remind}</span>`);
   return p.join('<span class="tag qu">·</span>');
 }
 const titleOf = it => it.loading ? `<span class="loading">Titel wird geladen …</span>` : esc(it.title);
@@ -140,17 +142,19 @@ function rowC(it) {
   return `<div class="rc ${S.cur === it.id && S.device === 'desk' ? 'sel' : ''}" data-act="open" data-id="${it.id}">${ico(it.type, 'ti')}<div><b>${titleOf(it)}</b><div class="m">${meta(it, { noHn: true })}</div></div></div>`;
 }
 function emptyList() {
-  return S.archive ? `<div class="empty" style="margin-top:14px">Im Archiv liegt nichts.</div>` : `<div class="empty" style="margin-top:14px">Alles gelesen. Neue Links kommen über das Plus oder das Teilen-Menü.</div>`;
+  return S.archive ? `<div class="empty" style="margin-top:14px">Im Archiv liegt nichts.</div>` : `<div class="empty" style="margin-top:14px">Alles gelesen. Neue Links kommen über ${S.pick ? '„Link einfügen“' : 'das Plus'} oder das Teilen-Menü.</div>`;
 }
 function list() {
   const v = S.v.list, its = listItems(), n = items().length;
-  const backHub = S.archive ? bar('Read Later', 'closeArchive') : bar('Questlog', 'goHub', v === 'B' ? '' : `<span class="iconbtn" data-act="addSheet">${ico('plus')}</span>`);
+  const backHub = S.archive ? bar('Read Later', 'closeArchive') : bar('Questlog', 'goHub', v === 'B' || S.pick ? '' : `<span class="iconbtn" data-act="addSheet">${ico('plus')}</span>`);
   const title = S.archive ? `<h1 class="h1">Archiv</h1><p class="count">${its.length} archiviert, lange nicht gelesen</p>` : `<h1 class="h1">Read Later</h1><p class="count">${n} ungelesen</p>`;
   const sortSeg = `<div class="seg small" style="margin:14px 0 4px"><span data-act="sort" data-v="new" class="${S.sort === 'new' ? 'on' : ''}">Neueste</span><span data-act="sort" data-v="urgent" class="${S.sort === 'urgent' ? 'on' : ''}">Dringend</span></div>`;
   const archiveLink = S.archive ? '' : `<a class="foot" data-act="openArchive">${ico('archive')}Archiv · ${S.items.filter(i => i.archived && !i.read).length}</a>`;
   if (v === 'A') {
-    return `<div class="scr">${backHub}${title}${sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
-      ${S.archive ? '' : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`}</div>`;
+    const main = S.pick ? `<a class="btn primary" data-act="addSheet" style="margin-top:12px">${ico('plus')}Link einfügen</a>`
+      : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
+    return `<div class="scr">${backHub}${title}${S.pick ? '<div style="height:10px"></div>' : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
+      ${S.archive ? '' : main}</div>`;
   }
   if (v === 'B') {
     return `<div class="scr">${backHub}${title.replace(/<p class="count">.*<\/p>/, '')}
@@ -188,10 +192,10 @@ function detail() {
         <p class="tag" style="margin:0">${ico(it.type)}${it.type === 'play' ? 'Video' : 'Artikel'} · ${esc(it.host)}</p>
         <h2 style="font-size:${desk ? 30 : 22}px;font-weight:600;line-height:1.25;margin:0">${titleOf(it)}</h2>
         <a class="linkp" data-act="openLink">${ico('external')}Öffnen</a></div>${readDone}${hn}${summary}
-      <div style="display:flex;justify-content:space-between;margin-top:16px">
+      ${S.pick ? '' : `<div style="display:flex;justify-content:space-between;margin-top:16px">
         <span class="tag ${it.urgent ? 'urgent' : ''}" style="font-size:15px" data-act="urgent" data-v="${it.urgent ? 0 : 1}">${ico('flag')}${it.urgent ? 'Dringend' : 'Nicht dringend'}</span>
-        <span class="tag" style="font-size:15px" data-act="remindSheet">${ico('bell')}${it.remind === 'Nie' ? 'Keine Erinnerung' : it.remind}</span></div></div>
-      ${it.read ? '' : `<p class="q15" style="margin:12px 0 10px">Wie lange hast du gelesen?</p><div style="margin-bottom:12px">${timeChoice('readMin', READS)}</div>
+        <span class="tag" style="font-size:15px" data-act="remindSheet">${ico('bell')}${it.remind === 'Nie' ? 'Keine Erinnerung' : it.remind}</span></div>`}</div>
+      ${it.read ? '' : S.pick ? `<div style="height:12px"></div><a class="btn primary" data-act="markReadNoTime">${ico('check')}Gelesen</a>` : `<p class="q15" style="margin:12px 0 10px">Wie lange hast du gelesen?</p><div style="margin-bottom:12px">${timeChoice('readMin', READS)}</div>
       <a class="btn primary" data-act="markRead">${ico('check')}Gelesen</a>`}</div>`;
   }
   const started = S.timers[it.id];
@@ -289,7 +293,7 @@ function screen() {
   if (S.view === 'hub') return hub();
   if (S.device === 'phone') return S.view === 'list' ? list() : S.view === 'detail' ? detail() : readMode();
   const right = S.view === 'detail' ? detail() : S.view === 'read' ? readMode()
-    : `<div class="emptyR"><span class="appicon big">${ico('book')}</span>Wähle links einen Eintrag${S.archive ? '' : '<br>oder starte den Lesemodus'}.</div>`;
+    : `<div class="emptyR"><span class="appicon big">${ico('book')}</span>Wähle links einen Eintrag${S.archive || S.pick ? '' : '<br>oder starte den Lesemodus'}.</div>`;
   return `<div class="two"><div class="left">${list().replace('<div class="scr">', '<div class="scr" style="padding:0 0 24px">')}</div><div class="right">${right}</div></div>`;
 }
 let lastKey = '';
@@ -466,11 +470,22 @@ const DESC = {
   },
 };
 const NAMES = { hub: 'Hub', list: 'Liste', detail: 'Detail', read: 'Lesemodus' };
+const PICK_TIPS = ['Hub: Read Later antippen, die Zahl rechts zählt live mit.', 'Liste: Kreis links antippen = gelesen, mit Rückgängig.', '„Link einfügen“ unten: Titel lädt nach. Probier denselben Link mit ?utm_source=x.', 'Detail: Gelesen unten, Öffnen in der Karte. Die Zusammenfassung kommt später.', 'Archiv unten in der Liste.'];
 function controls() {
   const cur = S.view;
+  if (S.pick) {
+    document.getElementById('ctl').innerHTML = `
+    <a class="back" href="index.html">‹ Mocks</a><h1>Prototyp</h1>
+    <div><label>Modus</label><div class="seg"><span data-c="pick" data-v="1" class="on">Deine Auswahl</span><span data-c="pick" data-v="0">Alle Varianten</span></div></div>
+    <div><label>Gerät</label><div class="seg"><span data-c="device" data-v="phone" class="${S.device === 'phone' ? 'on' : ''}">Handy</span><span data-c="device" data-v="desk" class="${S.device === 'desk' ? 'on' : ''}">Desktop</span></div></div>
+    <div class="desc"><b>Hub C · Liste A · Detail B</b><p class="hint" style="margin:6px 0 0">Ohne Dringend, Erinnern, Lesezeit und Lesemodus.</p><ul>${PICK_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></div>
+    <button class="reset" data-c="reset">Daten zurücksetzen</button>`;
+    fit(); return;
+  }
   const [name, tips] = DESC[cur][S.v[cur]];
   document.getElementById('ctl').innerHTML = `
     <a class="back" href="index.html">‹ Mocks</a><h1>Prototyp</h1>
+    <div><label>Modus</label><div class="seg"><span data-c="pick" data-v="1">Deine Auswahl</span><span data-c="pick" data-v="0" class="on">Alle Varianten</span></div></div>
     <p class="hint" style="margin:0">Pro Ansicht eine Variante wählen und durchklicken. Mischen geht. Nichts wird gespeichert.</p>
     <div><label>Gerät</label><div class="seg"><span data-c="device" data-v="phone" class="${S.device === 'phone' ? 'on' : ''}">Handy</span><span data-c="device" data-v="desk" class="${S.device === 'desk' ? 'on' : ''}">Desktop</span></div></div>
     ${Object.keys(NAMES).map(k => `<div class="${k === cur ? 'cur' : ''}"><label>${NAMES[k]}${k === cur ? ' · gerade offen' : ''}</label><div class="seg">${['A', 'B', 'C'].map(x => `<span data-c="${k}" data-v="${x}" class="${S.v[k] === x ? 'on' : ''}">${x}</span>`).join('')}</div></div>`).join('')}
@@ -482,9 +497,10 @@ document.getElementById('ctl').addEventListener('click', e => {
   const el = e.target.closest('[data-c]'); if (!el) return;
   const k = el.dataset.c;
   if (k === 'reset') reset();
+  else if (k === 'pick') { S.pick = el.dataset.v === '1'; S.v = S.pick ? { ...PICKED } : S.v; S.sheet = null; if (S.view === 'read') S.view = 'list'; }
   else if (k === 'device') { S.device = el.dataset.v; S.sheet = null; if (S.device === 'phone' && S.view === 'list') S.cur = null; }
   else { S.v[k] = el.dataset.v; if (k === 'read') S.read.step = 1; }
-  location.hash = Object.entries(S.v).map(([a, b]) => a + '=' + b).join('&') + '&device=' + S.device;
+  location.hash = (S.pick ? 'auswahl' : Object.entries(S.v).map(([a, b]) => a + '=' + b).join('&')) + '&device=' + S.device;
   render();
 });
 function fit() { // Gerät in die Bühne einpassen
@@ -498,8 +514,9 @@ window.addEventListener('resize', fit);
 
 // Start: Varianten aus dem Link übernehmen, z. B. prototyp.html#hub=A&list=B&detail=A&read=C&device=phone
 reset();
+S.v = { ...PICKED };
 new URLSearchParams(location.hash.slice(1)).forEach((val, key) => {
   if (key === 'device' && ['phone', 'desk'].includes(val)) S.device = val;
-  else if (S.v[key] && ['A', 'B', 'C'].includes(val)) S.v[key] = val;
+  else if (S.v[key] && ['A', 'B', 'C'].includes(val)) { S.v[key] = val; S.pick = false; }
 });
 render();
