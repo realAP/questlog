@@ -53,7 +53,7 @@ function reset() {
     items: SEED.map(([t, u, d, x]) => makeItem(t, u, d, x)),
     view: 'hub', sort: 'new', archive: false, cur: null, from: 'list',
     sheet: null, moment: false, toast: null, leaving: null,
-    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '' },
+    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '', q: '' },
     read: { step: 1, picks: [], idx: 0, shuffle: 0, done: [] },
     timers: {},
   };
@@ -66,7 +66,12 @@ function sorted(list) {
   const l = [...list];
   return S.sort === 'urgent' ? l.sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || a.days - b.days) : l.sort((a, b) => a.days - b.days);
 }
-const listItems = () => sorted(S.archive ? S.items.filter(i => i.archived && !i.read) : items());
+// Suche nach Titel (nur im Auswahl-Modus): Groß-/Kleinschreibung egal, alle Wörter müssen vorkommen
+const matches = it => { const q = S.inputs.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(w => (it.title || '').toLowerCase().includes(w)); };
+const listItems = () => sorted((S.archive ? S.items.filter(i => i.archived && !i.read) : items()).filter(i => !S.pick || matches(i)));
+function searchField() {
+  return `<div class="fieldwrap" style="margin:14px 0 6px">${ico('search')}<input class="field" type="search" data-input="q" placeholder="Titel suchen" autocomplete="off" value="${esc(S.inputs.q)}"></div>`;
+}
 
 // Vorschläge: Dringendes zuerst, dann das Älteste; so viele, wie ins Budget passen, höchstens fünf.
 function pick() {
@@ -142,6 +147,7 @@ function rowC(it) {
   return `<div class="rc ${S.cur === it.id && S.device === 'desk' ? 'sel' : ''}" data-act="open" data-id="${it.id}">${ico(it.type, 'ti')}<div><b>${titleOf(it)}</b><div class="m">${meta(it, { noHn: true })}</div></div></div>`;
 }
 function emptyList() {
+  if (S.pick && S.inputs.q.trim()) return `<div class="empty" style="margin-top:14px">Kein Titel passt zu „${esc(S.inputs.q.trim())}“.</div>`;
   return S.archive ? `<div class="empty" style="margin-top:14px">Im Archiv liegt nichts.</div>` : `<div class="empty" style="margin-top:14px">Alles gelesen. Neue Links kommen über ${S.pick ? '„Link einfügen“' : 'das Plus'} oder das Teilen-Menü.</div>`;
 }
 function list() {
@@ -153,7 +159,7 @@ function list() {
   if (v === 'A') {
     const main = S.pick ? `<a class="btn primary" data-act="addSheet" style="margin-top:12px">${ico('plus')}Link einfügen</a>`
       : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
-    return `<div class="scr">${backHub}${title}${S.pick ? '<div style="height:10px"></div>' : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
+    return `<div class="scr">${backHub}${title}${S.pick ? searchField() : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
       ${S.archive ? '' : main}</div>`;
   }
   if (v === 'B') {
@@ -360,8 +366,8 @@ const A = {
   goHub() { S.view = 'hub'; S.cur = null; },
   house() { toast('Der Haushalt ist nicht Teil dieses Prototyps'); },
   goList() { S.view = 'list'; S.archive = false; S.cur = null; },
-  openArchive() { S.archive = true; S.view = 'list'; S.cur = null; },
-  closeArchive() { S.archive = false; S.cur = null; S.view = 'list'; },
+  openArchive() { S.inputs.q = ''; S.archive = true; S.view = 'list'; S.cur = null; },
+  closeArchive() { S.inputs.q = ''; S.archive = false; S.cur = null; S.view = 'list'; },
   sort(d) { S.sort = d.v; },
   addSheet() { S.sheet = 'add'; },
   closeSheet() { S.sheet = S.sheet === 'remind' && S.v.detail === 'C' && S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
@@ -417,7 +423,7 @@ dev.addEventListener('click', e => {
   if (el.dataset.act === 'open' && S.view === 'read' && !el.dataset.from) el.dataset.from = 'read';
   if (!A[el.dataset.act]({ ...el.dataset })) render();
 });
-dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; });
+dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; if (k === 'q') render(); });
 dev.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.enter) { A[e.target.dataset.enter]({}); render(); } });
 // Wischen nach links markiert in Liste B als gelesen
 dev.addEventListener('pointerdown', e => {
@@ -470,7 +476,7 @@ const DESC = {
   },
 };
 const NAMES = { hub: 'Hub', list: 'Liste', detail: 'Detail', read: 'Lesemodus' };
-const PICK_TIPS = ['Hub: Read Later antippen, die Zahl rechts zählt live mit.', 'Liste: Kreis links antippen = gelesen, mit Rückgängig.', '„Link einfügen“ unten: Titel lädt nach. Probier denselben Link mit ?utm_source=x.', 'Detail: Gelesen unten, Öffnen in der Karte. Die Zusammenfassung kommt später.', 'Archiv unten in der Liste.'];
+const PICK_TIPS = ['Hub: Read Later antippen, die Zahl rechts zählt live mit.', 'Liste: Kreis links antippen = gelesen, mit Rückgängig.', '„Link einfügen“ unten: Titel lädt nach. Probier denselben Link mit ?utm_source=x.', 'Detail: Gelesen unten, Öffnen in der Karte. Die Zusammenfassung kommt später.', 'Suche oben in der Liste: filtert beim Tippen nach Titel, z. B. „postgres“.', 'Archiv unten in der Liste.'];
 function controls() {
   const cur = S.view;
   if (S.pick) {
