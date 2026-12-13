@@ -2,6 +2,7 @@
 // Ein Zustand, eine render()-Funktion; Klicks laufen über data-act, Eingaben über data-input.
 ICONS.minus = '<path d="M5 12h14"/>';
 ICONS.tag = '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>';
+ICONS.trash = '<path d="M4.5 7h15M9.5 7V4.8a.8.8 0 0 1 .8-.8h3.4a.8.8 0 0 1 .8.8V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5.5M14 11v5.5"/>';
 ICONS.x = '<path d="M6 6l12 12M18 6L6 18"/>';
 const ico = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
 
@@ -210,8 +211,8 @@ function tagsPage() {
   const A_ = S.catV === 'A', names = labelNames(), desk = S.device === 'desk';
   return `<div class="scr">${desk ? '' : bar('Read Later', 'closeTags')}<div class="scroll">
     <h1 class="h1">${A_ ? 'Tags' : 'Kategorien'}</h1><p class="count">${names.length} ${A_ ? 'Tags' : 'Kategorien'}</p>
-    <p class="q15" style="margin:14px 0">${A_ ? 'Antippen zum Umbenennen oder Löschen. Benennst du einen Tag wie einen anderen, werden beide zusammengeführt.' : 'Antippen zum Umbenennen oder Löschen. Gleicher Name wie eine andere Kategorie führt beide zusammen.'}</p>
-    <div class="grp">${names.map(t => `<div data-act="tagEdit" data-v="${esc(t)}">${ico('tag', 'lead')}${esc(t)}<span class="v">${usage(t)}${ico('back', 'go')}</span></div>`).join('')}
+    <p class="q15" style="margin:14px 0">${A_ ? 'Papierkorb löscht sofort, mit Rückgängig. Antippen zum Umbenennen. Benennst du einen Tag wie einen anderen, werden beide zusammengeführt.' : 'Papierkorb löscht sofort, mit Rückgängig. Antippen zum Umbenennen. Gleicher Name wie eine andere Kategorie führt beide zusammen.'}</p>
+    <div class="grp tagl">${names.map(t => `<div data-act="tagEdit" data-v="${esc(t)}">${ico('tag', 'lead')}${esc(t)}<span class="v">${usage(t)}</span><span class="del" data-act="labelDelete" data-v="${esc(t)}" title="Löschen">${ico('trash')}</span></div>`).join('')}
     ${A_ ? '' : `<div data-act="tagEdit" data-v="" style="color:var(--p)">${ico('plus')}Kategorie hinzufügen</div>`}</div>
     ${desk ? `<a class="foot" data-act="closeTags">${ico('back')}Zurück zur Liste</a>` : ''}</div></div>`;
 }
@@ -500,8 +501,8 @@ const A = {
     S.sheet = null; S.editTag = null;
     toast(!old ? `„${nu}“ hinzugefügt` : merged ? `Mit „${nu}“ zusammengeführt` : `Umbenannt in „${nu}“`);
   },
-  labelDelete() {
-    const old = S.editTag, snap = S.items.map(i => [i.id, [...i.tags], i.cat]), cats = [...S.cats];
+  labelDelete(d) {
+    const old = d.v || S.editTag, snap = S.items.map(i => [i.id, [...i.tags], i.cat]), cats = [...S.cats];
     if (S.catV === 'A') S.items.forEach(i => { i.tags = i.tags.filter(t => t !== old); });
     else { S.items.forEach(i => { if (i.cat === old) i.cat = null; }); S.cats = S.cats.filter(c => c !== old); }
     if (S.filter === old) S.filter = null;

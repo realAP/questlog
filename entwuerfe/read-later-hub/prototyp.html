@@ -135,6 +135,10 @@
   .chip.sm { height: 32px; padding: 0 12px; font-size: 14px; }
   .chip:active { transform: scale(.97); }
   .tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tagl > * { padding-right: 6px; } .tagl .v { margin-right: 2px; }
+  .tagl .del { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--mu); cursor: pointer; flex: none; }
+  .tagl .del:hover { color: var(--color-error); background: color-mix(in oklch, var(--color-error) 10%, transparent); } .tagl .del:active { transform: scale(.92); }
+  .tagl .del .i { width: 20px; height: 20px; }
   .feet { display: flex; gap: 18px; flex-wrap: wrap; } .btn.danger { color: var(--color-error); }
   .fieldwrap.sw input { padding-right: 54px; }
   .fieldwrap .tagbtn { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--mu); cursor: pointer; transition: background .2s cubic-bezier(.65,0,.35,1), color .2s cubic-bezier(.65,0,.35,1); }
