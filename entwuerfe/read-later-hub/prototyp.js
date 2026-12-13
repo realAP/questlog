@@ -211,8 +211,10 @@ function tagsPage() {
   const A_ = S.catV === 'A', names = labelNames(), desk = S.device === 'desk';
   return `<div class="scr">${desk ? '' : bar('Read Later', 'closeTags')}<div class="scroll">
     <h1 class="h1">${A_ ? 'Tags' : 'Kategorien'}</h1><p class="count">${names.length} ${A_ ? 'Tags' : 'Kategorien'}</p>
-    <p class="q15" style="margin:14px 0">${A_ ? 'Papierkorb löscht sofort, mit Rückgängig. Antippen zum Umbenennen. Benennst du einen Tag wie einen anderen, werden beide zusammengeführt.' : 'Papierkorb löscht sofort, mit Rückgängig. Antippen zum Umbenennen. Gleicher Name wie eine andere Kategorie führt beide zusammen.'}</p>
-    <div class="grp tagl">${names.map(t => `<div data-act="tagEdit" data-v="${esc(t)}">${ico('tag', 'lead')}${esc(t)}<span class="v">${usage(t)}</span><span class="del" data-act="labelDelete" data-v="${esc(t)}" title="Löschen">${ico('trash')}</span></div>`).join('')}
+    <p class="q15" style="margin:14px 0">${A_ ? 'Papierkorb fragt nach und löscht dann. Antippen zum Umbenennen. Benennst du einen Tag wie einen anderen, werden beide zusammengeführt.' : 'Papierkorb fragt nach und löscht dann. Antippen zum Umbenennen. Gleicher Name wie eine andere Kategorie führt beide zusammen.'}</p>
+    <div class="grp tagl">${names.map(t => S.confirmDel === t
+      ? `<div class="confirm"><span class="ct">„${esc(t)}“ löschen?<small>${usage(t) ? `Wird bei ${usage(t)} ${usage(t) === 1 ? 'Eintrag' : 'Einträgen'} entfernt.` : 'Wird von keinem Eintrag benutzt.'}</small></span><span class="cbtn" data-act="confirmCancel">Abbrechen</span><span class="cbtn danger" data-act="labelDelete" data-v="${esc(t)}">Löschen</span></div>`
+      : `<div data-act="tagEdit" data-v="${esc(t)}">${ico('tag', 'lead')}${esc(t)}<span class="v">${usage(t)}</span><span class="del" data-act="confirmAsk" data-v="${esc(t)}" title="Löschen">${ico('trash')}</span></div>`).join('')}
     ${A_ ? '' : `<div data-act="tagEdit" data-v="" style="color:var(--p)">${ico('plus')}Kategorie hinzufügen</div>`}</div>
     ${desk ? `<a class="foot" data-act="closeTags">${ico('back')}Zurück zur Liste</a>` : ''}</div></div>`;
 }
@@ -486,9 +488,9 @@ const A = {
     S.inputs.tag = '';
   },
   newCat(d) { S.newCat = S.newCat === d.v ? null : d.v; },
-  openTags() { S.view = 'tags'; S.sheet = null; S.cur = null; S.archive = false; },
+  openTags() { S.confirmDel = null; S.view = 'tags'; S.sheet = null; S.cur = null; S.archive = false; },
   closeTags() { S.view = 'list'; S.cur = null; },
-  tagEdit(d) { S.lastIn = null; S.editTag = d.v || null; S.inputs.rename = d.v || ''; S.sheet = 'tagEdit'; },
+  tagEdit(d) { S.lastIn = null; S.confirmDel = null; S.editTag = d.v || null; S.inputs.rename = d.v || ''; S.sheet = 'tagEdit'; },
   renameSave() {
     const old = S.editTag, nu0 = S.inputs.rename.trim(); if (!nu0) return;
     const merged = labelNames().find(t => t !== old && t.toLowerCase() === nu0.toLowerCase()), nu = merged || nu0;
@@ -501,7 +503,10 @@ const A = {
     S.sheet = null; S.editTag = null;
     toast(!old ? `„${nu}“ hinzugefügt` : merged ? `Mit „${nu}“ zusammengeführt` : `Umbenannt in „${nu}“`);
   },
+  confirmAsk(d) { S.confirmDel = d.v; },
+  confirmCancel() { S.confirmDel = null; },
   labelDelete(d) {
+    S.confirmDel = null;
     const old = d.v || S.editTag, snap = S.items.map(i => [i.id, [...i.tags], i.cat]), cats = [...S.cats];
     if (S.catV === 'A') S.items.forEach(i => { i.tags = i.tags.filter(t => t !== old); });
     else { S.items.forEach(i => { if (i.cat === old) i.cat = null; }); S.cats = S.cats.filter(c => c !== old); }
