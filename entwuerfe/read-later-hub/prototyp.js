@@ -16,6 +16,7 @@ const SEED = [
   ['Designing calm technology', 'https://calmtech.example.com/essay', 23, { hn: 302, min: 14 }],
   ['Notes on Raft', 'https://raft.example.org/notes', 45, { archived: true, min: 18 }],
   ['Rewriting our CLI in Go', 'https://cli.example.com/go', 52, { archived: true, hn: 19, min: 8 }],
+  ['Understanding Postgres VACUUM', 'https://pgblog.dev/vacuum', 20, { read: true, hn: 64, min: 12 }],
 ];
 const STD_MIN = { doc: 10, play: 20 }; // Standard-Lesedauer, solange die Anreicherung fehlt
 let nextId = 1;
@@ -68,7 +69,10 @@ function sorted(list) {
 }
 // Suche nach Titel (nur im Auswahl-Modus): Groß-/Kleinschreibung egal, alle Wörter müssen vorkommen
 const matches = it => { const q = S.inputs.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(w => (it.title || '').toLowerCase().includes(w)); };
-const listItems = () => sorted((S.archive ? S.items.filter(i => i.archived && !i.read) : items()).filter(i => !S.pick || matches(i)));
+// Mit Suchbegriff findet die Suche alles: ungelesen, gelesen und archiviert
+const searching = () => S.pick && S.inputs.q.trim() !== '';
+const listItems = () => searching() ? sorted(S.items.filter(i => !i.loading && matches(i)))
+  : sorted(S.archive ? S.items.filter(i => i.archived && !i.read) : items());
 function searchField() {
   return `<div class="fieldwrap" style="margin:14px 0 6px">${ico('search')}<input class="field" type="search" data-input="q" placeholder="Titel suchen" autocomplete="off" value="${esc(S.inputs.q)}"></div>`;
 }
@@ -90,6 +94,8 @@ function pick() {
 // ---------- Bausteine ----------
 function meta(it, opts = {}) {
   const p = [`<span class="tag">${ico(it.type)}${esc(it.host)}</span>`, `<span class="tag">${age(it.days)}</span>`];
+  if (S.pick && it.read) p.push(`<span class="tag">${ico('check')}Gelesen</span>`);
+  else if (S.pick && it.archived) p.push(`<span class="tag">${ico('archive')}Archiv</span>`);
   if (it.urgent && !S.pick) p.push(`<span class="tag urgent">${ico('flag')}Dringend</span>`);
   if (it.hn && !opts.noHn) p.push(`<span class="tag">${ico('chat')}${it.hn}</span>`);
   if (it.remind !== 'Nie' && !opts.noHn && !S.pick) p.push(`<span class="tag">${ico('bell')}${it.remind}</span>`);
@@ -136,7 +142,7 @@ function hub() {
 function rowA(it) {
   const leaving = S.leaving === it.id;
   return `<div class="ra row1 ${S.cur === it.id && S.device === 'desk' ? 'sel' : ''} ${leaving ? 'leaving' : ''}">
-    <span class="check ${leaving ? 'pop' : ''}" data-act="quickRead" data-id="${it.id}">${ico('check')}</span>
+    ${it.read ? `<span class="check done">${ico('check')}</span>` : `<span class="check ${leaving ? 'pop' : ''}" data-act="quickRead" data-id="${it.id}">${ico('check')}</span>`}
     <div class="body" data-act="open" data-id="${it.id}"><b class="clamp2">${titleOf(it)}</b><div class="m">${meta(it)}</div></div></div>`;
 }
 function rowB(it) {
@@ -159,7 +165,8 @@ function list() {
   if (v === 'A') {
     const main = S.pick ? `<a class="btn primary" data-act="addSheet" style="margin-top:12px">${ico('plus')}Link einfügen</a>`
       : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
-    return `<div class="scr">${backHub}${title}${S.pick ? searchField() : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
+    const t2 = searching() ? title.replace(/<p class="count">.*<\/p>/, `<p class="count">${its.length} Treffer in allen Einträgen</p>`) : title;
+    return `<div class="scr">${backHub}${t2}${S.pick ? searchField() : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
       ${S.archive ? '' : main}</div>`;
   }
   if (v === 'B') {
@@ -476,7 +483,7 @@ const DESC = {
   },
 };
 const NAMES = { hub: 'Hub', list: 'Liste', detail: 'Detail', read: 'Lesemodus' };
-const PICK_TIPS = ['Hub: Read Later antippen, die Zahl rechts zählt live mit.', 'Liste: Kreis links antippen = gelesen, mit Rückgängig.', '„Link einfügen“ unten: Titel lädt nach. Probier denselben Link mit ?utm_source=x.', 'Detail: Gelesen unten, Öffnen in der Karte. Die Zusammenfassung kommt später.', 'Suche oben in der Liste: filtert beim Tippen nach Titel, z. B. „postgres“.', 'Archiv unten in der Liste.'];
+const PICK_TIPS = ['Hub: Read Later antippen, die Zahl rechts zählt live mit.', 'Liste: Kreis links antippen = gelesen, mit Rückgängig.', '„Link einfügen“ unten: Titel lädt nach. Probier denselben Link mit ?utm_source=x.', 'Detail: Gelesen unten, Öffnen in der Karte. Die Zusammenfassung kommt später.', 'Suche oben: filtert beim Tippen nach Titel und findet alles, auch Gelesenes und Archiviertes. Probier „postgres“ (ein gelesener Treffer) oder „raft“ (archiviert).', 'Archiv unten in der Liste.'];
 function controls() {
   const cur = S.view;
   if (S.pick) {
