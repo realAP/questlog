@@ -56,7 +56,7 @@ function reset() {
     items: SEED.map(([t, u, d, x]) => makeItem(t, u, d, x)),
     view: 'hub', sort: 'new', archive: false, cur: null, from: 'list',
     sheet: null, moment: false, toast: null, leaving: null,
-    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '', q: '', tag: '' }, filter: null,
+    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '', q: '', tag: '', rename: '' }, filter: null, newTags: [], newCat: null, cats: [...CATS0], editTag: null,
     read: { step: 1, picks: [], idx: 0, shuffle: 0, done: [] },
     timers: {},
   };
@@ -72,7 +72,7 @@ function sorted(list) {
 // Suche nach Titel (nur im Auswahl-Modus): Groß-/Kleinschreibung egal, alle Wörter müssen vorkommen
 const matches = it => { const q = S.inputs.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(w => (it.title || '').toLowerCase().includes(w)); };
 // Kategorien: A = freie Tags (mehrere pro Eintrag), B = eine Kategorie aus fester Liste
-const CATS = ['Technik', 'Gesundheit', 'Design', 'Wissen', 'Sonstiges'];
+const CATS0 = ['Technik', 'Gesundheit', 'Design', 'Wissen', 'Sonstiges'];
 const labelsOf = it => S.catV === 'A' ? it.tags : (it.cat ? [it.cat] : []);
 const hasFilter = it => !S.filter || labelsOf(it).includes(S.filter);
 function allTags() { const c = {}; S.items.forEach(i => i.tags.forEach(t => { c[t] = (c[t] || 0) + 1; })); return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)); }
@@ -180,7 +180,7 @@ function list() {
   const backHub = S.archive ? bar('Read Later', 'closeArchive') : bar('Questlog', 'goHub', v === 'B' || S.pick ? '' : `<span class="iconbtn" data-act="addSheet">${ico('plus')}</span>`);
   const title = S.archive ? `<h1 class="h1">Archiv</h1><p class="count">${its.length} archiviert, lange nicht gelesen</p>` : `<h1 class="h1">Read Later</h1><p class="count">${n} ungelesen</p>`;
   const sortSeg = `<div class="seg small" style="margin:14px 0 4px"><span data-act="sort" data-v="new" class="${S.sort === 'new' ? 'on' : ''}">Neueste</span><span data-act="sort" data-v="urgent" class="${S.sort === 'urgent' ? 'on' : ''}">Dringend</span></div>`;
-  const archiveLink = S.archive ? '' : `<a class="foot" data-act="openArchive">${ico('archive')}Archiv · ${S.items.filter(i => i.archived && !i.read).length}</a>`;
+  const archiveLink = S.archive ? '' : `<div class="feet"><a class="foot" data-act="openArchive">${ico('archive')}Archiv · ${S.items.filter(i => i.archived && !i.read).length}</a>${S.pick ? `<a class="foot" data-act="openTags">${ico('tag')}${S.catV === 'A' ? 'Tags' : 'Kategorien'} verwalten</a>` : ''}</div>`;
   if (v === 'A') {
     const main = S.pick ? `<a class="btn primary" data-act="addSheet" style="margin-top:12px">${ico('plus')}Link einfügen</a>`
       : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
@@ -201,6 +201,19 @@ function list() {
   return `<div class="scr">${backHub}<div class="scroll">${title}
     ${S.archive || !n ? '' : `<div class="start" style="margin-top:14px"><p>Wie viel Zeit hast du?</p><div class="seg">${BUDGETS.map(b => `<span data-act="quickBudget" data-v="${b}">${fmtMin(b)}</span>`).join('')}<span data-act="startRead">Andere</span></div></div>`}
     ${groups.filter(g => g[1].length).map(([h, l]) => `<p class="sec">${h}</p>${l.map(rowC).join('')}`).join('') || emptyList()}${archiveLink}</div></div>`;
+}
+
+// ---------- Tags verwalten ----------
+const labelNames = () => S.catV === 'A' ? allTags() : S.cats;
+const usage = name => S.items.filter(i => labelsOf(i).includes(name)).length;
+function tagsPage() {
+  const A_ = S.catV === 'A', names = labelNames(), desk = S.device === 'desk';
+  return `<div class="scr">${desk ? '' : bar('Read Later', 'closeTags')}<div class="scroll">
+    <h1 class="h1">${A_ ? 'Tags' : 'Kategorien'}</h1><p class="count">${names.length} ${A_ ? 'Tags' : 'Kategorien'}</p>
+    <p class="q15" style="margin:14px 0">${A_ ? 'Antippen zum Umbenennen oder Löschen. Benennst du einen Tag wie einen anderen, werden beide zusammengeführt.' : 'Antippen zum Umbenennen oder Löschen. Gleicher Name wie eine andere Kategorie führt beide zusammen.'}</p>
+    <div class="grp">${names.map(t => `<div data-act="tagEdit" data-v="${esc(t)}">${ico('tag', 'lead')}${esc(t)}<span class="v">${usage(t)}${ico('back', 'go')}</span></div>`).join('')}
+    ${A_ ? '' : `<div data-act="tagEdit" data-v="" style="color:var(--p)">${ico('plus')}Kategorie hinzufügen</div>`}</div>
+    ${desk ? `<a class="foot" data-act="closeTags">${ico('back')}Zurück zur Liste</a>` : ''}</div></div>`;
 }
 
 // ---------- Detail ----------
@@ -299,9 +312,25 @@ function doneScreen(text) {
 }
 
 // ---------- Sheets ----------
+const tagTarget = () => S.sheet === 'add' ? S.newTags : byId(S.cur).tags;
+function tagEditor(compact) {
+  const cur = tagTarget(), q = S.inputs.tag.trim(), ql = q.toLowerCase();
+  const sug = allTags().filter(t => !cur.includes(t) && (!ql || t.toLowerCase().includes(ql)));
+  const exact = allTags().some(t => t.toLowerCase() === ql) || cur.some(t => t.toLowerCase() === ql);
+  return `${cur.length ? `<div class="chips wrap">${cur.map(t => `<span class="chip on" data-act="tagToggle" data-v="${esc(t)}">${esc(t)}${ico('x')}</span>`).join('')}</div>` : compact ? '' : '<span class="q15">Noch keine Tags.</span>'}
+    <div class="fieldwrap">${ico('tag')}<input class="field" data-input="tag" data-enter="tagNew" placeholder="${compact ? 'Tags (optional)' : 'Tag suchen oder neu anlegen'}" autocomplete="off" value="${esc(S.inputs.tag)}"${compact ? '' : ' data-autofocus'}></div>
+    <div class="chips wrap">${sug.slice(0, compact ? 5 : 8).map(t => `<span class="chip" data-act="tagToggle" data-v="${esc(t)}">${ico('plus')}${esc(t)}</span>`).join('')}${q && !exact ? `<span class="chip add" data-act="tagNew">${ico('plus')}„${esc(q)}“ neu anlegen</span>` : ''}</div>`;
+}
+function catPicker() {
+  return `<div class="chips wrap">${S.cats.map(c => `<span class="chip ${S.newCat === c ? 'on' : ''}" data-act="newCat" data-v="${esc(c)}">${esc(c)}</span>`).join('')}</div>`;
+}
 function sheet() {
   const it = byId(S.cur);
   if (S.sheet === 'add') {
+    if (S.pick) return `<span class="grab"></span><h3>Link einfügen</h3>${linkField(true)}
+      ${S.catV === 'A' ? tagEditor(true) : `<p class="q15" style="margin-bottom:-4px">Kategorie (optional)</p>${catPicker()}`}
+      <p class="q15">Der Titel kommt von selbst. Über Kurzbefehl oder Bookmarklet kommt der Link ohne ${S.catV === 'A' ? 'Tags' : 'Kategorie'} rein, das geht dann im Detail.</p>
+      <a class="btn primary" data-act="save">Speichern</a>`;
     return `<span class="grab"></span><h3>Link einfügen</h3>${linkField(true)}
       <p class="q15">Wird sofort gespeichert, der Titel kommt von selbst. Auf dem iPhone geht das später direkt aus dem Teilen-Menü.</p>
       <a class="btn primary" data-act="save">Speichern</a>`;
@@ -314,21 +343,26 @@ function sheet() {
     const [keys, c] = tagCounts(baseItems());
     return `<span class="grab"></span><h3>Nach ${S.catV === 'A' ? 'Tag' : 'Kategorie'} filtern</h3>
       <div class="chips wrap">${keys.map(k => `<span class="chip ${S.filter === k ? 'on' : ''}" data-act="filterPick" data-v="${esc(k)}">${esc(k)}<small>${c[k] || 0}</small></span>`).join('') || '<span class="q15">Noch nichts getaggt.</span>'}</div>
-      ${S.filter ? `<a class="btn ghost" data-act="filterPick" data-v="">Filter aufheben</a>` : ''}`;
+      ${S.filter ? `<a class="btn ghost" data-act="filterPick" data-v="">Filter aufheben</a>` : ''}
+      <a class="btn ghost" data-act="openTags">${S.catV === 'A' ? 'Tags' : 'Kategorien'} verwalten</a>`;
   }
   if (S.sheet === 'tags') {
-    const q = S.inputs.tag.trim(), ql = q.toLowerCase();
-    const sug = allTags().filter(t => !it.tags.includes(t) && (!ql || t.toLowerCase().includes(ql)));
-    const exact = allTags().some(t => t.toLowerCase() === ql) || it.tags.some(t => t.toLowerCase() === ql);
-    return `<span class="grab"></span><h3>Tags</h3>
-      <div class="chips wrap">${it.tags.map(t => `<span class="chip on" data-act="tagToggle" data-v="${esc(t)}">${esc(t)}${ico('x')}</span>`).join('') || '<span class="q15">Noch keine Tags.</span>'}</div>
-      <div class="fieldwrap">${ico('tag')}<input class="field" data-input="tag" data-enter="tagNew" placeholder="Tag suchen oder neu anlegen" autocomplete="off" value="${esc(S.inputs.tag)}" data-autofocus></div>
-      <div class="chips wrap">${sug.slice(0, 8).map(t => `<span class="chip" data-act="tagToggle" data-v="${esc(t)}">${ico('plus')}${esc(t)}</span>`).join('')}${q && !exact ? `<span class="chip add" data-act="tagNew">${ico('plus')}„${esc(q)}“ neu anlegen</span>` : ''}</div>
+    return `<span class="grab"></span><h3>Tags</h3>${tagEditor(false)}
       <p class="q15">Vorhandene Tags werden vorgeschlagen, damit keine doppelten entstehen. Später schlägt die KI Tags vor (#70).</p>
       <a class="btn primary" data-act="closeSheet">Fertig</a>`;
   }
+  if (S.sheet === 'tagEdit') {
+    const old = S.editTag, nu = S.inputs.rename.trim(), A_ = S.catV === 'A';
+    const other = nu && labelNames().find(t => t !== old && t.toLowerCase() === nu.toLowerCase());
+    const n = old ? usage(old) : 0;
+    return `<span class="grab"></span><h3>${old ? (A_ ? 'Tag bearbeiten' : 'Kategorie bearbeiten') : 'Neue Kategorie'}</h3>
+      <div class="fieldwrap">${ico('tag')}<input class="field" data-input="rename" data-enter="renameSave" autocomplete="off" value="${esc(S.inputs.rename)}" data-autofocus></div>
+      <p class="q15">${other ? `„${esc(other)}“ gibt es schon. Speichern führt beide zusammen.` : old ? `Wird bei ${n} ${n === 1 ? 'Eintrag' : 'Einträgen'} geändert.` : 'Erscheint danach in der Auswahl.'}</p>
+      <a class="btn primary" data-act="renameSave">${other ? 'Zusammenführen' : 'Speichern'}</a>
+      ${old ? `<a class="btn ghost danger" data-act="labelDelete">${A_ ? 'Tag' : 'Kategorie'} löschen</a>` : ''}`;
+  }
   if (S.sheet === 'cat') {
-    return `<span class="grab"></span><h3>Kategorie</h3><div class="grp">${['Keine', ...CATS].map(o => `<div class="opt" data-act="catSet" data-v="${o}">${o}${(it.cat || 'Keine') === o ? ico('check') : ''}</div>`).join('')}</div>
+    return `<span class="grab"></span><h3>Kategorie</h3><div class="grp">${['Keine', ...S.cats].map(o => `<div class="opt" data-act="catSet" data-v="${o}">${o}${(it.cat || 'Keine') === o ? ico('check') : ''}</div>`).join('')}</div>
       <p class="q15">Feste Liste, eine Kategorie pro Eintrag. Später ordnet die KI zu (#70).</p>`;
   }
   if (S.sheet === 'remind') {
@@ -351,8 +385,8 @@ function sheet() {
 // ---------- Rahmen ----------
 function screen() {
   if (S.view === 'hub') return hub();
-  if (S.device === 'phone') return S.view === 'list' ? list() : S.view === 'detail' ? detail() : readMode();
-  const right = S.view === 'detail' ? detail() : S.view === 'read' ? readMode()
+  if (S.device === 'phone') return S.view === 'list' ? list() : S.view === 'detail' ? detail() : S.view === 'tags' ? tagsPage() : readMode();
+  const right = S.view === 'detail' ? detail() : S.view === 'tags' ? tagsPage() : S.view === 'read' ? readMode()
     : `<div class="emptyR"><span class="appicon big">${ico('book')}</span>Wähle links einen Eintrag${S.archive || S.pick ? '' : '<br>oder starte den Lesemodus'}.</div>`;
   return `<div class="two"><div class="left">${list().replace('<div class="scr">', '<div class="scr" style="padding:0 0 24px">')}</div><div class="right">${right}</div></div>`;
 }
@@ -372,7 +406,8 @@ function render() {
     ${S.device === 'phone' ? '<div class="homebar"></div>' : ''}`;
   if (key === lastKey) dev.querySelectorAll('.scroll').forEach((s, i) => { s.scrollTop = scrolls[i] || 0; });
   lastKey = key;
-  const auto = dev.querySelector('[data-autofocus]') || (focus && dev.querySelector(`[data-input="${focus}"]`));
+  // Nach Tipp auf einen Vorschlag bleibt das zuletzt benutzte Feld im Sheet aktiv
+  const auto = (focus && dev.querySelector(`[data-input="${focus}"]`)) || (S.sheet && S.lastIn && dev.querySelector(`.sheet [data-input="${S.lastIn}"]`)) || dev.querySelector('[data-autofocus]');
   if (auto) { auto.focus(); if (caret != null) auto.setSelectionRange(caret, caret); }
   controls();
 }
@@ -402,11 +437,11 @@ function saveLink() {
   if (!raw) return;
   const norm = normalize(raw), dup = S.items.find(i => i.norm === norm);
   if (dup) {
-    S.sheet = null; S.inputs.link = '';
+    S.sheet = null; S.inputs.link = ''; S.newTags = []; S.newCat = null; S.inputs.tag = '';
     toast(`Schon gespeichert, ${age(dup.days)}`, 'open', 'Ansehen', dup.id);
     return;
   }
-  const it = makeItem('', raw, 0, { loading: true });
+  const it = makeItem('', raw, 0, { loading: true, tags: [...S.newTags], cat: S.newCat }); S.newTags = []; S.newCat = null; S.inputs.tag = '';
   S.items.unshift(it); S.inputs.link = ''; S.sheet = null; S.archive = false;
   toast('Gespeichert');
   setTimeout(() => { // Titel kommt asynchron, wie in #60
@@ -423,8 +458,8 @@ const A = {
   openArchive() { S.inputs.q = ''; S.filter = null; S.archive = true; S.view = 'list'; S.cur = null; },
   closeArchive() { S.inputs.q = ''; S.filter = null; S.archive = false; S.cur = null; S.view = 'list'; },
   sort(d) { S.sort = d.v; },
-  addSheet() { S.sheet = 'add'; },
-  closeSheet() { S.inputs.tag = ''; S.sheet = S.sheet === 'remind' && S.v.detail === 'C' && S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
+  addSheet() { S.lastIn = null; S.sheet = 'add'; S.newTags = []; S.newCat = null; S.inputs.tag = ''; },
+  closeSheet() { S.lastIn = null; S.inputs.tag = ''; S.editTag = null; S.sheet = S.sheet === 'remind' && S.v.detail === 'C' && S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
   save() { saveLink(); },
   open(d) { S.from = d.from || (S.view === 'read' ? 'read' : 'list'); S.cur = Number(d.id); S.view = 'detail'; S.sheet = null; S.toast = null; },
   back() { S.view = S.from === 'read' ? 'read' : 'list'; if (S.from !== 'read') S.cur = null; },
@@ -441,14 +476,43 @@ const A = {
   filter(d) { S.filter = d.v && S.filter !== d.v ? d.v : null; },
   filterSheet() { S.sheet = 'filter'; },
   filterPick(d) { S.filter = d.v && S.filter !== d.v ? d.v : null; S.sheet = null; },
-  tagSheet() { S.sheet = 'tags'; S.inputs.tag = ''; },
+  tagSheet() { S.lastIn = null; S.sheet = 'tags'; S.inputs.tag = ''; },
   catSheet() { S.sheet = 'cat'; },
   catSet(d) { byId(S.cur).cat = d.v === 'Keine' ? null : d.v; S.sheet = null; },
-  tagToggle(d) { const it = byId(S.cur); it.tags = it.tags.includes(d.v) ? it.tags.filter(t => t !== d.v) : [...it.tags, d.v]; S.inputs.tag = ''; },
+  tagToggle(d) {
+    const cur = tagTarget(), next = cur.includes(d.v) ? cur.filter(t => t !== d.v) : [...cur, d.v];
+    if (S.sheet === 'add') S.newTags = next; else byId(S.cur).tags = next;
+    S.inputs.tag = '';
+  },
+  newCat(d) { S.newCat = S.newCat === d.v ? null : d.v; },
+  openTags() { S.view = 'tags'; S.sheet = null; S.cur = null; S.archive = false; },
+  closeTags() { S.view = 'list'; S.cur = null; },
+  tagEdit(d) { S.lastIn = null; S.editTag = d.v || null; S.inputs.rename = d.v || ''; S.sheet = 'tagEdit'; },
+  renameSave() {
+    const old = S.editTag, nu0 = S.inputs.rename.trim(); if (!nu0) return;
+    const merged = labelNames().find(t => t !== old && t.toLowerCase() === nu0.toLowerCase()), nu = merged || nu0;
+    if (S.catV === 'A') S.items.forEach(i => { if (i.tags.includes(old)) i.tags = [...new Set(i.tags.map(t => t === old ? nu : t))]; });
+    else {
+      if (old) S.items.forEach(i => { if (i.cat === old) i.cat = nu; });
+      S.cats = [...new Set(old ? S.cats.map(c => c === old ? nu : c) : [...S.cats, nu])];
+    }
+    if (S.filter === old) S.filter = nu;
+    S.sheet = null; S.editTag = null;
+    toast(!old ? `„${nu}“ hinzugefügt` : merged ? `Mit „${nu}“ zusammengeführt` : `Umbenannt in „${nu}“`);
+  },
+  labelDelete() {
+    const old = S.editTag, snap = S.items.map(i => [i.id, [...i.tags], i.cat]), cats = [...S.cats];
+    if (S.catV === 'A') S.items.forEach(i => { i.tags = i.tags.filter(t => t !== old); });
+    else { S.items.forEach(i => { if (i.cat === old) i.cat = null; }); S.cats = S.cats.filter(c => c !== old); }
+    if (S.filter === old) S.filter = null;
+    S.undoLabels = { snap, cats }; S.sheet = null; S.editTag = null;
+    toast(`„${old}“ gelöscht`, 'undoLabels', 'Rückgängig');
+  },
+  undoLabels() { const u = S.undoLabels; if (!u) return; u.snap.forEach(([id, t, c]) => { const i = byId(id); i.tags = t; i.cat = c; }); S.cats = u.cats; S.undoLabels = null; S.toast = null; },
   tagNew() {
     const q = S.inputs.tag.trim(); if (!q) return;
-    const it = byId(S.cur), known = allTags().find(t => t.toLowerCase() === q.toLowerCase()) || q;
-    if (!it.tags.includes(known)) it.tags = [...it.tags, known];
+    const cur = tagTarget(), known = allTags().find(t => t.toLowerCase() === q.toLowerCase()) || q;
+    if (!cur.includes(known)) { if (S.sheet === 'add') S.newTags = [...cur, known]; else byId(S.cur).tags = [...cur, known]; }
     S.inputs.tag = '';
   },
   readSheet() { S.sheet = 'read'; },
@@ -490,7 +554,8 @@ dev.addEventListener('click', e => {
   if (el.dataset.act === 'open' && S.view === 'read' && !el.dataset.from) el.dataset.from = 'read';
   if (!A[el.dataset.act]({ ...el.dataset })) render();
 });
-dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; if (k === 'q' || k === 'tag') render(); });
+dev.addEventListener('focusin', e => { if (e.target.closest('.sheet') && e.target.dataset.input) S.lastIn = e.target.dataset.input; });
+dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; if (k === 'q' || k === 'tag' || k === 'rename') render(); });
 dev.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.enter) { A[e.target.dataset.enter]({}); render(); } });
 // Wischen nach links markiert in Liste B als gelesen
 dev.addEventListener('pointerdown', e => {
@@ -553,8 +618,8 @@ function controls() {
     <div><label>Gerät</label><div class="seg"><span data-c="device" data-v="phone" class="${S.device === 'phone' ? 'on' : ''}">Handy</span><span data-c="device" data-v="desk" class="${S.device === 'desk' ? 'on' : ''}">Desktop</span></div></div>
     <div><label>Kategorien</label><div class="seg"><span data-c="cat" data-v="A" class="${S.catV === 'A' ? 'on' : ''}">A Tags</span><span data-c="cat" data-v="B" class="${S.catV === 'B' ? 'on' : ''}">B Kategorie</span></div></div>
     <div class="desc"><b>Kategorien ${S.catV}: ${S.catV === 'A' ? 'Freie Tags, mehrere pro Eintrag' : 'Eine Kategorie aus fester Liste'}</b><ul>${(S.catV === 'A'
-      ? ['Liste: Tag-Knopf rechts im Suchfeld öffnet alle Tags. Gewählt steht der Filter als Pille unter der Suche, ✕ hebt ihn auf.', 'Detail: „+ Tag“ öffnet ein Sheet. Tippen schlägt vorhandene Tags vor, Enter legt einen neuen an.', 'Filter und Suche lassen sich kombinieren, die Zahlen im Sheet zählen mit.']
-      : ['Liste: derselbe Knopf im Suchfeld, aber nur mit den festen Kategorien.', 'Detail: Zeile „Kategorie“ öffnet die Auswahl, genau eine pro Eintrag.']).map(t => `<li>${t}</li>`).join('')}</ul></div>
+      ? ['Liste: Tag-Knopf rechts im Suchfeld öffnet alle Tags. Gewählt steht der Filter als Pille unter der Suche, ✕ hebt ihn auf.', 'Detail: „+ Tag“ öffnet ein Sheet. Tippen schlägt vorhandene Tags vor, Enter legt einen neuen an.', '„Link einfügen“: Tags gleich mitgeben (optional).', '„Tags verwalten“ (unter der Liste oder im Filter-Sheet): umbenennen, zusammenführen, löschen. Probier „Postgres“ → „PostgreSQL“ und danach einen zweiten in „postgresql“.', 'Filter und Suche lassen sich kombinieren, die Zahlen im Sheet zählen mit.']
+      : ['Liste: derselbe Knopf im Suchfeld, aber nur mit den festen Kategorien.', 'Detail: Zeile „Kategorie“ öffnet die Auswahl, genau eine pro Eintrag.', '„Link einfügen“: Kategorie gleich mit wählen (optional).', '„Kategorien verwalten“: die feste Liste pflegen, also hinzufügen, umbenennen, zusammenführen, löschen.']).map(t => `<li>${t}</li>`).join('')}</ul></div>
     <div class="desc"><b>Hub C · Liste A · Detail B</b><p class="hint" style="margin:6px 0 0">Ohne Dringend, Erinnern, Lesezeit und Lesemodus.</p><ul>${PICK_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></div>
     <button class="reset" data-c="reset">Daten zurücksetzen</button>`;
     fit(); return;
@@ -578,6 +643,7 @@ document.getElementById('ctl').addEventListener('click', e => {
   else if (k === 'pick') { S.pick = el.dataset.v === '1'; S.v = S.pick ? { ...PICKED } : S.v; S.sheet = null; if (S.view === 'read') S.view = 'list'; }
   else if (k === 'device') { S.device = el.dataset.v; S.sheet = null; if (S.device === 'phone' && S.view === 'list') S.cur = null; }
   else { S.v[k] = el.dataset.v; if (k === 'read') S.read.step = 1; }
+  if (!S.pick && S.view === 'tags') S.view = 'list';
   location.hash = (S.pick ? 'auswahl' : Object.entries(S.v).map(([a, b]) => a + '=' + b).join('&')) + '&device=' + S.device;
   render();
 });
