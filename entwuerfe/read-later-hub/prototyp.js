@@ -1,28 +1,30 @@
 // Klickbarer Prototyp für Hub und Read Later. Alles läuft im Browser, nichts wird gespeichert.
 // Ein Zustand, eine render()-Funktion; Klicks laufen über data-act, Eingaben über data-input.
 ICONS.minus = '<path d="M5 12h14"/>';
+ICONS.tag = '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>';
+ICONS.x = '<path d="M6 6l12 12M18 6L6 18"/>';
 const ico = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
 
 // ---------- Daten ----------
 const SEED = [
-  ['Warum wir unsere Queue zurück nach Postgres geholt haben', 'https://blog.fastqueue.dev/queue-postgres', 0, { hn: 214, min: 12 }],
-  ['The hidden cost of feature flags', 'https://martinsnotes.io/feature-flags', 1, { urgent: true, hn: 88, min: 9 }],
-  ['Spring Modulith in 20 Minuten', 'https://youtube.com/watch?v=modulith20', 2, { min: 20 }],
-  ['A gentle guide to CRDTs', 'https://crdt-notes.org/guide', 4, { hn: 132, min: 25 }],
-  ['Wie ADHS das Zeitgefühl verändert', 'https://wissen.example.de/adhs-zeit', 6, { urgent: true, min: 7 }],
-  ['Building a tiny search engine in Rust', 'https://youtube.com/watch?v=rustsearch', 8, { hn: 41, min: 34 }],
-  ['Postgres 18: what is new for developers', 'https://pgblog.dev/pg18', 12, { min: 15 }],
+  ['Warum wir unsere Queue zurück nach Postgres geholt haben', 'https://blog.fastqueue.dev/queue-postgres', 0, { tags: ['Postgres', 'Architektur'], cat: 'Technik', hn: 214, min: 12 }],
+  ['The hidden cost of feature flags', 'https://martinsnotes.io/feature-flags', 1, { tags: ['Architektur'], cat: 'Technik', urgent: true, hn: 88, min: 9 }],
+  ['Spring Modulith in 20 Minuten', 'https://youtube.com/watch?v=modulith20', 2, { tags: ['Spring', 'Architektur'], cat: 'Technik', min: 20 }],
+  ['A gentle guide to CRDTs', 'https://crdt-notes.org/guide', 4, { tags: ['Verteilte Systeme'], cat: 'Technik', hn: 132, min: 25 }],
+  ['Wie ADHS das Zeitgefühl verändert', 'https://wissen.example.de/adhs-zeit', 6, { tags: ['Gesundheit'], cat: 'Gesundheit', urgent: true, min: 7 }],
+  ['Building a tiny search engine in Rust', 'https://youtube.com/watch?v=rustsearch', 8, { tags: ['Rust'], cat: 'Technik', hn: 41, min: 34 }],
+  ['Postgres 18: what is new for developers', 'https://pgblog.dev/pg18', 12, { tags: ['Postgres'], cat: 'Technik', min: 15 }],
   ['Event Sourcing ohne Framework', 'https://dev.example.de/event-sourcing', 18, { min: 11 }],
-  ['Designing calm technology', 'https://calmtech.example.com/essay', 23, { hn: 302, min: 14 }],
-  ['Notes on Raft', 'https://raft.example.org/notes', 45, { archived: true, min: 18 }],
+  ['Designing calm technology', 'https://calmtech.example.com/essay', 23, { tags: ['Design'], cat: 'Design', hn: 302, min: 14 }],
+  ['Notes on Raft', 'https://raft.example.org/notes', 45, { tags: ['Verteilte Systeme'], cat: 'Technik', archived: true, min: 18 }],
   ['Rewriting our CLI in Go', 'https://cli.example.com/go', 52, { archived: true, hn: 19, min: 8 }],
-  ['Understanding Postgres VACUUM', 'https://pgblog.dev/vacuum', 20, { read: true, hn: 64, min: 12 }],
+  ['Understanding Postgres VACUUM', 'https://pgblog.dev/vacuum', 20, { tags: ['Postgres'], cat: 'Technik', read: true, hn: 64, min: 12 }],
 ];
 const STD_MIN = { doc: 10, play: 20 }; // Standard-Lesedauer, solange die Anreicherung fehlt
 let nextId = 1;
 function makeItem(title, url, days, extra = {}) {
   const type = /youtu/.test(url) ? 'play' : 'doc';
-  return { id: nextId++, title, url, norm: normalize(url), host: hostOf(url), type, days, min: STD_MIN[type], read: false, readMin: null, remind: 'Nie', ...extra };
+  return { id: nextId++, title, url, norm: normalize(url), host: hostOf(url), type, days, min: STD_MIN[type], read: false, readMin: null, remind: 'Nie', tags: [], cat: null, ...extra };
 }
 
 // ---------- Hilfen ----------
@@ -48,13 +50,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 let S;
 function reset() {
   nextId = 1;
-  const keep = S ? { v: S.v, device: S.device, pick: S.pick } : { v: { hub: 'A', list: 'A', detail: 'A', read: 'A' }, device: 'phone', pick: true };
+  const keep = S ? { v: S.v, device: S.device, pick: S.pick, catV: S.catV } : { v: { hub: 'A', list: 'A', detail: 'A', read: 'A' }, device: 'phone', pick: true, catV: 'A' };
   S = {
     ...keep,
     items: SEED.map(([t, u, d, x]) => makeItem(t, u, d, x)),
     view: 'hub', sort: 'new', archive: false, cur: null, from: 'list',
     sheet: null, moment: false, toast: null, leaving: null,
-    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '', q: '' },
+    t: { budget: 60, readMin: 15 }, custom: {}, inputs: { link: '', topic: '', q: '', tag: '' }, filter: null,
     read: { step: 1, picks: [], idx: 0, shuffle: 0, done: [] },
     timers: {},
   };
@@ -69,10 +71,22 @@ function sorted(list) {
 }
 // Suche nach Titel (nur im Auswahl-Modus): Groß-/Kleinschreibung egal, alle Wörter müssen vorkommen
 const matches = it => { const q = S.inputs.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(w => (it.title || '').toLowerCase().includes(w)); };
+// Kategorien: A = freie Tags (mehrere pro Eintrag), B = eine Kategorie aus fester Liste
+const CATS = ['Technik', 'Gesundheit', 'Design', 'Wissen', 'Sonstiges'];
+const labelsOf = it => S.catV === 'A' ? it.tags : (it.cat ? [it.cat] : []);
+const hasFilter = it => !S.filter || labelsOf(it).includes(S.filter);
+function allTags() { const c = {}; S.items.forEach(i => i.tags.forEach(t => { c[t] = (c[t] || 0) + 1; })); return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)); }
+function filterRow(base) { // Zählt in der aktuellen Grundmenge, zeigt nur, was vorkommt
+  const c = {}; base.forEach(i => labelsOf(i).forEach(t => { c[t] = (c[t] || 0) + 1; }));
+  const keys = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b));
+  if (S.filter && !keys.includes(S.filter)) keys.unshift(S.filter);
+  if (!keys.length) return '';
+  return `<div class="chips"><span class="chip ${S.filter ? '' : 'on'}" data-act="filter" data-v="">Alle</span>${keys.map(k => `<span class="chip ${S.filter === k ? 'on' : ''}" data-act="filter" data-v="${esc(k)}">${esc(k)}<small>${c[k] || 0}</small></span>`).join('')}</div>`;
+}
 // Mit Suchbegriff findet die Suche alles: ungelesen, gelesen und archiviert
 const searching = () => S.pick && S.inputs.q.trim() !== '';
-const listItems = () => searching() ? sorted(S.items.filter(i => !i.loading && matches(i)))
-  : sorted(S.archive ? S.items.filter(i => i.archived && !i.read) : items());
+const baseItems = () => searching() ? S.items.filter(i => !i.loading && matches(i)) : (S.archive ? S.items.filter(i => i.archived && !i.read) : items());
+const listItems = () => sorted(baseItems().filter(i => !S.pick || hasFilter(i)));
 function searchField() {
   return `<div class="fieldwrap" style="margin:14px 0 6px">${ico('search')}<input class="field" type="search" data-input="q" placeholder="Titel suchen" autocomplete="off" value="${esc(S.inputs.q)}"></div>`;
 }
@@ -96,6 +110,7 @@ function meta(it, opts = {}) {
   const p = [`<span class="tag">${ico(it.type)}${esc(it.host)}</span>`, `<span class="tag">${age(it.days)}</span>`];
   if (S.pick && it.read) p.push(`<span class="tag">${ico('check')}Gelesen</span>`);
   else if (S.pick && it.archived) p.push(`<span class="tag">${ico('archive')}Archiv</span>`);
+  if (S.pick && labelsOf(it).length) p.push(`<span class="tag">${ico('tag')}${labelsOf(it).map(esc).join(', ')}</span>`);
   if (it.urgent && !S.pick) p.push(`<span class="tag urgent">${ico('flag')}Dringend</span>`);
   if (it.hn && !opts.noHn) p.push(`<span class="tag">${ico('chat')}${it.hn}</span>`);
   if (it.remind !== 'Nie' && !opts.noHn && !S.pick) p.push(`<span class="tag">${ico('bell')}${it.remind}</span>`);
@@ -153,7 +168,8 @@ function rowC(it) {
   return `<div class="rc ${S.cur === it.id && S.device === 'desk' ? 'sel' : ''}" data-act="open" data-id="${it.id}">${ico(it.type, 'ti')}<div><b>${titleOf(it)}</b><div class="m">${meta(it, { noHn: true })}</div></div></div>`;
 }
 function emptyList() {
-  if (S.pick && S.inputs.q.trim()) return `<div class="empty" style="margin-top:14px">Kein Titel passt zu „${esc(S.inputs.q.trim())}“.</div>`;
+  if (S.pick && S.inputs.q.trim()) return `<div class="empty" style="margin-top:14px">Kein Titel passt zu „${esc(S.inputs.q.trim())}“${S.filter ? ` mit „${esc(S.filter)}“` : ''}.</div>`;
+  if (S.pick && S.filter) return `<div class="empty" style="margin-top:14px">Nichts Ungelesenes mit „${esc(S.filter)}“.</div>`;
   return S.archive ? `<div class="empty" style="margin-top:14px">Im Archiv liegt nichts.</div>` : `<div class="empty" style="margin-top:14px">Alles gelesen. Neue Links kommen über ${S.pick ? '„Link einfügen“' : 'das Plus'} oder das Teilen-Menü.</div>`;
 }
 function list() {
@@ -165,8 +181,9 @@ function list() {
   if (v === 'A') {
     const main = S.pick ? `<a class="btn primary" data-act="addSheet" style="margin-top:12px">${ico('plus')}Link einfügen</a>`
       : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
-    const t2 = searching() ? title.replace(/<p class="count">.*<\/p>/, `<p class="count">${its.length} Treffer in allen Einträgen</p>`) : title;
-    return `<div class="scr">${backHub}${t2}${S.pick ? searchField() : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
+    const countTxt = searching() ? `${its.length} Treffer in allen Einträgen${S.filter ? ` mit „${esc(S.filter)}“` : ''}` : S.filter ? `${its.length} von ${n} ungelesen mit „${esc(S.filter)}“` : null;
+    const t2 = countTxt ? title.replace(/<p class="count">.*<\/p>/, `<p class="count">${countTxt}</p>`) : title;
+    return `<div class="scr">${backHub}${t2}${S.pick ? searchField() + filterRow(baseItems()) : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
       ${S.archive ? '' : main}</div>`;
   }
   if (v === 'B') {
@@ -184,6 +201,12 @@ function list() {
 }
 
 // ---------- Detail ----------
+function labelBlock(it) {
+  if (S.catV === 'A') {
+    return `<div class="tagrow">${it.tags.map(t => `<span class="chip on sm" data-act="tagSheet">${esc(t)}</span>`).join('')}<span class="chip add sm" data-act="tagSheet">${ico('plus')}${it.tags.length ? 'Tag' : 'Tag hinzufügen'}</span></div>`;
+  }
+  return `<div class="grp" style="margin-top:16px"><div data-act="catSheet">${ico('tag', 'lead')}Kategorie<span class="v">${it.cat ? esc(it.cat) : 'Keine'}${ico('back', 'go')}</span></div></div>`;
+}
 function detail() {
   const it = byId(S.cur); if (!it) return '';
   const v = S.v.detail, desk = S.device === 'desk';
@@ -205,7 +228,7 @@ function detail() {
         <p class="tag" style="margin:0">${ico(it.type)}${it.type === 'play' ? 'Video' : 'Artikel'} · ${esc(it.host)}</p>
         <h2 style="font-size:${desk ? 30 : 22}px;font-weight:600;line-height:1.25;margin:0">${titleOf(it)}</h2>
         <a class="linkp" data-act="openLink">${ico('external')}Öffnen</a></div>${readDone}${hn}${summary}
-      ${S.pick ? '' : `<div style="display:flex;justify-content:space-between;margin-top:16px">
+      ${S.pick ? labelBlock(it) : `<div style="display:flex;justify-content:space-between;margin-top:16px">
         <span class="tag ${it.urgent ? 'urgent' : ''}" style="font-size:15px" data-act="urgent" data-v="${it.urgent ? 0 : 1}">${ico('flag')}${it.urgent ? 'Dringend' : 'Nicht dringend'}</span>
         <span class="tag" style="font-size:15px" data-act="remindSheet">${ico('bell')}${it.remind === 'Nie' ? 'Keine Erinnerung' : it.remind}</span></div>`}</div>
       ${it.read ? '' : S.pick ? `<div style="height:12px"></div><a class="btn primary" data-act="markReadNoTime">${ico('check')}Gelesen</a>` : `<p class="q15" style="margin:12px 0 10px">Wie lange hast du gelesen?</p><div style="margin-bottom:12px">${timeChoice('readMin', READS)}</div>
@@ -283,6 +306,21 @@ function sheet() {
   if (S.sheet === 'read') {
     return `<span class="grab"></span><h3>Gelesen</h3><p class="q15">Wie lange hast du gelesen?</p>${timeChoice('readMin', READS)}
       <a class="btn primary" data-act="markRead" style="margin-top:8px">Fertig</a><a class="btn ghost" data-act="markReadNoTime">Überspringen</a>`;
+  }
+  if (S.sheet === 'tags') {
+    const q = S.inputs.tag.trim(), ql = q.toLowerCase();
+    const sug = allTags().filter(t => !it.tags.includes(t) && (!ql || t.toLowerCase().includes(ql)));
+    const exact = allTags().some(t => t.toLowerCase() === ql) || it.tags.some(t => t.toLowerCase() === ql);
+    return `<span class="grab"></span><h3>Tags</h3>
+      <div class="chips wrap">${it.tags.map(t => `<span class="chip on" data-act="tagToggle" data-v="${esc(t)}">${esc(t)}${ico('x')}</span>`).join('') || '<span class="q15">Noch keine Tags.</span>'}</div>
+      <div class="fieldwrap">${ico('tag')}<input class="field" data-input="tag" data-enter="tagNew" placeholder="Tag suchen oder neu anlegen" autocomplete="off" value="${esc(S.inputs.tag)}" data-autofocus></div>
+      <div class="chips wrap">${sug.slice(0, 8).map(t => `<span class="chip" data-act="tagToggle" data-v="${esc(t)}">${ico('plus')}${esc(t)}</span>`).join('')}${q && !exact ? `<span class="chip add" data-act="tagNew">${ico('plus')}„${esc(q)}“ neu anlegen</span>` : ''}</div>
+      <p class="q15">Vorhandene Tags werden vorgeschlagen, damit keine doppelten entstehen. Später schlägt die KI Tags vor (#70).</p>
+      <a class="btn primary" data-act="closeSheet">Fertig</a>`;
+  }
+  if (S.sheet === 'cat') {
+    return `<span class="grab"></span><h3>Kategorie</h3><div class="grp">${['Keine', ...CATS].map(o => `<div class="opt" data-act="catSet" data-v="${o}">${o}${(it.cat || 'Keine') === o ? ico('check') : ''}</div>`).join('')}</div>
+      <p class="q15">Feste Liste, eine Kategorie pro Eintrag. Später ordnet die KI zu (#70).</p>`;
   }
   if (S.sheet === 'remind') {
     const opts = ['Nie', 'Heute Abend', 'Morgen früh', 'Am Wochenende'];
@@ -373,11 +411,11 @@ const A = {
   goHub() { S.view = 'hub'; S.cur = null; },
   house() { toast('Der Haushalt ist nicht Teil dieses Prototyps'); },
   goList() { S.view = 'list'; S.archive = false; S.cur = null; },
-  openArchive() { S.inputs.q = ''; S.archive = true; S.view = 'list'; S.cur = null; },
-  closeArchive() { S.inputs.q = ''; S.archive = false; S.cur = null; S.view = 'list'; },
+  openArchive() { S.inputs.q = ''; S.filter = null; S.archive = true; S.view = 'list'; S.cur = null; },
+  closeArchive() { S.inputs.q = ''; S.filter = null; S.archive = false; S.cur = null; S.view = 'list'; },
   sort(d) { S.sort = d.v; },
   addSheet() { S.sheet = 'add'; },
-  closeSheet() { S.sheet = S.sheet === 'remind' && S.v.detail === 'C' && S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
+  closeSheet() { S.inputs.tag = ''; S.sheet = S.sheet === 'remind' && S.v.detail === 'C' && S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
   save() { saveLink(); },
   open(d) { S.from = d.from || (S.view === 'read' ? 'read' : 'list'); S.cur = Number(d.id); S.view = 'detail'; S.sheet = null; S.toast = null; },
   back() { S.view = S.from === 'read' ? 'read' : 'list'; if (S.from !== 'read') S.cur = null; },
@@ -391,6 +429,17 @@ const A = {
   remindSheet() { S.prevSheet = S.sheet; S.sheet = 'remind'; },
   remind(d) { byId(S.cur).remind = d.v; S.sheet = S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
   moreSheet() { S.sheet = 'more'; },
+  filter(d) { S.filter = d.v && S.filter !== d.v ? d.v : null; },
+  tagSheet() { S.sheet = 'tags'; S.inputs.tag = ''; },
+  catSheet() { S.sheet = 'cat'; },
+  catSet(d) { byId(S.cur).cat = d.v === 'Keine' ? null : d.v; S.sheet = null; },
+  tagToggle(d) { const it = byId(S.cur); it.tags = it.tags.includes(d.v) ? it.tags.filter(t => t !== d.v) : [...it.tags, d.v]; S.inputs.tag = ''; },
+  tagNew() {
+    const q = S.inputs.tag.trim(); if (!q) return;
+    const it = byId(S.cur), known = allTags().find(t => t.toLowerCase() === q.toLowerCase()) || q;
+    if (!it.tags.includes(known)) it.tags = [...it.tags, known];
+    S.inputs.tag = '';
+  },
   readSheet() { S.sheet = 'read'; },
   markRead() { finishRead(byId(S.cur), S.t.readMin); return true; },
   markReadNoTime() { finishRead(byId(S.cur), null); return true; },
@@ -430,7 +479,7 @@ dev.addEventListener('click', e => {
   if (el.dataset.act === 'open' && S.view === 'read' && !el.dataset.from) el.dataset.from = 'read';
   if (!A[el.dataset.act]({ ...el.dataset })) render();
 });
-dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; if (k === 'q') render(); });
+dev.addEventListener('input', e => { const k = e.target.dataset.input; if (k) S.inputs[k] = e.target.value; if (k === 'q' || k === 'tag') render(); });
 dev.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.enter) { A[e.target.dataset.enter]({}); render(); } });
 // Wischen nach links markiert in Liste B als gelesen
 dev.addEventListener('pointerdown', e => {
@@ -491,6 +540,10 @@ function controls() {
     <a class="back" href="index.html">‹ Mocks</a><h1>Prototyp</h1>
     <div><label>Modus</label><div class="seg"><span data-c="pick" data-v="1" class="on">Deine Auswahl</span><span data-c="pick" data-v="0">Alle Varianten</span></div></div>
     <div><label>Gerät</label><div class="seg"><span data-c="device" data-v="phone" class="${S.device === 'phone' ? 'on' : ''}">Handy</span><span data-c="device" data-v="desk" class="${S.device === 'desk' ? 'on' : ''}">Desktop</span></div></div>
+    <div><label>Kategorien</label><div class="seg"><span data-c="cat" data-v="A" class="${S.catV === 'A' ? 'on' : ''}">A Tags</span><span data-c="cat" data-v="B" class="${S.catV === 'B' ? 'on' : ''}">B Kategorie</span></div></div>
+    <div class="desc"><b>Kategorien ${S.catV}: ${S.catV === 'A' ? 'Freie Tags, mehrere pro Eintrag' : 'Eine Kategorie aus fester Liste'}</b><ul>${(S.catV === 'A'
+      ? ['Liste: Leiste unter der Suche antippen filtert, nochmal antippen hebt auf.', 'Detail: „+ Tag“ öffnet ein Sheet. Tippen schlägt vorhandene Tags vor, Enter legt einen neuen an.', 'Ein Tag in der Leiste zeigt nur, was ihn auch hat. Filter und Suche lassen sich kombinieren.']
+      : ['Liste: dieselbe Filterleiste, aber nur mit den festen Kategorien.', 'Detail: Zeile „Kategorie“ öffnet die Auswahl, genau eine pro Eintrag.']).map(t => `<li>${t}</li>`).join('')}</ul></div>
     <div class="desc"><b>Hub C · Liste A · Detail B</b><p class="hint" style="margin:6px 0 0">Ohne Dringend, Erinnern, Lesezeit und Lesemodus.</p><ul>${PICK_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></div>
     <button class="reset" data-c="reset">Daten zurücksetzen</button>`;
     fit(); return;
@@ -510,6 +563,7 @@ document.getElementById('ctl').addEventListener('click', e => {
   const el = e.target.closest('[data-c]'); if (!el) return;
   const k = el.dataset.c;
   if (k === 'reset') reset();
+  else if (k === 'cat') { S.catV = el.dataset.v; S.filter = null; S.sheet = null; }
   else if (k === 'pick') { S.pick = el.dataset.v === '1'; S.v = S.pick ? { ...PICKED } : S.v; S.sheet = null; if (S.view === 'read') S.view = 'list'; }
   else if (k === 'device') { S.device = el.dataset.v; S.sheet = null; if (S.device === 'phone' && S.view === 'list') S.cur = null; }
   else { S.v[k] = el.dataset.v; if (k === 'read') S.read.step = 1; }
