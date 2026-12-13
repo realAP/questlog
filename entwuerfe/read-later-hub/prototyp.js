@@ -76,19 +76,22 @@ const CATS = ['Technik', 'Gesundheit', 'Design', 'Wissen', 'Sonstiges'];
 const labelsOf = it => S.catV === 'A' ? it.tags : (it.cat ? [it.cat] : []);
 const hasFilter = it => !S.filter || labelsOf(it).includes(S.filter);
 function allTags() { const c = {}; S.items.forEach(i => i.tags.forEach(t => { c[t] = (c[t] || 0) + 1; })); return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)); }
-function filterRow(base) { // Zählt in der aktuellen Grundmenge, zeigt nur, was vorkommt
+function tagCounts(base) { // Zählt in der aktuellen Grundmenge, zeigt nur, was vorkommt
   const c = {}; base.forEach(i => labelsOf(i).forEach(t => { c[t] = (c[t] || 0) + 1; }));
   const keys = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b));
   if (S.filter && !keys.includes(S.filter)) keys.unshift(S.filter);
-  if (!keys.length) return '';
-  return `<div class="chips"><span class="chip ${S.filter ? '' : 'on'}" data-act="filter" data-v="">Alle</span>${keys.map(k => `<span class="chip ${S.filter === k ? 'on' : ''}" data-act="filter" data-v="${esc(k)}">${esc(k)}<small>${c[k] || 0}</small></span>`).join('')}</div>`;
+  return [keys, c];
+}
+// Idee 2: Tag-Knopf im Suchfeld öffnet ein Sheet, der aktive Filter steht als Pille mit ✕ unter der Suche
+function filterRow() {
+  return S.filter ? `<div class="chips wrap" style="margin:4px 0 6px"><span class="chip on" data-act="filter" data-v="">${esc(S.filter)}${ico('x')}</span></div>` : '';
 }
 // Mit Suchbegriff findet die Suche alles: ungelesen, gelesen und archiviert
 const searching = () => S.pick && S.inputs.q.trim() !== '';
 const baseItems = () => searching() ? S.items.filter(i => !i.loading && matches(i)) : (S.archive ? S.items.filter(i => i.archived && !i.read) : items());
 const listItems = () => sorted(baseItems().filter(i => !S.pick || hasFilter(i)));
 function searchField() {
-  return `<div class="fieldwrap" style="margin:14px 0 6px">${ico('search')}<input class="field" type="search" data-input="q" placeholder="Titel suchen" autocomplete="off" value="${esc(S.inputs.q)}"></div>`;
+  return `<div class="fieldwrap sw" style="margin:14px 0 6px">${ico('search')}<input class="field" type="search" data-input="q" placeholder="Titel suchen" autocomplete="off" value="${esc(S.inputs.q)}"><span class="tagbtn ${S.filter ? 'on' : ''}" data-act="filterSheet" title="Nach Tag filtern">${ico('tag')}</span></div>`;
 }
 
 // Vorschläge: Dringendes zuerst, dann das Älteste; so viele, wie ins Budget passen, höchstens fünf.
@@ -183,7 +186,7 @@ function list() {
       : `<a class="btn primary" data-act="startRead" style="margin-top:12px">${ico('sparkle')}Was lese ich jetzt?</a>`;
     const countTxt = searching() ? `${its.length} Treffer in allen Einträgen${S.filter ? ` mit „${esc(S.filter)}“` : ''}` : S.filter ? `${its.length} von ${n} ungelesen mit „${esc(S.filter)}“` : null;
     const t2 = countTxt ? title.replace(/<p class="count">.*<\/p>/, `<p class="count">${countTxt}</p>`) : title;
-    return `<div class="scr">${backHub}${t2}${S.pick ? searchField() + filterRow(baseItems()) : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
+    return `<div class="scr">${backHub}${t2}${S.pick ? searchField() + filterRow() : sortSeg}<div class="scroll">${its.map(rowA).join('') || emptyList()}${archiveLink}</div>
       ${S.archive ? '' : main}</div>`;
   }
   if (v === 'B') {
@@ -306,6 +309,12 @@ function sheet() {
   if (S.sheet === 'read') {
     return `<span class="grab"></span><h3>Gelesen</h3><p class="q15">Wie lange hast du gelesen?</p>${timeChoice('readMin', READS)}
       <a class="btn primary" data-act="markRead" style="margin-top:8px">Fertig</a><a class="btn ghost" data-act="markReadNoTime">Überspringen</a>`;
+  }
+  if (S.sheet === 'filter') {
+    const [keys, c] = tagCounts(baseItems());
+    return `<span class="grab"></span><h3>Nach ${S.catV === 'A' ? 'Tag' : 'Kategorie'} filtern</h3>
+      <div class="chips wrap">${keys.map(k => `<span class="chip ${S.filter === k ? 'on' : ''}" data-act="filterPick" data-v="${esc(k)}">${esc(k)}<small>${c[k] || 0}</small></span>`).join('') || '<span class="q15">Noch nichts getaggt.</span>'}</div>
+      ${S.filter ? `<a class="btn ghost" data-act="filterPick" data-v="">Filter aufheben</a>` : ''}`;
   }
   if (S.sheet === 'tags') {
     const q = S.inputs.tag.trim(), ql = q.toLowerCase();
@@ -430,6 +439,8 @@ const A = {
   remind(d) { byId(S.cur).remind = d.v; S.sheet = S.prevSheet === 'more' ? 'more' : null; S.prevSheet = null; },
   moreSheet() { S.sheet = 'more'; },
   filter(d) { S.filter = d.v && S.filter !== d.v ? d.v : null; },
+  filterSheet() { S.sheet = 'filter'; },
+  filterPick(d) { S.filter = d.v && S.filter !== d.v ? d.v : null; S.sheet = null; },
   tagSheet() { S.sheet = 'tags'; S.inputs.tag = ''; },
   catSheet() { S.sheet = 'cat'; },
   catSet(d) { byId(S.cur).cat = d.v === 'Keine' ? null : d.v; S.sheet = null; },
@@ -542,8 +553,8 @@ function controls() {
     <div><label>Gerät</label><div class="seg"><span data-c="device" data-v="phone" class="${S.device === 'phone' ? 'on' : ''}">Handy</span><span data-c="device" data-v="desk" class="${S.device === 'desk' ? 'on' : ''}">Desktop</span></div></div>
     <div><label>Kategorien</label><div class="seg"><span data-c="cat" data-v="A" class="${S.catV === 'A' ? 'on' : ''}">A Tags</span><span data-c="cat" data-v="B" class="${S.catV === 'B' ? 'on' : ''}">B Kategorie</span></div></div>
     <div class="desc"><b>Kategorien ${S.catV}: ${S.catV === 'A' ? 'Freie Tags, mehrere pro Eintrag' : 'Eine Kategorie aus fester Liste'}</b><ul>${(S.catV === 'A'
-      ? ['Liste: Leiste unter der Suche antippen filtert, nochmal antippen hebt auf.', 'Detail: „+ Tag“ öffnet ein Sheet. Tippen schlägt vorhandene Tags vor, Enter legt einen neuen an.', 'Ein Tag in der Leiste zeigt nur, was ihn auch hat. Filter und Suche lassen sich kombinieren.']
-      : ['Liste: dieselbe Filterleiste, aber nur mit den festen Kategorien.', 'Detail: Zeile „Kategorie“ öffnet die Auswahl, genau eine pro Eintrag.']).map(t => `<li>${t}</li>`).join('')}</ul></div>
+      ? ['Liste: Tag-Knopf rechts im Suchfeld öffnet alle Tags. Gewählt steht der Filter als Pille unter der Suche, ✕ hebt ihn auf.', 'Detail: „+ Tag“ öffnet ein Sheet. Tippen schlägt vorhandene Tags vor, Enter legt einen neuen an.', 'Filter und Suche lassen sich kombinieren, die Zahlen im Sheet zählen mit.']
+      : ['Liste: derselbe Knopf im Suchfeld, aber nur mit den festen Kategorien.', 'Detail: Zeile „Kategorie“ öffnet die Auswahl, genau eine pro Eintrag.']).map(t => `<li>${t}</li>`).join('')}</ul></div>
     <div class="desc"><b>Hub C · Liste A · Detail B</b><p class="hint" style="margin:6px 0 0">Ohne Dringend, Erinnern, Lesezeit und Lesemodus.</p><ul>${PICK_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></div>
     <button class="reset" data-c="reset">Daten zurücksetzen</button>`;
     fit(); return;

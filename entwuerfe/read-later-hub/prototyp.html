@@ -135,6 +135,12 @@
   .chip.sm { height: 32px; padding: 0 12px; font-size: 14px; }
   .chip:active { transform: scale(.97); }
   .tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .fieldwrap.sw input { padding-right: 54px; }
+  .fieldwrap .tagbtn { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--mu); cursor: pointer; transition: background .2s cubic-bezier(.65,0,.35,1), color .2s cubic-bezier(.65,0,.35,1); }
+  .fieldwrap .tagbtn .i { position: static; color: inherit; pointer-events: none; }
+  .fieldwrap .tagbtn.on { background: var(--p); color: var(--pc); }
+  .fieldwrap .tagbtn:active { transform: scale(.94); }
+  .fieldwrap.sw input::-webkit-search-cancel-button { margin-right: 4px; }
 
   /* Sheet, Abhaken-Moment, Toast */
   .shade { position: absolute; inset: 0; z-index: 5; background: oklch(0% 0 0 / .35); animation: fade .25s both; }
