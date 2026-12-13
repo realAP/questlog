@@ -9,14 +9,26 @@ Eine eigene Phase nur für das Thema KI. Es gibt einen eigenen KI-Dienst, den me
 ## Aufbau
 
 ```
-Questlog (Client)  ──Secret──▶  Wächter (kleines Spring-Boot-Backend)  ──▶  Firewall  ──▶  KI-Dienst in Sandbox
-                                 stellt Secrets aus, prüft sie                             anderer Host, ein Port nach außen
+Questlog (Client)  ──Secret──▶  Wächter / Proxy (Spring Boot)  ──▶  Firewall  ──▶  Sandbox mit KI
+                                 Frontend: Secrets verwalten                     anderer Host, ein Port nach außen
+                                 leitet Anfragen weiter
 ```
 
-- **KI-Dienst:** läuft auf einem anderen Host in einer Sandbox. Nach außen ist genau ein Port offen.
-- **Firewall:** liegt vor diesem Port.
-- **Wächter:** ein kleines Spring-Boot-Backend, das die Firewall bewacht. Er stellt Secrets für Clients aus. Ein Client muss sein Secret vorzeigen, sonst kommt er nicht durch.
-- **Endpunkt:** Es gibt einen Endpunkt, über den die Dienste angesprochen werden.
+- **Sandbox:** Die KI läuft auf einem anderen Host in einer Sandbox. Nach außen ist genau ein Port offen, davor liegt die Firewall.
+- **Wächter (Proxy):** ein kleines Spring-Boot-Backend. Er steht im Weg jeder Anfrage, prüft das Secret des Clients und leitet die Anfrage an die Sandbox weiter.
+- **Frontend zur Verwaltung:** Der Wächter bekommt vorerst ein kleines eigenes Frontend, in dem AP Secrets und Ähnliches verwaltet (anlegen, ansehen, widerrufen).
+- **Weiterleitung in die Sandbox:** noch offen und vorerst nicht relevant. Denkbar sind ein Aufruf über die Kommandozeile, Kommunikation zwischen Prozessen, ein eigener Dienst in der Sandbox oder etwas von außen. AP schaut sich das später genauer an.
+
+## Zwei Arten von Endpunkten
+
+1. **Allgemeiner Endpunkt:** Man schickt etwas hin, und jede Anfrage läuft in einer neuen Session. Es gibt keinen Zustand zwischen zwei Anfragen.
+2. **Projektspezifische Endpunkte:** Für ein Projekt (zuerst Read Later) gibt es einen eigenen Endpunkt, der ausprogrammiert wird, z. B. mit hinterlegtem Prompt und festem Ergebnisformat.
+
+## Antwort
+
+Die Antwort kommt später, nicht in derselben Anfrage (asynchron). Dafür muss noch festgelegt werden:
+- das **Ausgabeformat**, damit der Client das Ergebnis maschinell weiterverarbeiten kann (z. B. JSON mit festem Schema je projektspezifischem Endpunkt)
+- wie die Antwort zum Client kommt (abholen oder Rückruf)
 
 ## Wo der Code liegt
 
@@ -24,13 +36,16 @@ Der Client-Teil gehört zu Questlog. Vorerst kommt auch das Feature selbst (Wäc
 
 ## Offene Fragen
 
-1. **Prompt** (#75): Ist der Prompt im Dienst hinterlegt, und der Client nennt nur die Aufgabe (z. B. `zusammenfassen`) und schickt die Daten? Oder schickt der Client den Prompt selbst mit? Eine Mischform ginge auch: Vorlagen im Dienst, der Client füllt Platzhalter.
-2. **Rolle des Wächters** (#73): Steht er im Weg jeder Anfrage und leitet weiter (Reverse Proxy)? Oder stellt er nur Secrets aus, und der Dienst prüft sie selbst? Öffnet er die Firewall pro Client, z. B. für dessen IP-Adresse?
-3. **Secrets:** Wie werden sie ausgestellt (von Hand durch AP, per Admin-Seite)? Laufen sie ab, kann man sie widerrufen? Eins pro Client oder pro Dienst?
-4. **Welches LLM** läuft im Dienst: ein lokales Modell oder eine externe API?
-5. **Host und Sandbox:** Welcher Host, welche Art von Sandbox (Docker, VM)? Bereitstellung wie Questlog über Coolify?
-6. **Asynchron:** Antwortet der Dienst sofort, oder kommt das Ergebnis später (Warteschlange, Rückruf)? Für die Anreicherung von Read Later reicht asynchron.
-7. **Trennung:** Gleiches Repository als eigenes Maven-Modul oder eigener Ordner mit eigenem Build?
+Entschieden am 2026-12-13: Der Wächter ist ein Proxy mit eigenem Frontend für die Secrets. Es gibt einen allgemeinen und projektspezifische Endpunkte. Die Antwort kommt asynchron.
+
+1. **Prompt beim allgemeinen Endpunkt** (#75): Schickt der Client den Prompt komplett mit? Bei den projektspezifischen Endpunkten ist er hinterlegt.
+2. **Ausgabeformat** (#78): Welche Struktur hat das Ergebnis, und gibt es ein Schema je Endpunkt?
+3. **Rückweg** (#78): Holt der Client das Ergebnis ab (Polling über eine Auftrags-ID), oder ruft der Wächter den Client zurück (Webhook)?
+4. **Secrets** (#79): Laufen sie ab? Eins pro Client oder pro Projekt? Wie meldet sich AP im Frontend an?
+5. **Weiterleitung in die Sandbox** (#74): CLI, Kommunikation zwischen Prozessen oder ein Dienst in der Sandbox. Das ist ein späteres technisches Thema.
+6. **Welches LLM** läuft in der Sandbox: ein lokales Modell oder eine externe API?
+7. **Host und Sandbox:** Welcher Host, Docker oder VM, Bereitstellung über Coolify?
+8. **Trennung:** Gleiches Repository als eigenes Maven-Modul oder eigener Ordner mit eigenem Build?
 
 ## Erste Clients
 
