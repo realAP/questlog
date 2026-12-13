@@ -129,7 +129,7 @@
   .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
   .chip { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--c2); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; flex: none; transition: background .2s cubic-bezier(.65,0,.35,1), color .2s cubic-bezier(.65,0,.35,1); }
   .chip small { font-size: 13px; font-weight: 400; color: var(--mu); }
-  .chip.on { background: var(--p); color: var(--pc); } .chip.on small { color: inherit; opacity: .75; }
+  .chip.on { background: var(--tx); color: var(--bg); } /* neutral: Grün bleibt Hauptaktion und Erledigt vorbehalten */ .chip.on small { color: inherit; opacity: .75; }
   .chip .i { width: 15px; height: 15px; }
   .chip.add { background: none; border: 1.5px dashed var(--c3); color: var(--mu); }
   .chip.sm { height: 32px; padding: 0 12px; font-size: 14px; }
@@ -147,7 +147,7 @@
   .fieldwrap.sw input { padding-right: 54px; }
   .fieldwrap .tagbtn { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--mu); cursor: pointer; transition: background .2s cubic-bezier(.65,0,.35,1), color .2s cubic-bezier(.65,0,.35,1); }
   .fieldwrap .tagbtn .i { position: static; color: inherit; pointer-events: none; }
-  .fieldwrap .tagbtn.on { background: var(--p); color: var(--pc); }
+  .fieldwrap .tagbtn.on { background: var(--tx); color: var(--bg); }
   .fieldwrap .tagbtn:active { transform: scale(.94); }
   .fieldwrap.sw input::-webkit-search-cancel-button { margin-right: 4px; }
 

@@ -152,7 +152,7 @@ function hub() {
   } else if (v === 'B') {
     body = `<div class="tiles ${desk ? 'tilesD' : ''}" style="margin-top:${desk ? 0 : 22}px">${apps.map(([i, t, c, s, a]) => `<a class="tile" data-act="${a}"><span class="appicon">${ico(i)}</span><span class="num">${c}</span><b>${t}</b><span class="s">${s}</span></a>`).join('')}</div>`;
   } else {
-    body = `<div class="grp ${desk ? 'grpD' : ''}" style="margin-top:${desk ? 0 : 22}px">${apps.map(([i, t, c, s, a]) => `<a data-act="${a}"><span class="appicon">${ico(i)}</span><div><b>${t}</b><small>${s}</small></div><span class="v"><span class="badge p">${c}</span>${ico('back', 'go')}</span></a>`).join('')}</div>`;
+    body = `<div class="grp ${desk ? 'grpD' : ''}" style="margin-top:${desk ? 0 : 22}px">${apps.map(([i, t, c, s, a]) => `<a data-act="${a}"><span class="appicon">${ico(i)}</span><div><b>${t}</b><small>${s}</small></div><span class="v"><span class="badge">${c}</span>${ico('back', 'go')}</span></a>`).join('')}</div>`;
   }
   return desk ? `<div class="dwrap">${head}${body}</div>` : `<div class="scr">${head}${body}</div>`;
 }
