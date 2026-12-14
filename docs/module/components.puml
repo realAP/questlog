@@ -13,6 +13,17 @@ top to bottom direction
 
 !include <C4/C4>
 !include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System_Boundary("QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
+  Container_Boundary("QuestlogApplication.QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
+    Component(QuestlogApplication.QuestlogApplication.Erinnerungen, "Erinnerungen", $techn="Module", $descr="", $tags="", $link="")
+    Component(QuestlogApplication.QuestlogApplication.Push, "Push", $techn="Module", $descr="", $tags="", $link="")
+  }
+
+}
+
+Rel(QuestlogApplication.QuestlogApplication.Erinnerungen, QuestlogApplication.QuestlogApplication.Push, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

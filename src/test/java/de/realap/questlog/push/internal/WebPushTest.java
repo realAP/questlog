@@ -1,4 +1,4 @@
-package de.realap.questlog.reminder;
+package de.realap.questlog.push.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

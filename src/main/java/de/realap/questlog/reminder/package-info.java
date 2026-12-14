@@ -1,3 +1,3 @@
-/** Erinnerungen und Push-Versand. Wird in #56 in ein geteiltes Push-Modul aufgeteilt. */
+/** Erinnerungen: wann etwas fällig ist. Der Versand läuft über das Push-Modul. */
 @org.springframework.modulith.ApplicationModule(displayName = "Erinnerungen")
 package de.realap.questlog.reminder;

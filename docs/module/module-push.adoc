@@ -1,0 +1,7 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.realap.questlog.push`
+|Spring components
+|* `d.r.q.p.PushSender` (via `d.r.q.p.internal.WebPushSender`)
+|===
