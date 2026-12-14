@@ -1,18 +1,32 @@
 package de.realap.questlog.hub;
 
-import de.realap.questlog.household.HouseholdRoutes;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/**
- * Einstieg in Questlog. Bis die Hub-Seite steht (#57), führt {@code /} direkt in den Haushalt,
- * damit die vom Homescreen gestartete PWA dort landet, wo sie bisher landete.
- */
+/** Einstieg in Questlog: eine Zeile je Unter-App. */
 @Controller
 class HubController {
 
+  private static final DateTimeFormatter DATE =
+      DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN);
+
+  private final HubTiles tiles;
+  private final Clock clock;
+
+  HubController(HubTiles tiles, Clock clock) {
+    this.tiles = tiles;
+    this.clock = clock;
+  }
+
   @GetMapping("/")
-  String hub() {
-    return "redirect:" + HouseholdRoutes.OVERVIEW;
+  String show(Model model) {
+    model.addAttribute("today", LocalDate.now(clock).format(DATE));
+    model.addAttribute("apps", tiles.entries());
+    return "hub/index";
   }
 }
