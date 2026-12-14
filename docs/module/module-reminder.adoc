@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.realap.questlog.reminder`
+|Spring components
+|_Configuration properties_
+
+* `d.r.q.r.PushProperties`
+|===

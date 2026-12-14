@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.realap.questlog.login`
+|Spring components
+|_Configuration properties_
+
+* `d.r.q.l.LoginProperties`
+|===
