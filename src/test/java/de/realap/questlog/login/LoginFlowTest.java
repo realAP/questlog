@@ -73,6 +73,7 @@ class LoginFlowTest {
     assertThat(rememberMe).isNotNull();
     assertThat((long) rememberMe.getMaxAge()).isGreaterThanOrEqualTo(SIX_WEEKS);
 
-    mvc.perform(get("/").cookie(rememberMe)).andExpect(status().isOk());
+    // Eine geschützte Seite, die ohne Umleitung antwortet: "/" führt zum Hub weiter.
+    mvc.perform(get("/haushalt").cookie(rememberMe)).andExpect(status().isOk());
   }
 }

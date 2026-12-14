@@ -1,5 +1,5 @@
 @startuml
-title <size:24>Quests</size>
+title <size:24>Haushalt</size>
 
 set separator none
 top to bottom direction
@@ -17,7 +17,7 @@ top to bottom direction
 
 System_Boundary("QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
   Container_Boundary("QuestlogApplication.QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
-    Component(QuestlogApplication.QuestlogApplication.Quests, "Quests", $techn="Module", $descr="", $tags="", $link="")
+    Component(QuestlogApplication.QuestlogApplication.Haushalt, "Haushalt", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }

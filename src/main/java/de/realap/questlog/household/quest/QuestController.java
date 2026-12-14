@@ -1,5 +1,6 @@
-package de.realap.questlog.quest;
+package de.realap.questlog.household.quest;
 
+import de.realap.questlog.household.HouseholdRoutes;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -7,8 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 class QuestController {
 
-  @GetMapping("/")
+  @GetMapping(HouseholdRoutes.OVERVIEW)
   String overview() {
-    return "quest/overview";
+    return "household/quest/overview";
   }
 }

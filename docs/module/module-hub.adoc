@@ -1,5 +1,5 @@
 [%autowidth.stretch, cols="h,a"]
 |===
 |Base package
-|`de.realap.questlog.quest`
+|`de.realap.questlog.hub`
 |===
