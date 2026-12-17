@@ -29,6 +29,7 @@ class HubPageTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Haushalt")))
         .andExpect(content().string(containsString("Quest wartet")))
-        .andExpect(content().string(containsString("href=\"/haushalt\"")));
+        .andExpect(content().string(containsString("href=\"/haushalt\"")))
+        .andExpect(content().string(containsString("href=\"/read-later\"")));
   }
 }

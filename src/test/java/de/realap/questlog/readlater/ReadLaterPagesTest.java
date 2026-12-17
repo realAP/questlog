@@ -1,0 +1,123 @@
+package de.realap.questlog.readlater;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import de.realap.questlog.PostgresContainerConfig;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** Liste, Archiv und Detail, wie der Browser sie bekommt. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({PostgresContainerConfig.class, ReadLaterTestData.class})
+@WithMockUser
+class ReadLaterPagesTest {
+
+  private static final String LIST = "/read-later";
+
+  @Autowired private MockMvc mvc;
+  @Autowired private SavedLinks links;
+  @Autowired private ReadLaterTestData data;
+
+  private String item;
+
+  @BeforeEach
+  void oneArticle() {
+    data.clear();
+    long itemId =
+        links
+            .save("https://blog.dev/queue", "Queue zurück nach Postgres", List.of("Postgres"))
+            .item()
+            .getId();
+    item = LIST + "/" + itemId;
+  }
+
+  @Test
+  void listShowsWhatIsOpen() throws Exception {
+    mvc.perform(get(LIST))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Queue zurück nach Postgres")))
+        .andExpect(content().string(containsString("1 ungelesen")))
+        .andExpect(content().string(containsString("blog.dev")))
+        .andExpect(content().string(containsString("Link einfügen")));
+  }
+
+  @Test
+  void searchSaysWhenNothingFits() throws Exception {
+    mvc.perform(get(LIST).param("q", "rust"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("0 Treffer in allen Einträgen")))
+        .andExpect(content().string(containsString("Kein Titel passt zu „rust“.")));
+  }
+
+  @Test
+  void tagFilterCountsInTheView() throws Exception {
+    mvc.perform(get(LIST).param("tag", "postgres"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("1 von 1 ungelesen mit „Postgres“")));
+  }
+
+  @Test
+  void detailOffersOpenAndRead() throws Exception {
+    mvc.perform(get(item).param("q", "queue"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("href=\"https://blog.dev/queue\"")))
+        .andExpect(content().string(containsString("Zusammenfassung kommt später.")))
+        .andExpect(content().string(containsString(item + "/gelesen")));
+  }
+
+  @Test
+  void unknownEntryIsNotFound() throws Exception {
+    mvc.perform(get(LIST + "/999999")).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void savingFromTheSheetRedirectsWithToast() throws Exception {
+    mvc.perform(post(LIST).with(csrf()).param("url", "blog.dev/neu").param("tags", "Architektur"))
+        .andExpect(redirectedUrl(LIST))
+        .andExpect(flash().attribute("toast", Toast.plain("Gespeichert")));
+    mvc.perform(post(LIST).with(csrf()).param("url", "https://blog.dev/queue/"))
+        .andExpect(
+            flash().attribute("toast", Toast.show("Schon gespeichert, heute", "Ansehen", item)));
+  }
+
+  @Test
+  void readingFromTheListAnswersWithoutPageAndUndoWorks() throws Exception {
+    mvc.perform(post(item + "/gelesen").with(csrf()).header("HX-Request", "true"))
+        .andExpect(status().isNoContent());
+    mvc.perform(get(LIST)).andExpect(content().string(containsString("0 ungelesen")));
+
+    mvc.perform(post(item + "/ungelesen").with(csrf()).header("HX-Request", "true"))
+        .andExpect(status().isNoContent());
+    mvc.perform(get(LIST)).andExpect(content().string(containsString("1 ungelesen")));
+  }
+
+  @Test
+  void readingFromTheDetailGoesBackToTheListWithSearch() throws Exception {
+    mvc.perform(post(item + "/gelesen").with(csrf()).param("q", "queue"))
+        .andExpect(redirectedUrl("/read-later?q=queue"));
+  }
+
+  @Test
+  void archiveIsReachableAndCalm() throws Exception {
+    mvc.perform(get(LIST + "/archiv"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Im Archiv liegt nichts.")))
+        .andExpect(content().string(not(containsString("Link einfügen"))));
+  }
+}

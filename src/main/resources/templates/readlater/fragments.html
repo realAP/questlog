@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Tag-Editor: gewählte Tags, Eingabe mit Vorschlägen, „neu anlegen“ -->
+<th:block th:fragment="tagFields(compact)">
+  <div class="rl-chips" x-show="tags.length">
+    <template x-for="t in tags" :key="t">
+      <button type="button" class="rl-chip rl-on" @click="toggle(t)" :aria-label="`${t} entfernen`">
+        <span x-text="t"></span><svg th:replace="~{fragments/icons :: x('')}"></svg>
+      </button>
+    </template>
+  </div>
+  <p th:unless="${compact}" class="rl-q15" x-show="!tags.length">Noch keine Tags.</p>
+  <div class="rl-field">
+    <svg th:replace="~{fragments/icons :: tag('')}"></svg>
+    <input x-model="q" autocomplete="off" maxlength="40" aria-label="Tag"
+           th:placeholder="${compact} ? 'Tags (optional)' : 'Tag suchen oder neu anlegen'"
+           th:attr="data-autofocus=${compact} ? null : ''"
+           @keydown.enter="if (q.trim()) { $event.preventDefault(); addTyped() }">
+  </div>
+  <div class="rl-chips">
+    <template th:x-for="|t in suggestions(${compact ? 5 : 8})|" :key="t">
+      <button type="button" class="rl-chip" @click="toggle(t)">
+        <svg th:replace="~{fragments/icons :: plus('')}"></svg><span x-text="t"></span>
+      </button>
+    </template>
+    <button type="button" class="rl-chip rl-add" x-show="!exact" @click="addTyped()">
+      <svg th:replace="~{fragments/icons :: plus('')}"></svg><span x-text="`„${q.trim()}“ neu anlegen`"></span>
+    </button>
+  </div>
+</th:block>
+</body>
+</html>
