@@ -1,0 +1,8 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.realap.questlog.readlater`
+|Events listened to
+|* `d.r.q.r.ItemSaved` (async) 
+* `d.r.q.r.ItemSaved` (async) 
+|===
