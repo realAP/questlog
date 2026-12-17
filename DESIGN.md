@@ -218,8 +218,9 @@ Jeder Button gibt beim Antippen nach und federt zurück (siehe Bewegung). Eigene
 ### Listenzeile (Read Later)
 
 - Links ein Abhak-Kreis (30 px, Rahmen 2 px `base-300`). Antippen hakt ab: Kreis füllt sich grün, Haken zeichnet sich (0,42 s, Soft), Lichthof wie beim Abhaken, dann klappt die Zeile weg. Danach Toast mit „Rückgängig“.
-- Rechts Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags · Sprechblase und Anzahl Kommentare. Trenner sind Mittelpunkte in `/40`.
-- Antippen der Zeile außerhalb des Kreises öffnet das Detail. Zeilen sind durch 1 px `base-300` getrennt.
+- Daneben Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags. Trenner sind Mittelpunkte in `/40`.
+- Ganz rechts zwei leise Knöpfe (40 px, Symbol 21 px `/55`): Sprechblase zur Diskussion auf Hacker News, nur wenn es eine gibt, und „›“ zum Detail mit Tags.
+- Antippen von Titel oder Metazeile öffnet den Artikel in einem neuen Tab. Eine Kommentarzahl gibt es nicht, sie wäre nach dem Speichern sofort veraltet. Zeilen sind durch 1 px `base-300` getrennt.
 - In Suchergebnissen zeigen gelesene Einträge einen gefüllten Kreis und „Gelesen“, archivierte „Archiv“ in der Metazeile.
 - Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
 
@@ -285,7 +286,7 @@ Links „‹ Übersicht“ in `primary`, 17 px. Rechts der Quest-Name in 15 px `
 
 Eigene Linien-Symbole in [`fragments/icons.html`](src/main/resources/templates/fragments/icons.html), in derselben Strichart wie die Szenen: `check`, `key`, `detergent`, `clock`, `washer`, `hanger`, `basket`, `stairs`, `clothesline`, `plus`, `minus`, `back`, `person`, `lock`, `eye`, `eyeOff`, `flask`, `appLogo`. Größe per Klasse, Farbe über `currentColor`.
 
-Für Read Later kommen dazu (Entwurf in [`entwuerfe/read-later-hub/mock.js`](entwuerfe/read-later-hub/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Kommentare), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
+Für Read Later kommen dazu (Entwurf in [`entwuerfe/read-later-hub/mock.js`](entwuerfe/read-later-hub/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `next` (zum Detail), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
 
 ### App-Logo
 
@@ -309,7 +310,7 @@ Dunkles abgerundetes Quadrat, darin ein grüner Fortschrittsring mit einem helle
 | **Wartung** | eigene Seite für Coolify, siehe unten | – |
 | **Hub** | Datum, „Questlog“, darunter die Unter-Apps als gruppierte Zeilen (Haushalt, Read Later) mit Zahl | [hell](docs/design/hub-hell.png) · [dunkel](docs/design/hub-dunkel.png) |
 | **Read Later: Liste** | „‹ Questlog“, „Read Later“, „9 ungelesen“, Suchfeld mit Tag-Knopf, ggf. Filter-Pille, Liste, Fußzeile (Archiv, Tags verwalten), unten „+ Link einfügen“ | [hell](docs/design/rl-liste-hell.png) · [dunkel](docs/design/rl-liste-dunkel.png)<br>mit Filter: [hell](docs/design/rl-liste-filter-hell.png) · [dunkel](docs/design/rl-liste-filter-dunkel.png)<br>Desktop: [hell](docs/design/rl-desktop-hell.png) · [dunkel](docs/design/rl-desktop-dunkel.png) |
-| **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „88 Kommentare auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ | [hell](docs/design/rl-detail-hell.png) · [dunkel](docs/design/rl-detail-dunkel.png) |
+| **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „Diskussion auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ | [hell](docs/design/rl-detail-hell.png) · [dunkel](docs/design/rl-detail-dunkel.png) |
 | **Read Later: Archiv** | wie die Liste, Titel „Archiv“, „2 archiviert, lange nicht gelesen“. Ungelesenes wandert nach 45 Tagen hierher. | [hell](docs/design/rl-archiv-hell.png) · [dunkel](docs/design/rl-archiv-dunkel.png) |
 | **Tags verwalten** | „‹ Read Later“, „Tags“, Anzahl, kurzer Hinweis, gruppierte Zeilen mit Name, Anzahl und Papierkorb | [hell](docs/design/rl-tags-hell.png) · [dunkel](docs/design/rl-tags-dunkel.png) |
 | **Sheets in Read Later** | „Link einfügen“ (Link, optional Tags, „Speichern“), „Tags“ (gewählte Chips, Feld mit Vorschlägen, „Fertig“), „Nach Tag filtern“ (alle Tags mit Zahl), „Tag bearbeiten“ (Name, „Speichern“ bzw. „Zusammenführen“, „Tag löschen“) | Einfügen: [hell](docs/design/rl-sheet-einfuegen-hell.png) · [dunkel](docs/design/rl-sheet-einfuegen-dunkel.png)<br>Tags: [hell](docs/design/rl-sheet-tags-hell.png) · [dunkel](docs/design/rl-sheet-tags-dunkel.png)<br>Filter: [hell](docs/design/rl-sheet-filter-hell.png) · [dunkel](docs/design/rl-sheet-filter-dunkel.png) |

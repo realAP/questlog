@@ -17,11 +17,10 @@ import java.util.List;
  * @param video ob es ein Video ist
  * @param age Alter in Worten
  * @param tags Namen der Tags
- * @param comments Kommentare auf Hacker News, sonst {@code null}
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
  * @param archived ob im Archiv
- * @param href wohin ein Tipp auf die Zeile führt
+ * @param href die Detailseite, erreichbar über den Pfeil in der Zeile
  */
 record ItemView(
     long itemId,
@@ -32,7 +31,6 @@ record ItemView(
     boolean video,
     String age,
     List<String> tags,
-    Integer comments,
     String hnUrl,
     boolean read,
     boolean archived,
@@ -55,7 +53,6 @@ record ItemView(
         item.getKind() == ItemKind.VIDEO,
         TimeAgo.since(item.getSavedAt(), clock),
         item.getTagNames(),
-        item.getHnUrl() == null ? null : item.getHnComments(),
         item.getHnUrl(),
         item.isRead(),
         item.isArchived(),

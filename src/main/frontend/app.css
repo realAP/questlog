@@ -237,6 +237,9 @@
   .rl-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--color-base-300); max-height: 220px; }
   .rl-row.rl-sel { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 14px; border-bottom-color: transparent; background: var(--color-base-200); }
   .rl-body { flex: 1; min-width: 0; }
+  .rl-act { flex: none; width: 40px; height: 40px; margin: -5px -6px 0 0; border-radius: 12px; display: grid; place-items: center; color: var(--rl-mu); }
+  .rl-act:active { background: var(--color-base-200); }
+  .rl-act svg { width: 21px; height: 21px; }
   .rl-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.3; }
   .rl-loading { font-weight: 400; font-style: italic; color: var(--rl-mu); }
   .rl-meta { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: 5px; font-size: 13px; color: var(--rl-mu); }
