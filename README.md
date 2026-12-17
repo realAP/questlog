@@ -7,6 +7,30 @@ weitergeht.
 Stack: Spring Boot 4.1, Java 25, Thymeleaf, Spring Security, Spring Data JPA, Flyway, PostgreSQL 18,
 daisyUI 5 auf Tailwind 4. Ausgeliefert als PWA.
 
+## Meilensteine
+
+Ein Meilenstein ist **ein Feature, das sich nicht in einem einzigen Issue abbilden lässt** – keine
+Phase, kein Zeitraum, keine Version. Er heißt `<Bereich>: <Feature>`, zum Beispiel
+`Read Later: MVP` oder `Plattform: Hub und Modulgrenzen`. Keine Nummern: Es gibt keine
+Reihenfolge, in der die Bereiche abgearbeitet werden.
+
+Der Bereich trennt die Arbeit an der Plattform von der Arbeit an einer einzelnen Unter-App und
+steht zusätzlich als Label an jedem Issue, damit er sich über alle Meilensteine hinweg filtern
+lässt:
+
+| Bereich | Label | Bedeutung |
+| --- | --- | --- |
+| Plattform | `bereich:plattform` | Betrifft alle: Gerüst, Deployment, Login, Hub, Modulgrenzen, Push, Design-System |
+| Haushalt | `bereich:haushalt` | Unter-App Haushalt |
+| Read Later | `bereich:read-later` | Unter-App Read Later |
+| KI | `bereich:ki` | Geteilter KI-Dienst |
+
+Was aufeinander aufbaut, steht nicht im Meilenstein, sondern als Voraussetzung in dem Issue, das
+man zuerst anfassen würde (`Voraussetzung: #71`). Dort liest man es beim Arbeiten auch.
+
+Ein Issue ohne Meilenstein ist Vorrat: eine Idee oder Kleinigkeit, die noch zu keinem Feature
+gehört. Das Bereichs-Label hat es trotzdem.
+
 ## Entwicklung
 
 ```bash

@@ -1,4 +1,4 @@
-# Bestandsaufnahme für Phase 3: [Read Later + Hub]
+# Bestandsaufnahme für „Plattform: Hub und Modulgrenzen“ und „Read Later: MVP“
 
 Schritt 0 der [Spec](Spec%20Questlog-Erweiterung%20um%20Hub%20und%20Read%20Later.md): Was im Repository steht und was daraus für Hub und Read Later folgt. Stand 2026-11-28, `main` auf `6f53f94`.
 
@@ -21,7 +21,7 @@ Laut Spec gilt bei technischen Widersprüchen das Repository. Diese Punkte musst
 
 1. **Kein Desktop-Layout.** `DESIGN.md` sagt: nur das iPhone-Layout, `max-w-md`, ein Desktop-Layout gibt es nicht. Die Spec verlangt den Hub als Raster und Read Later zweispaltig auf dem Desktop. Das ist neu und erweitert das Designsystem. Die Mocks in Etappe 1 legen es fest, danach wird `DESIGN.md` ergänzt.
 2. **„Eine Sache im Fokus, keine Liste mit zehn Dingen“** aus `DESIGN.md` gilt für die Quests im Haushalt, nicht für Read Later. Eine Liste ist dort in Ordnung.
-3. **Eingabefeld und Listenzeile sind noch nicht gestaltet** (#17, Phase 2). Read Later braucht beides, die Mocks nehmen es vorweg.
+3. **Eingabefeld und Listenzeile sind noch nicht gestaltet** (#17, Haushalt: Quest-Logik). Read Later braucht beides, die Mocks nehmen es vorweg.
 4. **Spring Modulith ist neu.** Bisher gibt es nur ArchUnit. Die bestehenden Regeln bleiben, Modulith kommt dazu (#54).
 5. **Datenzugriff mit JPA.** Read Later nutzt Spring Data JPA mit Entities und Repositories. `reminder` wird beim Umbau zum gemeinsamen Push-Modul (#56) ebenfalls auf JPA umgestellt.
 6. **Push ist schon allgemein.** `reminder` wird als Ganzes das gemeinsame Push-Modul (#56). Für Read Later fehlt, dass der Server Erinnerungen selbst plant, nicht nur die Seite.

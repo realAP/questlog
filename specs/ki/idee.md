@@ -1,6 +1,6 @@
 # KI-Dienst für Questlog (Idee, noch zu verfeinern)
 
-Meilenstein: „Phase 4: [KI] KI-Dienst und Anreicherung“ (Etappe 1 #71, Etappe 2 #77). Stand 2026-12-13, nach Angaben von AP.
+Meilensteine: „KI: Wächter“ und „Read Later: KI-Anreicherung“. Stand 2026-12-13, nach Angaben von AP.
 
 ## Ziel
 
