@@ -1,0 +1,16 @@
+package de.realap.questlog.readlater;
+
+/** Die Adressen von Read Later. */
+final class ReadLaterRoutes {
+
+  static final String LIST = "/read-later";
+  static final String ARCHIVE = LIST + "/archiv";
+  static final String TAGS = LIST + "/tags";
+  static final String SHARE = LIST + "/teilen";
+
+  private ReadLaterRoutes() {}
+
+  static String item(long itemId) {
+    return LIST + "/" + itemId;
+  }
+}

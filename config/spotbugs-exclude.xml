@@ -9,4 +9,16 @@
     <Class name="~.*Test"/>
     <Bug pattern="HARD_CODE_PASSWORD"/>
   </Match>
+  <!-- Der Token-Filter liest den Authorization-Header, genau dafür ist er da; verglichen wird in
+       konstanter Zeit. -->
+  <Match>
+    <Class name="de.realap.questlog.readlater.ApiSecurityConfig$TokenFilter"/>
+    <Bug pattern="SERVLET_HEADER"/>
+  </Match>
+  <!-- Read Later vergleicht Tags und Adressteile bewusst ohne Groß- und Kleinschreibung, immer mit
+       Locale.ROOT. Daran hängt keine Sicherheitsentscheidung. -->
+  <Match>
+    <Package name="de.realap.questlog.readlater"/>
+    <Bug pattern="IMPROPER_UNICODE"/>
+  </Match>
 </FindBugsFilter>

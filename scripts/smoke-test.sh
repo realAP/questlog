@@ -8,6 +8,7 @@ export QUESTLOG_DB_PASSWORD=smoke-db
 export QUESTLOG_USERNAME=smoke
 export QUESTLOG_PASSWORD=smoke
 export QUESTLOG_REMEMBER_ME_KEY=smoke-key
+export QUESTLOG_READLATER_TOKEN=smoke-token
 
 compose() { docker compose -p "$project" -f docker-compose.yml "$@"; }
 
@@ -31,3 +32,12 @@ check() {
 check /actuator/health '"UP"'
 check /login 'name="password"'
 check /manifest.webmanifest '"short_name": "Questlog"'
+
+# Read Later: ohne Token abgewiesen, mit Token gespeichert (Migration und Filterkette laufen).
+post() {
+  docker run --rm --network "${project}_default" curlimages/curl:latest \
+    -sS -o /dev/null -w '%{http_code}' -X POST "http://app:8080/api/readlater" \
+    -H 'Content-Type: application/json' "$@" -d '{"url":"https://example.org/smoke"}'
+}
+[[ $(post) == 401 ]] && echo "ok  /api/readlater ohne Token: 401"
+[[ $(post -H 'Authorization: Bearer smoke-token') == 201 ]] && echo "ok  /api/readlater mit Token: 201"
