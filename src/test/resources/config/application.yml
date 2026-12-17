@@ -3,3 +3,8 @@ questlog:
     username: held
     password: geheim
     remember-me-key: test-key
+  readlater:
+    api-token: test-token
+    # Tests rufen keine fremden Seiten und kein Hacker News auf.
+    lookups: false
+    allow-private-hosts: true
