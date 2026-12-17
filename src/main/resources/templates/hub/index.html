@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Questlog', null)}"></head>
+<body class="bg-base-100 text-base-content">
+
+<main class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-6 md:max-w-3xl md:px-10">
+  <header class="pt-3 pb-1.5">
+    <p class="text-[14px] text-base-content/55" th:text="${today}">Sonntag, 29. November</p>
+    <h1 class="text-[32px] font-bold leading-tight">Questlog</h1>
+  </header>
+
+  <!-- Eine Zeile je Unter-App, gruppiert wie in den iOS-Einstellungen -->
+  <div class="mt-[22px] overflow-hidden rounded-2xl bg-base-200 md:grid md:grid-cols-2"
+       data-label="Unter-Apps">
+    <a th:each="app, it : ${apps}" th:href="@{${app.route}}"
+       th:classappend="${it.index > 0} ? 'border-t border-base-300 md:border-t-0 md:border-l'"
+       class="flex min-h-14 items-center gap-3.5 px-4 py-3 text-[17px] transition-transform active:scale-[0.99]">
+      <span class="flex size-11 items-center justify-center rounded-xl bg-base-100">
+        <svg th:replace="~{fragments/icons :: ${app.icon}('size-6')}"></svg>
+      </span>
+      <span class="min-w-0 flex-1">
+        <b class="block font-semibold" th:text="${app.title}">Haushalt</b>
+        <small class="text-[15px] text-base-content/55" th:text="${app.status}">Quest wartet</small>
+      </span>
+      <span class="ml-auto flex items-center gap-1 text-[15px] text-base-content/55">
+        <span th:if="${app.count > 0}" th:text="${app.count}"
+              class="grid h-[26px] min-w-[26px] place-items-center rounded-full bg-base-300 px-2 text-[14px] font-semibold tabular-nums">1</span>
+        <svg th:replace="~{fragments/icons :: back('size-[18px] rotate-180 text-base-content/40')}"></svg>
+      </span>
+    </a>
+  </div>
+
+  <p th:replace="~{fragments/commit :: commit}"></p>
+</main>
+</body>
+</html>

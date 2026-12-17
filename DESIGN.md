@@ -1,6 +1,6 @@
 # Questlog Design
 
-Dieses Dokument hält fest, wie Questlog aussieht, sich bewegt und sich anfühlt. Es beschreibt den Stand der App vom 15.11.2026 und ist die Vorgabe für alles, was neu dazukommt.
+Dieses Dokument hält fest, wie Questlog aussieht, sich bewegt und sich anfühlt. Es beschreibt den Stand der App vom 15.11.2026, ergänzt am 13.12.2026 um Hub und Read Later, und ist die Vorgabe für alles, was neu dazukommt.
 
 **Ziel:** Wer von null anfängt, kommt mit diesem Dokument und den unter [Quellen](#11-quellen-und-neubau-von-null) genannten Dateien wieder genau hier heraus.
 
@@ -18,7 +18,7 @@ Questlog ist für einen Menschen mit ADHS gemacht, der wiederkehrende Haushaltsa
 
 | Grundsatz | Was das konkret heißt |
 |---|---|
-| **Eine Sache im Fokus** | Pro Bildschirm ein Schritt, eine Hauptaktion. Kein Menü, keine Liste mit zehn Dingen. |
+| **Eine Sache im Fokus** | In einer Quest: pro Bildschirm ein Schritt, eine Hauptaktion. Kein Menü, keine Liste mit zehn Dingen. Read Later ist bewusst eine Liste, auch dort gibt es aber nur eine Hauptaktion pro Bildschirm. |
 | **Ruhig statt hektisch** | Warme, gedämpfte Farben. Bewegungen fahren weich an und bremsen weich ab. Nichts blinkt grell, nichts springt. |
 | **Alltagsnah statt technisch** | Szenen zeigen, was man wirklich sieht: Korb mit Klappdeckel, Aufzug, Waschmaschine mit Display, Wäscheständer mit Drähten. Keine Schnittzeichnungen, keine Schilder, keine Abkürzungen wie „2/K“. |
 | **Kein Text in Szenen** | Zeiten und Hinweise stehen als eigenes Element unter der Szene, nie in der Zeichnung. |
@@ -44,7 +44,7 @@ Die Wirkung in Worten: **ruhig, warm, freundlich, aufgeräumt, mit kleinen Momen
 | CSS-Keyframes in `scenes.css` | Alle Szenen-Animationen und der Abschluss. |
 | Systemschrift | Keine Webfonts. Auf dem iPhone ist das SF Pro. |
 
-Zielgerät ist das **iPhone als PWA vom Homescreen**, Hochformat, Breite 390 px. Es gibt nur ein Layout, ein Desktop-Layout gibt es nicht.
+Zielgerät ist das **iPhone als PWA vom Homescreen**, Hochformat, Breite 390 px. Quests haben nur dieses Layout. Hub und Read Later müssen zusätzlich in **Firefox unter Debian** gut nutzbar sein und haben dafür ein [Desktop-Layout](#desktop-hub-und-read-later).
 
 ---
 
@@ -120,6 +120,16 @@ Die Größen sind beim Gestalten einzeln gewählt worden. Ein festes Raster gibt
 - Safe Areas über `env(safe-area-inset-*)` am `body`.
 - Bildschirme sind eine Spalte über volle Höhe (`min-h-dvh`): oben Kopfzeile, in der Mitte Inhalt, **unten die Hauptaktion** mit `pb-6`. Die Hauptaktion liegt immer im unteren Drittel und ist einhändig erreichbar.
 - Im normalen Ablauf soll nichts scrollen. Szenen skalieren mit `--scene: min(80vw, 34dvh, 340px)`.
+- Ausnahme Read Later: Die Liste scrollt in sich, Kopf mit Suche und die Hauptaktion unten bleiben stehen.
+
+### Desktop (Hub und Read Later)
+
+Ab etwa 900 px Breite:
+
+- **Hub:** Datum und „Questlog“ oben links, darunter die Unter-Apps als gruppierte Zeilen in zwei Spalten.
+- **Read Later:** zwei Spalten. Links die Liste in fester Breite (440 px) mit Suche, Fußzeile und „Link einfügen“ unten, rechts das Detail des gewählten Eintrags (höchstens 820 px breit, Rand 56 px). Der gewählte Eintrag ist in der Liste mit `base-200` hinterlegt. Ohne Auswahl steht rechts ruhig „Wähle links einen Eintrag.“
+- **Sheets** werden auf dem Desktop zu einem zentrierten Fenster (440 px, Radius 22) über abgedunkeltem Hintergrund.
+- **Toast** sitzt unten rechts statt oben.
 
 ### Maße
 
@@ -199,9 +209,42 @@ Ist „Bewegung reduzieren“ am Gerät an, gilt:
 
 Jeder Button gibt beim Antippen nach und federt zurück (siehe Bewegung). Eigene Zustände für „lädt“ und „deaktiviert“ sind noch nicht gestaltet. Doppeltes Tippen fängt der Ablauf über `busy` ab.
 
-### Eingabefeld (Login)
+### Eingabefeld
 
-52 px hoch, `base-200`, Rahmen 1,5 px `base-300`, Radius 12. Links ein Symbol (Person, Schloss) in `/55` statt eines Labels, beim Passwort rechts ein Auge zum Zeigen und Verbergen. Mit Fokus wird der Rahmen `primary`, bei Fehler `error`. Die Fehlermeldung hat immer ihren reservierten Platz, damit nichts springt.
+52 px hoch, `base-200`, Rahmen 1,5 px `base-300`, Radius 12. Links ein Symbol in `/55` statt eines Labels (Login: Person, Schloss; Read Later: Link, Lupe, Tag), beim Passwort rechts ein Auge zum Zeigen und Verbergen. Mit Fokus wird der Rahmen `primary`, bei Fehler `error`. Die Fehlermeldung hat immer ihren reservierten Platz, damit nichts springt.
+
+**Suchfeld mit Tag-Knopf (Read Later):** Platzhalter „Titel suchen“, filtert beim Tippen. Rechts im Feld ein Knopf mit Tag-Symbol (40 px, Radius 10), der das Filter-Sheet öffnet. Ist ein Filter aktiv, ist der Knopf gefüllt (`base-content`, Symbol `base-100`).
+
+### Listenzeile (Read Later)
+
+- Links ein Abhak-Kreis (30 px, Rahmen 2 px `base-300`). Antippen hakt ab: Kreis füllt sich grün, Haken zeichnet sich (0,42 s, Soft), Lichthof wie beim Abhaken, dann klappt die Zeile weg. Danach Toast mit „Rückgängig“.
+- Rechts Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags · Sprechblase und Anzahl Kommentare. Trenner sind Mittelpunkte in `/40`.
+- Antippen der Zeile außerhalb des Kreises öffnet das Detail. Zeilen sind durch 1 px `base-300` getrennt.
+- In Suchergebnissen zeigen gelesene Einträge einen gefüllten Kreis und „Gelesen“, archivierte „Archiv“ in der Metazeile.
+- Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
+
+### Chip und Filter-Pille
+
+- 36 px hoch (im Detail 32 px), `rounded-full`, `base-200`, 15 px semibold, Zahl dahinter in 13 px `/55`.
+- **Gewählt:** `base-content` als Fläche, Text `base-100`. Bewusst nicht Grün, weil Grün Hauptaktion und Erledigt vorbehalten ist.
+- **Hinzufügen:** transparent, Rahmen 1,5 px gestrichelt `base-300`, Text `/55` („+ Tag“).
+- **Aktiver Filter** steht als eine gewählte Pille mit ✕ unter der Suche. ✕ hebt ihn auf.
+
+### Sheet
+
+Kommt von unten (0,32 s, Out), Radius oben 22, Griff 38 × 5 px, Titel 22 px semibold. Dahinter `oklch(0% 0 0 / .35)`, Antippen daneben schließt. Inhalt von oben nach unten: Titel, Felder oder Auswahl, ein leiser Hinweis in 15 px `/55`, ganz unten höchstens eine Hauptaktion. Auswahllisten sind gruppierte Zeilen mit Haken rechts.
+
+### Toast mit Rückgängig
+
+Dunkle Fläche (`base-content`, Text `base-100`), Radius 16, mindestens 52 px hoch. Auf dem Handy unter der Kopfzeile (oben 104 px), auf dem Desktop unten rechts (380 px breit). Rechts die Aktion („Rückgängig“, „Ansehen“) in Grün. Verschwindet nach 3,5 s. Der Toast lässt Klicks auf das, was darunter liegt, durch, nur die Aktion selbst ist antippbar.
+
+### Rückfrage in der Zeile
+
+Für Löschen in einer Übersicht (Tags verwalten): Der Papierkorb rechts in der Zeile (44 px, `/55`) fragt nicht in einem Fenster, sondern verwandelt die Zeile. Sie wird leicht rot getönt (`error` 9 % auf `base-200`) und zeigt „„Rust“ löschen?“, darunter in 13 px, wie viele Einträge betroffen sind, rechts unten „Abbrechen“ und „Löschen“ (Fläche `error`). Nach dem Löschen kommt zusätzlich der Toast mit „Rückgängig“.
+
+### Gruppierte Zeilen (Hub)
+
+`base-200`, Radius 20, Zeilen mindestens 56 px, getrennt durch 1 px `base-300`. Links das App-Symbol (44 px, Radius 12), Name 17 px semibold, darunter 15 px `/55` („ungelesen“), rechts die Zahl als Badge (`base-300`, 14 px semibold, nicht grün) und ein Pfeil in `/40`.
 
 ### Stepper (Etappen oben)
 
@@ -242,6 +285,8 @@ Links „‹ Übersicht“ in `primary`, 17 px. Rechts der Quest-Name in 15 px `
 
 Eigene Linien-Symbole in [`fragments/icons.html`](src/main/resources/templates/fragments/icons.html), in derselben Strichart wie die Szenen: `check`, `key`, `detergent`, `clock`, `washer`, `hanger`, `basket`, `stairs`, `clothesline`, `plus`, `minus`, `back`, `person`, `lock`, `eye`, `eyeOff`, `flask`, `appLogo`. Größe per Klasse, Farbe über `currentColor`.
 
+Für Read Later kommen dazu (Entwurf in [`entwuerfe/read-later-hub/mock.js`](entwuerfe/read-later-hub/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Kommentare), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
+
 ### App-Logo
 
 Dunkles abgerundetes Quadrat, darin ein grüner Fortschrittsring mit einem hellen Punkt in der Mitte. Die Icons in `static/icons/` sind daraus erzeugt, im Login steht es als `appLogo`.
@@ -262,6 +307,14 @@ Dunkles abgerundetes Quadrat, darin ein grüner Fortschrittsring mit einem helle
 | **Wartezeit fertig** | Szene, Zeitstrahl mit Überzeit, „Waschgang fertig“, „Weiter: Trocknen“ | [hell](docs/design/wartezeit-fertig-hell.png) · [dunkel](docs/design/wartezeit-fertig-dunkel.png) |
 | **Abschluss** | Regal-Szene mit Haken und Funkeln, „Wäsche geschafft“, „Nochmal von vorn“ | [hell](docs/design/abschluss-hell.png) · [dunkel](docs/design/abschluss-dunkel.png) |
 | **Wartung** | eigene Seite für Coolify, siehe unten | – |
+| **Hub** | Datum, „Questlog“, darunter die Unter-Apps als gruppierte Zeilen (Haushalt, Read Later) mit Zahl | Prototyp |
+| **Read Later: Liste** | „‹ Questlog“, „Read Later“, „9 ungelesen“, Suchfeld mit Tag-Knopf, ggf. Filter-Pille, Liste, Fußzeile (Archiv, Tags verwalten), unten „+ Link einfügen“ | Prototyp |
+| **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „88 Kommentare auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ | Prototyp |
+| **Read Later: Archiv** | wie die Liste, Titel „Archiv“, „2 archiviert, lange nicht gelesen“. Ungelesenes wandert nach 45 Tagen hierher. | Prototyp |
+| **Tags verwalten** | „‹ Read Later“, „Tags“, Anzahl, kurzer Hinweis, gruppierte Zeilen mit Name, Anzahl und Papierkorb | Prototyp |
+| **Sheets in Read Later** | „Link einfügen“ (Link, optional Tags, „Speichern“), „Tags“ (gewählte Chips, Feld mit Vorschlägen, „Fertig“), „Nach Tag filtern“ (alle Tags mit Zahl), „Tag bearbeiten“ (Name, „Speichern“ bzw. „Zusammenführen“, „Tag löschen“) | Prototyp |
+
+„Prototyp“ heißt: Für Hub und Read Later gibt es noch keine Bilder in `docs/design/`. Maßgeblich ist [`entwuerfe/read-later-hub/prototyp.html`](entwuerfe/read-later-hub/prototyp.html) im Modus „Deine Auswahl“ (Hub C, Liste A, Detail B, Tags A). Die Bilder kommen mit der Umsetzung dazu.
 
 Bildschirmwechsel laufen immer gleich ab: Die Teile mit `data-enter` gleiten 14 px nach oben und verschwinden, dann gleiten die neuen von unten herein.
 
@@ -325,7 +378,7 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 
 ### Wartungsseite
 
-[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu. Entwürfe dazu liegen in `entwuerfe/wartung-*.html`.
+[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu. Entwürfe dazu liegen in `entwuerfe/allgemein/wartung-*.html`.
 
 ---
 
@@ -345,7 +398,7 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 
 **Referenz für Aufbau und Verhalten:** [`templates/mockup/draft-laundry.html`](src/main/resources/templates/mockup/draft-laundry.html) mit [`static/js/draft.js`](src/main/resources/static/js/draft.js) (Konstanten `DESIGN`, `RING`, `EASE_*` ganz oben), [`templates/quest/overview.html`](src/main/resources/templates/quest/overview.html) und [`templates/login.html`](src/main/resources/templates/login.html).
 
-**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen in [`entwuerfe/`](entwuerfe/). Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
+**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen in [`entwuerfe/`](entwuerfe/), je Feature ein Unterordner (`allgemein`, `waesche`, `read-later-hub`). Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
 
 **Prüfen, ob ein Neubau stimmt:** Jeden Bildschirm aus [Abschnitt 8](#8-bildschirme) auf iPhone-15-Größe (390 × 844) hell und dunkel aufnehmen und neben die Bilder in `docs/design/` legen.
 
@@ -369,6 +422,6 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 - **Leerzustand:** Wie die Übersicht ohne laufende Quest einen Vorschlag macht, ohne zu drängen (#21).
 - **Seite `/design`:** Alle Komponenten in allen Zuständen zum Antippen (#8).
 - **Button-Zustände** „lädt“ und „deaktiviert“.
-- **Quest-Editor:** Eingabefeld, Auswahl, Listenzeile mit Ziehgriff (#17).
+- **Quest-Editor:** Auswahl und Listenzeile mit Ziehgriff (#17). Eingabefeld und Listenzeile ohne Ziehgriff sind seit Read Later gestaltet.
 - **Kontrast:** Textkontrast nach WCAG AA ist nicht automatisch geprüft.
 - **Schriftgrößen:** Es sind zwölf Größen im Einsatz. Ob sie so bleiben oder zusammengelegt werden, ist nicht entschieden.

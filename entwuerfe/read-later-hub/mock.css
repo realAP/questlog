@@ -1,0 +1,87 @@
+/* Gemeinsame Grundlage der Mocks für Hub und Read Later.
+   Farben, Radien und Maße aus src/main/frontend/app.css und DESIGN.md, nichts davon ist neu. */
+:root { color-scheme: light dark;
+  --color-base-100: oklch(98.5% 0.006 85); --color-base-200: oklch(95.5% 0.008 85); --color-base-300: oklch(91% 0.01 85);
+  --color-base-content: oklch(28% 0.015 70); --color-primary: oklch(52% 0.07 165); --color-primary-content: oklch(98% 0.01 165);
+  --color-accent: oklch(74% 0.11 70); --color-error: oklch(58% 0.15 30); }
+@media (prefers-color-scheme: dark) { :root {
+  --color-base-100: oklch(21% 0.008 70); --color-base-200: oklch(25% 0.01 70); --color-base-300: oklch(31% 0.012 70);
+  --color-base-content: oklch(92% 0.008 85); --color-primary: oklch(72% 0.08 165); --color-primary-content: oklch(20% 0.02 165);
+  --color-accent: oklch(78% 0.1 70); --color-error: oklch(70% 0.13 30); } }
+:root { --bg: var(--color-base-100); --c2: var(--color-base-200); --c3: var(--color-base-300); --tx: var(--color-base-content);
+  --mu: color-mix(in oklch, var(--tx) 55%, transparent); --qu: color-mix(in oklch, var(--tx) 40%, transparent);
+  --p: var(--color-primary); --pc: var(--color-primary-content); --a: var(--color-accent); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.4 system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Seite mit den Varianten ---------- */
+.page { max-width: 1400px; margin: 0 auto; padding: 24px 20px 80px; }
+.page > h1 { font-size: 28px; margin: 8px 0 4px; }
+.page > p, .hint { color: var(--mu); font-size: 15px; margin: 0 0 14px; max-width: 760px; }
+.page nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.page nav a { padding: 8px 14px; border-radius: 999px; background: var(--c2); font-size: 15px; }
+.page nav a.on { background: var(--p); color: var(--pc); font-weight: 600; }
+.variant { margin-top: 44px; padding-top: 20px; border-top: 1.5px solid var(--c3); }
+.variant > h2 { font-size: 22px; margin: 0 0 4px; }
+.variant > h2 small { font-size: 15px; font-weight: 400; color: var(--mu); margin-left: 6px; }
+.terms { margin: 6px 0 16px; padding-left: 20px; color: var(--mu); font-size: 15px; max-width: 760px; } .terms b { color: var(--tx); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+figure { margin: 0; cursor: zoom-in; } figcaption { font-size: 14px; margin-top: 8px; color: var(--mu); max-width: 640px; } figcaption b { color: var(--tx); }
+.note { padding: 14px 16px; border-radius: 16px; background: color-mix(in oklch, var(--a) 18%, transparent); font-size: 15px; max-width: 760px; margin-top: 16px; }
+
+/* ---------- Rahmen: iPhone 15 (393 × 852) und Desktop (1280 × 800) ---------- */
+.frame { width: 250px; height: 542px; overflow: hidden; border-radius: 34px; box-shadow: 0 0 0 1px var(--c3); }
+.phone { width: 393px; height: 852px; transform: scale(.6361); transform-origin: 0 0; position: relative; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+.status { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; font-weight: 600; font-size: 16px; }
+.status::after { content: ""; width: 54px; }
+.status .isl { width: 124px; height: 36px; border-radius: 20px; background: #000; }
+.homebar { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--tx); opacity: .8; z-index: 3; }
+.scr { flex: 1; display: flex; flex-direction: column; padding: 0 20px 24px; min-height: 0; }
+.dframe { width: 640px; height: 400px; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px var(--c3); }
+.desk { width: 1280px; height: 800px; transform: scale(.5); transform-origin: 0 0; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+.chrome { height: 44px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--c2); border-bottom: 1px solid var(--c3); }
+.chrome i { width: 12px; height: 12px; border-radius: 50%; background: var(--c3); }
+.chrome span { flex: 1; max-width: 560px; margin: 0 auto; height: 30px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; padding: 0 14px; font-size: 14px; color: var(--mu); }
+#big { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: color-mix(in oklch, var(--bg) 92%, transparent); cursor: zoom-out; }
+#big.open { display: grid; }
+#big .frame { width: 393px; height: 852px; max-height: 96dvh; } #big .phone { transform: none; }
+#big .dframe { width: 1280px; height: 800px; max-width: 98vw; max-height: 96dvh; } #big .desk { transform: none; }
+
+/* ---------- Bausteine aus DESIGN.md ---------- */
+.date { font-size: 14px; color: var(--mu); }
+.h1 { font-size: 32px; font-weight: 700; line-height: 1.2; margin: 0; }
+.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--mu); margin: 22px 0 8px; }
+.mu { color: var(--mu); } .qu { color: var(--qu); }
+.bar { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; }
+.navtxt { display: flex; align-items: center; gap: 2px; color: var(--p); font-size: 17px; } .navtxt .i { width: 20px; height: 20px; }
+.btn { height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; width: 100%; flex: none; }
+.btn.primary { background: var(--p); color: var(--pc); }
+.btn.second { border: 2px solid var(--c3); }
+.btn.ghost { height: 44px; font-weight: 400; color: color-mix(in oklch, var(--tx) 60%, transparent); }
+.pill { height: 44px; padding: 0 16px 0 6px; border-radius: 999px; border: 1.5px solid var(--c3); display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.pill .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklch, var(--p) 12%, transparent); color: var(--p); } .pill .dot .i { width: 18px; height: 18px; }
+.iconbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--c2); color: var(--tx); flex: none; }
+.iconbtn.primary { background: var(--p); color: var(--pc); }
+.field { height: 52px; border-radius: 12px; background: var(--c2); border: 1.5px solid var(--c3); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 17px; color: var(--mu); flex: none; }
+.field.focus { border-color: var(--p); color: var(--tx); }
+.seg { height: 52px; border-radius: 999px; background: var(--c2); display: flex; padding: 4px; gap: 2px; flex: none; }
+.seg span { flex: 1; border-radius: 999px; display: grid; place-items: center; font-size: 15px; }
+.seg span.on { background: var(--bg); font-weight: 600; box-shadow: 0 1px 3px oklch(0% 0 0 / .12); }
+.seg.small { height: 40px; } .seg.small span { font-size: 14px; }
+.card { border-radius: 24px; background: var(--c2); }
+.empty { padding: 16px; border-radius: 16px; border: 1.5px dashed var(--c3); color: var(--mu); font-size: 15px; }
+.check { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--c3); flex: none; display: grid; place-items: center; color: transparent; }
+.check.done { background: var(--p); border-color: var(--p); color: var(--pc); } .check .i { width: 18px; height: 18px; stroke-width: 2.4; }
+.tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--mu); } .tag .i { width: 15px; height: 15px; }
+.urgent { color: var(--a); font-weight: 600; }
+.badge { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--c3); font-size: 14px; font-weight: 600; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.badge.p { background: color-mix(in oklch, var(--p) 15%, transparent); color: var(--p); }
+.appicon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; flex: none; background: color-mix(in oklch, var(--p) 15%, transparent); color: var(--p); }
+.appicon .i { width: 28px; height: 28px; }
+.appicon.big { width: 80px; height: 80px; border-radius: 24px; } .appicon.big .i { width: 38px; height: 38px; }
+.hr { height: 1px; background: var(--c3); flex: none; }
+.spacer { flex: 1; }
+.tn { font-variant-numeric: tabular-nums; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -1,4 +1,4 @@
-/* Schritt-Animationen der Wäsche-Quest, übernommen aus entwuerfe/animationen-10.html.
+/* Schritt-Animationen der Wäsche-Quest, übernommen aus entwuerfe/waesche/animationen-10.html.
    Farben kommen aus dem App-Thema, nur die Szenenfarben (Korb, Wasser, helles Grün, Beige) sind eigene Werte. */
 .ql-scene-defs { position: absolute; width: 0; height: 0; }
 .ql-scene {
@@ -254,7 +254,7 @@ svg.sc text { font: 600 9px system-ui, sans-serif; fill: var(--muted); }
 .drop3 { animation: drop3 9.5s infinite ease-in; opacity: 0; }
 @keyframes drop3 { 0%,55.58% { opacity: 0; transform: none } 56.00% { opacity: 1 } 57.89% { opacity: 1; transform: translateY(9px) } 58.21%,100% { opacity: 0; transform: translateY(9px) } }
 
-/* Abschluss: Regal füllt sich, dann grüner Haken oben drauf und Funkeln (Variante E aus entwuerfe/abschluss.html). Läuft einmal. */
+/* Abschluss: Regal füllt sich, dann grüner Haken oben drauf und Funkeln (Variante E aus entwuerfe/waesche/abschluss.html). Läuft einmal. */
 .ql-finale { position: relative; display: grid; place-items: center; }
 .ql-finale .shelf { position: absolute; inset: 0; overflow: visible; transform-origin: 50% 100%; }
 .ql-finale .disc { position: absolute; top: -26px; width: 64px; height: 64px; border-radius: 50%; background: var(--color-primary); transform: scale(0); }

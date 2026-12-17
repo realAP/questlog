@@ -53,6 +53,10 @@ nach der Erlaubnis kommt beim ersten Start einer Wartezeit.
   Copy-Paste-Erkennung
 - SpotBugs auf höchster Stufe einschließlich FindSecBugs
 - ArchUnit (`ArchitectureTest`): Pakete nach Fachlichkeit, keine Zyklen, keine Feldinjektion
+- Spring Modulith (`ModuleStructureTest`): Ein Modul darf nur die öffentliche Schicht eines anderen
+  nutzen, nicht dessen Interna. Jedes Modul ist ein Paket unter `de.realap.questlog` mit einer
+  `package-info.java`. Alles in einem Unterpaket ist intern. `login` und `version` sind Querschnitt
+  und offen. Der Test schreibt eine Übersicht der Module nach `docs/module/`.
 
 ## Pipeline
 

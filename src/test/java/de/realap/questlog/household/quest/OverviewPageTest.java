@@ -1,4 +1,4 @@
-package de.realap.questlog.quest;
+package de.realap.questlog.household.quest;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -25,7 +25,7 @@ class OverviewPageTest {
 
   @Test
   void overviewLeadsToTheLaundryQuestAndNothingElse() throws Exception {
-    mvc.perform(get("/"))
+    mvc.perform(get("/haushalt"))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("x-data=\"questOverview\"")))
         .andExpect(content().string(containsString("href=\"/entwurf/waesche\"")))
@@ -38,6 +38,6 @@ class OverviewPageTest {
   void questLeadsBackToTheOverview() throws Exception {
     mvc.perform(get("/entwurf/waesche"))
         .andExpect(content().string(containsString("data-label=\"Kopfzeile\"")))
-        .andExpect(content().string(containsString("href=\"/\"")));
+        .andExpect(content().string(containsString("href=\"/haushalt\"")));
   }
 }

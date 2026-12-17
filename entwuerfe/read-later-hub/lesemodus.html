@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Lesemodus, Varianten</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .t30 { font-size: 30px; font-weight: 600; line-height: 1.2; margin: 0; }
+  .q15 { font-size: 15px; color: var(--mu); margin: 0; }
+  .tbar { position: relative; height: 6px; border-radius: 3px; background: var(--c3); flex: none; }
+  .tbar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--p); }
+  .sug { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--c3); }
+  .sug b { font-size: 17px; font-weight: 600; line-height: 1.3; display: block; } .sug .min { margin-left: auto; font-size: 15px; color: var(--mu); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sug .ti { color: var(--mu); margin-top: 2px; }
+  .sugc { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 20px; background: var(--c2); margin-bottom: 10px; }
+  .sugc b { font-size: 17px; font-weight: 600; line-height: 1.3; display: block; } .sugc .min { font-size: 14px; color: var(--mu); }
+  .sugc.done { opacity: .55; } .sugc.done b { text-decoration: line-through; text-decoration-color: var(--qu); }
+  .fcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 28px 20px; border-radius: 24px; background: var(--c2); }
+  .fcard b { font-size: 22px; font-weight: 600; line-height: 1.25; }
+  .dots { display: flex; gap: 6px; justify-content: center; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c3); } .dots i.on { background: var(--p); }
+  .stepdots { display: flex; gap: 6px; } .stepdots i { width: 24px; height: 4px; border-radius: 2px; background: var(--c3); } .stepdots i.on { background: var(--p); }
+  .center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Lesemodus: Varianten</h1>
+  <p>Zeitbudget und optional ein Thema angeben, die App schlägt drei bis fünf Einträge vor. Im MVP gibt es noch keine geschätzte Lesedauer und keine Themen. Die Minuten hier sind vorerst Standardwerte je Typ, das Thema sucht im Titel (siehe #64).</p>
+  <nav><a href="index.html">Übersicht</a><a href="hub.html">Hub</a><a href="liste.html">Liste</a><a href="detail.html">Detail</a><a class="on" href="lesemodus.html">Lesemodus</a></nav>
+
+  <!-- ============ A ============ -->
+  <section class="variant">
+    <h2>A: Ein Bildschirm, dann die Auswahl <small>zwei Schritte</small></h2>
+    <ul class="terms">
+      <li>Frage, <b>Segment-Leiste</b> der Zeitwahl und darunter ein <b>Eingabefeld</b> „Thema (optional)“. <b>Hauptaktion</b> „Vorschläge zeigen“.</li>
+      <li>Die Auswahl zeigt vier Einträge als Zeilen mit Minuten rechts. Oben ein <b>Zeitbalken</b>: wie viel vom Budget sie zusammen füllen.</li>
+      <li>„Andere Vorschläge“ würfelt neu, „Mit dem ersten anfangen“ öffnet den ersten Eintrag.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span></div>
+        <h1 class="h1" style="margin-top:4px">Lesemodus</h1>
+        <p class="q15" style="margin:24px 0 10px">Wie viel Zeit hast du?</p>
+        <div class="seg"><span>15 Min</span><span>30 Min</span><span class="on">1 Std</span><span>Andere</span></div>
+        <p class="q15" style="margin:24px 0 10px">Worum soll es gehen?</p>
+        <div class="field"><svg data-i="search"></svg>Thema (optional)</div>
+        <div class="spacer"></div>
+        <a class="btn primary"><svg data-i="sparkle"></svg>Vorschläge zeigen</a>
+      </div></div></div><figcaption><b>Handy:</b> Zeit und Thema</figcaption></figure>
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Lesemodus</span></div>
+        <h2 class="t30" style="margin-top:4px">Für eine Stunde</h2>
+        <div style="margin:16px 0 4px"><div class="tbar"><i style="width:93%"></i></div><p class="tag" style="margin-top:8px;font-size:14px"><svg data-i="clock"></svg>zusammen etwa 56 von 60 Min</p></div>
+        <div class="sug"><svg data-i="doc" class="ti"></svg><div><b>Warum wir unsere Queue zurück nach Postgres geholt haben</b><span class="tag">blog.fastqueue.dev</span></div><span class="min">12 Min</span></div>
+        <div class="sug"><svg data-i="doc" class="ti"></svg><div><b>The hidden cost of feature flags</b><span class="tag urgent">Dringend</span></div><span class="min">9 Min</span></div>
+        <div class="sug"><svg data-i="play" class="ti"></svg><div><b>Spring Modulith in 20 Minuten</b><span class="tag">youtube.com</span></div><span class="min">20 Min</span></div>
+        <div class="sug"><svg data-i="doc" class="ti"></svg><div><b>Postgres 18: what is new for developers</b><span class="tag">pgblog.dev</span></div><span class="min">15 Min</span></div>
+        <div class="spacer"></div>
+        <a class="btn ghost">Andere Vorschläge</a>
+        <a class="btn primary">Mit dem ersten anfangen</a>
+      </div></div></div><figcaption><b>Handy:</b> Auswahl</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="variant">
+    <h2>B: Schritt für Schritt wie eine Quest <small>eine Frage pro Bildschirm</small></h2>
+    <ul class="terms">
+      <li>Jeder Bildschirm stellt eine Frage groß in der Mitte, wie ein <b>Schritt-Titel</b>. Oben kleine Schrittpunkte.</li>
+      <li>Danach kommt immer nur <b>ein Vorschlag</b> als <b>Fokus-Karte</b>, Punkte darunter zeigen „1 von 4“. „Lesen“ öffnet ihn, „Nächster“ zeigt den nächsten.</li>
+      <li>Fühlt sich an wie eine Quest. Man sieht nie die ganze Auswahl auf einmal.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span><span class="stepdots"><i class="on"></i><i></i><i></i></span></div>
+        <div class="center"><h2 class="t30" style="text-align:center">Wie viel Zeit hast du?</h2><div class="seg"><span>15 Min</span><span>30 Min</span><span class="on">1 Std</span><span>Andere</span></div></div>
+        <a class="btn primary">Weiter</a>
+      </div></div></div><figcaption><b>Handy:</b> 1. Zeit</figcaption></figure>
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Zurück</span><span class="stepdots"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="center"><h2 class="t30" style="text-align:center">Worauf hast du Lust?</h2><div class="field focus"><svg data-i="search"></svg>postgres</div></div>
+        <a class="btn ghost">Egal, überrasch mich</a>
+        <a class="btn primary">Vorschläge zeigen</a>
+      </div></div></div><figcaption><b>Handy:</b> 2. Thema</figcaption></figure>
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Lesemodus</span><span class="stepdots"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="center">
+          <div class="fcard"><span class="appicon"><svg data-i="doc"></svg></span><b>Warum wir unsere Queue zurück nach Postgres geholt haben</b><span class="tag" style="font-size:15px">blog.fastqueue.dev · etwa 12 Min</span></div>
+          <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+        </div>
+        <a class="btn second" style="margin-bottom:10px">Nächster</a>
+        <a class="btn primary"><svg data-i="external"></svg>Lesen</a>
+      </div></div></div><figcaption><b>Handy:</b> 3. Ein Vorschlag nach dem anderen</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="variant">
+    <h2>C: Leseliste für heute <small>Budget läuft mit</small></h2>
+    <ul class="terms">
+      <li>Nach der Zeitwahl (wie A) bleibt die Auswahl als <b>Leseliste für heute</b> stehen, als Karten.</li>
+      <li>Wer einen Eintrag als gelesen markiert, sieht ihn durchgestrichen, und der <b>Zeitbalken</b> oben füllt sich. „Noch 44 Min“ zeigt, was vom Budget übrig ist.</li>
+      <li>Kehrt man später zurück, ist die Leseliste noch da, bis sie fertig oder der Tag vorbei ist.</li>
+    </ul>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Read Later</span><span class="mu" style="font-size:17px">Beenden</span></div>
+        <h2 class="t30" style="margin-top:4px">Heute, eine Stunde</h2>
+        <div style="margin:16px 0 14px"><div class="tbar"><i style="width:27%"></i></div><p class="tag" style="margin-top:8px;font-size:14px"><svg data-i="clock"></svg>noch 44 Min</p></div>
+        <div class="sugc done"><span class="check done"><svg data-i="check"></svg></span><div><b>The hidden cost of feature flags</b><span class="min">9 Min</span></div></div>
+        <div class="sugc done"><span class="check done"><svg data-i="check"></svg></span><div><b>Wie ADHS das Zeitgefühl verändert</b><span class="min">7 Min</span></div></div>
+        <div class="sugc"><span class="check"><svg data-i="check"></svg></span><div><b>Warum wir unsere Queue zurück nach Postgres geholt haben</b><span class="min">12 Min</span></div></div>
+        <div class="sugc"><span class="check"><svg data-i="check"></svg></span><div><b>Spring Modulith in 20 Minuten</b><span class="min">20 Min · Video</span></div></div>
+        <div class="spacer"></div>
+        <a class="btn primary"><svg data-i="external"></svg>Weiter mit dem nächsten</a>
+      </div></div></div><figcaption><b>Handy:</b> mitten in der Leseliste</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="note"><b>Meine Einschätzung:</b> B, falls das Gefühl „zu viel“ das Hauptproblem ist: Man sieht immer nur einen Vorschlag, wie bei den Quests. A ist schneller und zeigt ehrlich, was in die Stunde passt. C gibt ein Fertig-Gefühl für die Sitzung und wäre eine gute Grundlage für die spätere Lese-Quest, ist aber am meisten Neues.<br>
+  <b>Desktop:</b> Der Lesemodus läuft dort rechts in der Detail-Spalte mit demselben Aufbau, deshalb ohne eigenen Rahmen.<br>
+  <b>Offen (#64):</b> Woher kommen Minuten und Thema, solange die Anreicherung fehlt? Vorschlag: feste Standardwerte je Typ und Suche im Titel.</div>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Read-Later-Liste, Varianten</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .count { font-size: 15px; color: var(--mu); margin: 2px 0 0; }
+  .list { flex: 1; min-height: 0; overflow: hidden; }
+  .foot { font-size: 15px; color: var(--mu); display: flex; align-items: center; gap: 6px; padding: 12px 0; } .foot .i { width: 18px; height: 18px; }
+  /* A: Zeilen mit Linie und Abhaken */
+  .ra { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--c3); align-items: flex-start; }
+  .ra b { font-size: 17px; font-weight: 600; line-height: 1.3; } .ra .m { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  .ra .check { margin-top: 1px; }
+  /* B: Karten */
+  .rb { display: flex; gap: 12px; padding: 14px; border-radius: 20px; background: var(--c2); margin-bottom: 10px; align-items: flex-start; }
+  .rb .ti { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--bg); color: var(--mu); }
+  .rb b { font-size: 17px; font-weight: 600; line-height: 1.3; } .rb .m { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .swipe { position: relative; margin-bottom: 10px; border-radius: 20px; background: var(--p); color: var(--pc); overflow: hidden; }
+  .swipe .rb { margin: 0; transform: translateX(-96px); color: var(--tx); } .swipe .act { position: absolute; right: 0; top: 0; bottom: 0; width: 96px; display: grid; place-items: center; font-size: 14px; font-weight: 600; text-align: center; }
+  /* C: gruppiert, kompakt */
+  .rc { display: flex; gap: 12px; padding: 10px 0; align-items: center; }
+  .rc .ti { color: var(--mu); } .rc b { font-size: 16px; font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc .m { display: flex; gap: 6px; } .rc > div { min-width: 0; flex: 1; }
+  .start { padding: 16px; border-radius: 24px; background: var(--c2); }
+  .start p { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+  /* Desktop zweispaltig */
+  .two { flex: 1; display: flex; min-height: 0; }
+  .two .left { width: 440px; flex: none; border-right: 1px solid var(--c3); padding: 24px 24px 0; display: flex; flex-direction: column; min-height: 0; }
+  .two .right { flex: 1; padding: 40px 56px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+  .sel { background: var(--c2); border-radius: 14px; margin: 0 -10px; padding-left: 10px !important; padding-right: 10px !important; border-bottom-color: transparent !important; }
+  .right h2 { font-size: 30px; font-weight: 600; line-height: 1.2; margin: 0; }
+  .acts { display: flex; gap: 12px; } .acts .btn { width: auto; padding: 0 24px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Read-Later-Liste: Varianten</h1>
+  <p>Die Varianten unterscheiden sich darin, wo „Link einfügen“ und der Lesemodus sitzen und wie man etwas als gelesen markiert. Auf dem Desktop steht rechts der gewählte Eintrag; wie der genau aussieht, zeigt die Seite <a href="detail.html" style="color:var(--p)">Detail</a>.</p>
+  <nav><a href="index.html">Übersicht</a><a href="hub.html">Hub</a><a class="on" href="liste.html">Liste</a><a href="detail.html">Detail</a><a href="lesemodus.html">Lesemodus</a></nav>
+
+  <!-- ============ A ============ -->
+  <section class="variant">
+    <h2>A: Ruhige Liste <small>Lesemodus als Hauptaktion</small></h2>
+    <ul class="terms">
+      <li><b>Zeilen</b> auf <code>base-100</code>, getrennt durch eine Linie. Titel 17 px semibold, höchstens zwei Zeilen, darunter Typ, Domain, Alter, Dringend und die Zahl der HN-Kommentare.</li>
+      <li>Links der <b>Abhaken</b>-Kreis: antippen markiert als gelesen. Der Rest der Zeile öffnet das Detail.</li>
+      <li><b>Hauptaktion</b> unten: „Was lese ich jetzt?“ startet den Lesemodus. „Link einfügen“ ist das Plus oben rechts. Sortierung als kleine Segment-Leiste.</li>
+    </ul>
+    <script>
+      function rowA(it, i, d) { return `<div class="ra${i === 0 && 'sel' in d ? ' sel' : ''}"><span class="check"><svg data-i="check"></svg></span><div><b class="clamp2">${it.title}</b><div class="m">${meta(it)}</div></div></div>`; }
+    </script>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span><span class="iconbtn"><svg data-i="plus"></svg></span></div>
+        <h1 class="h1">Read Later</h1><p class="count">14 ungelesen</p>
+        <div class="seg small" style="margin:14px 0 4px"><span class="on">Neueste</span><span>Dringend</span></div>
+        <div class="list" data-items="rowA" data-count="5"></div>
+        <a class="foot"><svg data-i="archive"></svg>Archiv · 23</a>
+        <a class="btn primary"><svg data-i="sparkle"></svg>Was lese ich jetzt?</a>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later"><div class="two">
+        <div class="left">
+          <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span><span class="iconbtn"><svg data-i="plus"></svg></span></div>
+          <h1 class="h1">Read Later</h1><p class="count">14 ungelesen</p>
+          <div class="seg small" style="margin:14px 0 4px"><span class="on">Neueste</span><span>Dringend</span></div>
+          <div class="list" data-items="rowA" data-count="6" data-sel></div>
+          <div style="padding:16px 0 24px"><a class="btn primary"><svg data-i="sparkle"></svg>Was lese ich jetzt?</a></div>
+        </div>
+        <div class="right">
+          <p class="tag"><svg data-i="doc"></svg>blog.fastqueue.dev · heute</p>
+          <h2>Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+          <div class="empty">Zusammenfassung kommt später, sobald die Anreicherung läuft.</div>
+          <div class="acts"><a class="btn primary"><svg data-i="external"></svg>Öffnen</a><a class="btn second"><svg data-i="check"></svg>Gelesen</a><a class="pill"><span class="dot"><svg data-i="chat"></svg></span>214 Kommentare auf HN</a></div>
+        </div>
+      </div></div></div><figcaption><b>Desktop:</b> Liste links, gewählter Eintrag rechts.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="variant">
+    <h2>B: Karten mit Eingabefeld oben <small>Einfügen ist immer da</small></h2>
+    <ul class="terms">
+      <li>Oben ein <b>Eingabefeld</b> „Link einfügen“ wie beim Login, immer sichtbar. Einfügen und Enter speichert sofort.</li>
+      <li>Jeder Eintrag ist eine <b>Karte</b> in <code>base-200</code>, links das Typ-Symbol. Gelesen markiert man, indem man die Karte nach links wischt (zweite Karte zeigt das).</li>
+      <li>Der Lesemodus ist eine <b>Zweitaktion (Pille)</b> neben der Sortierung.</li>
+    </ul>
+    <script>
+      function rowB(it, i, d) {
+        const card = `<div class="rb"><span class="ti"><svg data-i="${it.type}"></svg></span><div><b class="clamp2">${it.title}</b><div class="m">${meta(it)}</div></div></div>`;
+        if (i === 0 && 'sel' in d) return card.replace('class="rb"', 'class="rb" style="box-shadow:0 0 0 2px var(--p)"');
+        return i === 1 && !('sel' in d) ? `<div class="swipe">${card}<span class="act">✓<br>Gelesen</span></div>` : card;
+      }
+    </script>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span></div>
+        <h1 class="h1">Read Later</h1>
+        <div class="field" style="margin:14px 0 12px"><svg data-i="link"></svg>Link einfügen</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <a class="pill"><span class="dot"><svg data-i="sparkle"></svg></span>Lesemodus</a>
+          <span class="tag" style="font-size:15px"><svg data-i="sort"></svg>Neueste</span>
+        </div>
+        <div class="list" data-items="rowB" data-count="4"></div>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later"><div class="two">
+        <div class="left">
+          <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span></div>
+          <h1 class="h1">Read Later</h1>
+          <div class="field" style="margin:14px 0 12px"><svg data-i="link"></svg>Link einfügen</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <a class="pill"><span class="dot"><svg data-i="sparkle"></svg></span>Lesemodus</a>
+            <span class="tag" style="font-size:15px"><svg data-i="sort"></svg>Neueste</span>
+          </div>
+          <div class="list" data-items="rowB" data-count="5" data-sel></div>
+        </div>
+        <div class="right">
+          <p class="tag"><svg data-i="doc"></svg>blog.fastqueue.dev · heute</p>
+          <h2>Warum wir unsere Queue zurück nach Postgres geholt haben</h2>
+          <div class="empty">Zusammenfassung kommt später, sobald die Anreicherung läuft.</div>
+          <div class="acts"><a class="btn primary"><svg data-i="external"></svg>Öffnen</a><a class="btn second"><svg data-i="check"></svg>Gelesen</a></div>
+        </div>
+      </div></div></div><figcaption><b>Desktop:</b> Wischen gibt es hier nicht, dafür „Gelesen“ rechts im Detail.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="variant">
+    <h2>C: Erst die Frage, dann die Liste <small>gegen das Überfordert-Sein</small></h2>
+    <ul class="terms">
+      <li>Oben eine <b>Karte</b> „Wie viel Zeit hast du?“ mit der <b>Segment-Leiste</b> der Zeitwahl. Ein Tipp startet direkt den Lesemodus.</li>
+      <li>Darunter die Liste kompakt, eine Zeile pro Eintrag, <b>gruppiert</b> nach „Diese Woche“, „Letzte Woche“, „Älter“ (Überschriften wie „ALS NÄCHSTES“).</li>
+      <li>Gelesen markiert man erst im Detail. „Link einfügen“ ist das Plus oben rechts.</li>
+    </ul>
+    <script>
+      function rowC(it) { return `<div class="rc"><svg data-i="${it.type}" class="ti"></svg><div><b>${it.title}</b><div class="m">${meta(it, { noHn: true })}</div></div></div>`; }
+    </script>
+    <div class="row">
+      <figure><div class="frame"><div class="phone"><div class="scr">
+        <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span><span class="iconbtn"><svg data-i="plus"></svg></span></div>
+        <h1 class="h1">Read Later</h1>
+        <div class="start" style="margin-top:14px"><p>Wie viel Zeit hast du?</p><div class="seg"><span>15 Min</span><span>30 Min</span><span>1 Std</span><span>Andere</span></div></div>
+        <p class="sec">Diese Woche</p><div data-items="rowC" data-week="0"></div>
+        <p class="sec">Letzte Woche</p><div data-items="rowC" data-week="1"></div>
+      </div></div></div><figcaption><b>Handy</b></figcaption></figure>
+      <figure><div class="dframe"><div class="desk" data-url="/read-later"><div class="two">
+        <div class="left">
+          <div class="bar"><span class="navtxt"><svg data-i="back"></svg>Questlog</span><span class="iconbtn"><svg data-i="plus"></svg></span></div>
+          <h1 class="h1">Read Later</h1>
+          <div class="start" style="margin-top:14px"><p>Wie viel Zeit hast du?</p><div class="seg"><span>15 Min</span><span>30 Min</span><span>1 Std</span><span>Andere</span></div></div>
+          <p class="sec">Diese Woche</p><div data-items="rowC" data-week="0"></div>
+          <p class="sec">Letzte Woche</p><div data-items="rowC" data-week="1"></div>
+        </div>
+        <div class="right" style="justify-content:center;align-items:center;text-align:center">
+          <span class="appicon big"><svg data-i="book"></svg></span>
+          <p class="mu" style="font-size:17px;margin:0">Wähle links einen Eintrag<br>oder sag oben, wie viel Zeit du hast.</p>
+        </div>
+      </div></div></div><figcaption><b>Desktop:</b> ohne Auswahl, rechts ein ruhiger Leerzustand.</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="note"><b>Meine Einschätzung:</b> A. Der Abhaken-Kreis kennt man schon aus den Quests, und der Lesemodus als Hauptaktion lenkt weg von der vollen Liste. B ist am schnellsten beim Einfügen in der App, aber auf dem Handy kommt ein Link meist über den Kurzbefehl, nicht über das Feld. C ist die stärkste Hilfe gegen die Menge, macht aber die Liste selbst zur Nebensache.<br>
+  <b>Offen:</b> Wie stark ist „Dringend“? Ich habe nur zwei Stufen angenommen (normal und dringend), die Spec legt das nicht fest.</div>
+</main>
+<script src="daten.js"></script>
+<script src="mock.js"></script>
+</body>
+</html>

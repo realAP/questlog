@@ -29,13 +29,37 @@
     <motion.sha256>6afb001d8bfcf38cd5cca420a720322e3e881c8d3b333f14373c5ed60b44c51e</motion.sha256>
     <frontend.tools>${project.build.directory}/frontend-tools</frontend.tools>
     <archunit.version>1.5.1</archunit.version>
+    <!-- 2.1.x passt zu Spring Boot 4.1; 2.2.0 setzt Boot 4.2 voraus. -->
+    <spring-modulith.version>2.1.3</spring-modulith.version>
     <checkstyle.version>14.4.0</checkstyle.version>
     <pmd.version>7.29.0</pmd.version>
     <spotbugs.version>4.10.5</spotbugs.version>
     <findsecbugs.version>1.14.0</findsecbugs.version>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+      <!-- Modulith bringt ArchUnit 1.4.2 mit; eine Version für Test und Laufzeit. -->
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit</artifactId>
+        <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.modulith</groupId>
+        <artifactId>spring-modulith-bom</artifactId>
+        <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <dependencies>
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-core</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
@@ -113,6 +137,11 @@
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
       <version>${archunit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

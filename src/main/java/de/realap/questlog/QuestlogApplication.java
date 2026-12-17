@@ -1,8 +1,10 @@
 package de.realap.questlog;
 
+import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Bean;
 
 /** Einstiegspunkt der Anwendung. */
 @SpringBootApplication
@@ -16,5 +18,15 @@ public class QuestlogApplication {
    */
   public static void main(String[] args) {
     SpringApplication.run(QuestlogApplication.class, args);
+  }
+
+  /**
+   * Die Uhr der Anwendung. Als Bean, damit Tests sie festhalten können.
+   *
+   * @return die Systemuhr
+   */
+  @Bean
+  Clock clock() {
+    return Clock.systemDefaultZone();
   }
 }
