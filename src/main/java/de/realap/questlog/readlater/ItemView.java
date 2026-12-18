@@ -20,7 +20,7 @@ import java.util.List;
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
  * @param archived ob im Archiv
- * @param href die Detailseite, erreichbar über den Pfeil in der Zeile
+ * @param href wohin ein Tipp auf die Zeile führt: das Detail
  */
 record ItemView(
     long itemId,

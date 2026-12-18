@@ -48,18 +48,15 @@ class ReadLaterPagesTest {
   }
 
   @Test
-  void listShowsWhatIsOpenAndLinksArticleAndDetail() throws Exception {
+  void listShowsWhatIsOpenAndLinksDetail() throws Exception {
     mvc.perform(get(LIST))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Queue zurück nach Postgres")))
         .andExpect(content().string(containsString("1 ungelesen")))
         .andExpect(content().string(containsString("blog.dev")))
         .andExpect(content().string(containsString("Link einfügen")))
-        .andExpect(
-            content().string(containsString("href=\"https://blog.dev/queue\" target=\"_blank\"")))
-        .andExpect(
-            content()
-                .string(containsString("href=\"" + item + "\" aria-label=\"Details und Tags\"")));
+        .andExpect(content().string(containsString("class=\"rl-body\" href=\"" + item + "\"")))
+        .andExpect(content().string(not(containsString("rl-act"))));
   }
 
   @Test

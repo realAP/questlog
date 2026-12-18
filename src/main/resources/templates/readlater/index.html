@@ -47,7 +47,7 @@
                 @click="check($el.closest('.rl-row'))">
           <svg th:replace="~{fragments/icons :: check('')}"></svg>
         </button>
-        <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer">
+        <a class="rl-body" th:href="${r.href}">
           <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
              th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
           <span class="rl-meta">
@@ -58,11 +58,6 @@
             <span th:unless="${#lists.isEmpty(r.tags)}"><svg th:replace="~{fragments/icons :: tag('')}"></svg><th:block th:text="${#strings.listJoin(r.tags, ', ')}">Postgres</th:block></span>
           </span>
         </a>
-        <a th:if="${r.hnUrl}" class="rl-act" th:href="${r.hnUrl}" target="_blank" rel="noopener noreferrer"
-           aria-label="Diskussion auf Hacker News" title="Diskussion auf Hacker News">
-          <svg th:replace="~{fragments/icons :: chat('')}"></svg></a>
-        <a class="rl-act" th:href="${r.href}" aria-label="Details und Tags" title="Details und Tags">
-          <svg th:replace="~{fragments/icons :: next('')}"></svg></a>
       </div>
 
       <div th:if="${#lists.isEmpty(rows)}" class="rl-empty" th:text="${emptyText}">Alles gelesen.</div>

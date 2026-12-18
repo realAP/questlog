@@ -218,9 +218,8 @@ Jeder Button gibt beim Antippen nach und federt zurück (siehe Bewegung). Eigene
 ### Listenzeile (Read Later)
 
 - Links ein Abhak-Kreis (30 px, Rahmen 2 px `base-300`). Antippen hakt ab: Kreis füllt sich grün, Haken zeichnet sich (0,42 s, Soft), Lichthof wie beim Abhaken, dann klappt die Zeile weg. Danach Toast mit „Rückgängig“.
-- Daneben Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags. Trenner sind Mittelpunkte in `/40`.
-- Ganz rechts zwei leise Knöpfe (40 px, Symbol 21 px `/55`): Sprechblase zur Diskussion auf Hacker News, nur wenn es eine gibt, und „›“ zum Detail mit Tags.
-- Antippen von Titel oder Metazeile öffnet den Artikel in einem neuen Tab. Eine Kommentarzahl gibt es nicht, sie wäre nach dem Speichern sofort veraltet. Zeilen sind durch 1 px `base-300` getrennt.
+- Daneben Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags. Trenner sind Mittelpunkte in `/40`; bricht die Zeile um, beginnt die neue Zeile ohne Trenner.
+- Antippen von Titel oder Metazeile öffnet das Detail. Dort liegen „Öffnen“ für den Artikel, die Diskussion auf Hacker News und die Tags. Die Zeile selbst hat keine weiteren Knöpfe, damit nichts Kleines getroffen werden muss. Eine Kommentarzahl gibt es nicht, sie wäre nach dem Speichern sofort veraltet. Zeilen sind durch 1 px `base-300` getrennt.
 - In Suchergebnissen zeigen gelesene Einträge einen gefüllten Kreis und „Gelesen“, archivierte „Archiv“ in der Metazeile.
 - Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
 
@@ -286,7 +285,7 @@ Links „‹ Übersicht“ in `primary`, 17 px. Rechts der Quest-Name in 15 px `
 
 Eigene Linien-Symbole in [`fragments/icons.html`](src/main/resources/templates/fragments/icons.html), in derselben Strichart wie die Szenen: `check`, `key`, `detergent`, `clock`, `washer`, `hanger`, `basket`, `stairs`, `clothesline`, `plus`, `minus`, `back`, `person`, `lock`, `eye`, `eyeOff`, `flask`, `appLogo`. Größe per Klasse, Farbe über `currentColor`.
 
-Für Read Later kommen dazu (Entwurf in [`docs/read-later/mvp/entwuerfe/mock.js`](docs/read-later/mvp/entwuerfe/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `next` (zum Detail), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
+Für Read Later kommen dazu (Entwurf in [`docs/read-later/mvp/entwuerfe/mock.js`](docs/read-later/mvp/entwuerfe/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
 
 ### App-Logo
 
