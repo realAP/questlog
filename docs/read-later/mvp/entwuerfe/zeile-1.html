@@ -129,7 +129,8 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 .stack.slim button { justify-content: center; height: 44px; padding: 0; }
 .stack.slim svg { width: 21px; height: 21px; }
 .inner:has(> .stack) { gap: 8px; }
-.inner:has(> .stack) > .check { margin-right: 6px; }
+.inner:has(> .stack) > .check { margin: 0 6px 0 0; align-self: center; width: 24px; height: 24px; border-width: 1.5px; }
+.inner:has(> .stack) > .check svg { width: 14px; height: 14px; }
 .metabar { display: flex; margin-top: 7px; border-radius: 11px; background: var(--b2); overflow: hidden; }
 .metabar .mb-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 5px 8px 5px 10px; text-align: left; }
 .metabar .mb-main .meta { flex: 1; min-width: 0; margin-top: 0; }
@@ -205,7 +206,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <div class="wrap">
   <aside class="ctl">
     <h1>Zeile: Artikel oder Detail</h1>
-    <p><b>In der App läuft G:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (H–M):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile, aber größer und klarer als vorher. <b>Alt (A–F):</b> verworfen oder abgelöst, zum Vergleich ausgegraut. Am besten auf dem Handy öffnen.</p>
+    <p><b>In der App läuft 7:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (8–13):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile. <b>Alt (1–6):</b> verworfen oder abgelöst, ausgegraut. Am besten auf dem Handy öffnen.</p>
     <div class="vars" id="vars"></div>
     <div class="toggles">
       <button id="tHits">Trefferflächen zeigen</button>
@@ -262,7 +263,7 @@ const STATUS = {
   B: ['alt', 'Verworfen: rechte Spalte zu groß'],
   C: ['alt', 'Verworfen: Wischen passt zu Aktionen am Eintrag, nicht zum Seitenwechsel'],
   D: ['alt', 'Verworfen'],
-  E: ['alt', 'Abgelöst: Details-Symbol glich dem Tag; nach rechts gelegt wurde daraus H'],
+  E: ['alt', 'Abgelöst: Details-Symbol glich dem Tag; nach rechts gelegt wurde daraus 8'],
   F: ['alt', 'Nicht weiterverfolgt'],
   G: ['app', 'Läuft gerade in der App'],
   H: ['neu', ''], I: ['neu', ''], J: ['neu', ''], K: ['neu', ''], L: ['neu', ''], M: ['neu', ''],
@@ -270,28 +271,28 @@ const STATUS = {
 const ORDER_NEW = ['L', 'M', 'H', 'I', 'J', 'K', 'G'];
 const ORDER_OLD = ['A', 'B', 'C', 'D', 'E', 'F'];
 const VARIANTS = {
-  H: { name: 'H · E nach rechts', sub: 'Tipp öffnet den Artikel; rechts übereinander „Diskussion“ und „Details“', pro: ['+Beschriftet statt Symbol, 36 px hohe Ziele', '+Zeile wird nicht höher als jetzt', '–Titel verliert gut 110 px Breite und bricht öfter um', '–Rechts eine Spalte aus Knöpfen in jeder Zeile'] },
-  I: { name: 'I · H nur mit Symbolen', sub: 'Wie H, aber Sprechblase und Info-Symbol übereinander in einem Block', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (46 × 44 statt 40 × 40), als ein Block mit Fläche und Trennlinie', '–Symbole statt Text, man muss sie einmal lernen'] },
-  J: { name: 'J · I, Text fließt drumherum', sub: 'Schmaler Block oben rechts; was darunter liegt, nutzt die volle Breite', pro: ['+Nur die ersten zwei Zeilen werden schmaler, und nur um gut 50 px', '+Metazeile und Tags darunter haben die volle Breite', '–Bei kurzen Zeilen kaum Unterschied zu I'] },
-  K: { name: 'K · Block quer oben rechts', sub: 'Sprechblase und Info-Symbol nebeneinander, 36 px hoch; Text fließt darunter', pro: ['+Nur die erste Titelzeile wird kürzer', '+Am sparsamsten: alles ab Zeile 2 volle Breite', '+Ziele 44 × 36, als Block mit Trennlinie, größer als heute', '–Nebeneinander wie heute, nur größer und gerahmt'] },
-  L: { name: 'L · Metazeile führt ins Detail', sub: 'Titel → Artikel. Quelle · Datum · Tags sind eine Leiste → Detail, rechts darin die Sprechblase', pro: ['+Titel hat die volle Breite', '+Die Leiste zeigt schon, was im Detail steht (Tags), und führt genau dorthin', '+Ziele groß: Leiste volle Breite, 38 px hoch; Sprechblase 46 px', '–Etwas mehr Fläche in jeder Zeile'] },
-  M: { name: 'M · Karte mit Fußzeile', sub: 'Jeder Eintrag eine Karte; oben → Artikel, unten zwei Hälften „Diskussion“ | „Details“', pro: ['+Sehr klar, Text statt Symbol, halbe Breite je Ziel', '+Titel volle Breite', '–Höher als jetzt, weniger Einträge auf einen Blick', '–Wirkt schwerer als eine Liste'] },
-  G: { name: 'G · Entschieden: Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
-  A: { name: 'A · Wie jetzt', sub: 'Sprechblase und Pfeil, je 40 px',
+  H: { name: '8 · 5 nach rechts', sub: 'Tipp öffnet den Artikel; rechts übereinander „Diskussion“ und „Details“', pro: ['+Beschriftet statt Symbol, 36 px hohe Ziele', '+Zeile wird nicht höher als jetzt', '–Titel verliert gut 110 px Breite und bricht öfter um', '–Rechts eine Spalte aus Knöpfen in jeder Zeile'] },
+  I: { name: '9 · Wie 8, nur Symbole', sub: 'Wie 8, aber Sprechblase und Info-Symbol übereinander in einem Block', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (46 × 44 statt 40 × 40), als ein Block mit Fläche und Trennlinie', '–Symbole statt Text, man muss sie einmal lernen'] },
+  J: { name: '10 · Wie 9, Text fließt drumherum', sub: 'Schmaler Block oben rechts; was darunter liegt, nutzt die volle Breite', pro: ['+Nur die ersten zwei Zeilen werden schmaler, und nur um gut 50 px', '+Metazeile und Tags darunter haben die volle Breite', '–Bei kurzen Zeilen kaum Unterschied zu 9'] },
+  K: { name: '11 · Block quer oben rechts', sub: 'Sprechblase und Info-Symbol nebeneinander, 36 px hoch; Text fließt darunter', pro: ['+Nur die erste Titelzeile wird kürzer', '+Am sparsamsten: alles ab Zeile 2 volle Breite', '+Ziele 44 × 36, als Block mit Trennlinie, größer als heute', '–Nebeneinander wie heute, nur größer und gerahmt'] },
+  L: { name: '12 · Metazeile führt ins Detail', sub: 'Titel → Artikel. Quelle · Datum · Tags sind eine Leiste → Detail, rechts darin die Sprechblase', pro: ['+Titel hat die volle Breite', '+Die Leiste zeigt schon, was im Detail steht (Tags), und führt genau dorthin', '+Ziele groß: Leiste volle Breite, 38 px hoch; Sprechblase 46 px', '–Etwas mehr Fläche in jeder Zeile'] },
+  M: { name: '13 · Karte mit Fußzeile', sub: 'Jeder Eintrag eine Karte; oben → Artikel, unten zwei Hälften „Diskussion“ | „Details“', pro: ['+Sehr klar, Text statt Symbol, halbe Breite je Ziel', '+Titel volle Breite', '–Höher als jetzt, weniger Einträge auf einen Blick', '–Wirkt schwerer als eine Liste'] },
+  G: { name: '7 · Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
+  A: { name: '1 · Wie jetzt', sub: 'Sprechblase und Pfeil, je 40 px',
        pro: ['+Beides sofort sichtbar', '–Pfeil klein, liegt dicht an der Sprechblase', '–Zwei Symbole konkurrieren mit dem Titel'] },
-  B: { name: 'B · Rechte Spalte', sub: 'Die ganze rechte Kante ist der Weg ins Detail, HN als Chip unter dem Titel',
+  B: { name: '2 · Rechte Spalte', sub: 'Die ganze rechte Kante ist der Weg ins Detail, HN als Chip unter dem Titel',
        pro: ['+Großes Ziel: volle Zeilenhöhe, 58 px breit, am Daumen', '+HN als beschrifteter Chip, kein Rätselsymbol', '–Die Zeile wird etwas schmaler für den Titel'] },
-  C: { name: 'C · Wischen', sub: 'Nach links wischen zeigt „Diskussion“ und „Details“',
+  C: { name: '3 · Wischen', sub: 'Nach links wischen zeigt „Diskussion“ und „Details“',
        pro: ['+Zeile bleibt ganz ruhig, voller Platz für den Titel', '+Große Knöpfe, wie Mail auf dem iPhone', '–Man muss es wissen; am Desktop braucht es einen Ersatz'] },
-  D: { name: 'D · Lange drücken', sub: 'Halten öffnet ein Sheet mit allen Wegen',
+  D: { name: '4 · Lange drücken', sub: 'Halten öffnet ein Sheet mit allen Wegen',
        pro: ['+Zeile ganz ruhig, nichts zu treffen', '+Im Sheet große Zeilen, auch „Gelesen“', '–Unsichtbar, man muss es wissen', '–HN kostet zwei Schritte'] },
-  E: { name: 'E · Leiste', sub: 'Unter jedem Eintrag zwei beschriftete Knöpfe',
+  E: { name: '5 · Leiste', sub: 'Unter jedem Eintrag zwei beschriftete Knöpfe',
        pro: ['+Am klarsten, mit Text statt Symbol', '+Ziele 36 px hoch und breit', '–Jede Zeile wird gut 45 px höher, weniger auf einen Blick'] },
-  F: { name: 'F · Ein Knopf „…“', sub: 'Ein großer Knopf rechts öffnet ein Sheet',
+  F: { name: '6 · Ein Knopf „…“', sub: 'Ein großer Knopf rechts öffnet ein Sheet',
        pro: ['+Nur ein Ziel, 48 px, gut zu treffen', '+Sichtbar, anders als D', '–HN kostet zwei Schritte'] },
 };
 
-let variant = 'L', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
+let variant = 'I', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {
