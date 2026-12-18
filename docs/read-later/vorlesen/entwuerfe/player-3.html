@@ -237,6 +237,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="player-4.html">Ältere Runde 3. Neu: Runde 4 (9, 10) →</a>
     <h1>Vorlesen, Runde 3: welche Sprache läuft?</h1>
     <p>Aus 6: Pille, Leiste unten im Detail, kleiner Player beim Weitergehen. Neu: Die laufende Sprache ist eindeutig zu sehen, auf zwei Arten (7 und 8), und der kleine Player in der Liste hat −15 s und +15 s. Zum Ausprobieren „Terminal colours“ öffnen, das läuft auf Deutsch und ist schon angefangen. Vorher: <a href="player-2.html">Runde 2</a>.</p>
     <div class="vars" id="vars"></div>
@@ -301,7 +302,7 @@ const items = ITEMS.map((it, id) => ({ ...it, id, tts: {} }));
 items[3].tts.de = { phase: 'ready', pos: 4 * 60 + 40 };
 items[3].lang_ = 'de';
 
-const STATUS = { V7: ['neu', ''], V8: ['neu', ''], V6: ['alt', 'Sprachknopf missverständlich, weiter in 7 und 8'], V5: ['alt', 'Verworfen: 6 gefällt besser'] };
+const STATUS = { V7: ['alt', 'Weiter in 9 und 10'], V8: ['alt', 'Verworfen: 7 gefällt besser'], V6: ['alt', 'Sprachknopf missverständlich, weiter in 7 und 8'], V5: ['alt', 'Verworfen: 6 gefällt besser'] };
 const ORDER = ['V7', 'V8', 'V6', 'V5'];
 const RUNS = ['V3', 'V5', 'V6', 'V7', 'V8']; // hier läuft das Hören weiter, wenn man das Detail verlässt
 const VARIANTS = {
@@ -452,7 +453,7 @@ function render() {
   renderDetail(); renderList();
   $('vars').innerHTML = ORDER.map((k, i) => {
     const v = VARIANTS[k], [kind, why] = STATUS[k];
-    return (i === 0 ? '<div class="vhead">Neu: Runde 3</div>' : i === 2 ? '<div class="vhead">Runde 2</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
+    return (i === 0 ? '<div class="vhead">Runde 3</div>' : i === 2 ? '<div class="vhead">Runde 2</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   $('phone').classList.toggle('hits', hits);
