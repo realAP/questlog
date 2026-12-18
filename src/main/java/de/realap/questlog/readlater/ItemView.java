@@ -16,11 +16,12 @@ import java.util.List;
  * @param host Domain ohne {@code www.}
  * @param video ob es ein Video ist
  * @param age Alter in Worten
+ * @param ageShort Alter kurz für die Liste, etwa „3T“
  * @param tags Namen der Tags
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
  * @param archived ob im Archiv
- * @param href wohin ein Tipp auf die Zeile führt: das Detail
+ * @param href wohin der Pfeil der Zeile führt: das Detail
  */
 record ItemView(
     long itemId,
@@ -30,6 +31,7 @@ record ItemView(
     String host,
     boolean video,
     String age,
+    String ageShort,
     List<String> tags,
     String hnUrl,
     boolean read,
@@ -52,6 +54,7 @@ record ItemView(
         hostOf(item.getNormalizedUrl()),
         item.getKind() == ItemKind.VIDEO,
         TimeAgo.since(item.getSavedAt(), clock),
+        TimeAgo.shortSince(item.getSavedAt(), clock),
         item.getTagNames(),
         item.getHnUrl(),
         item.isRead(),

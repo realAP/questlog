@@ -403,7 +403,7 @@ ITEMS.forEach((it, i) => { if (![0, 4].includes(i)) it.tags = []; });
 ITEMS[4].tags = ['Terminal', 'Linux'];
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
-const STATUS = { I1: ['neu', ''], I2: ['neu', ''], I3: ['neu', ''], I4: ['neu', ''], I5: ['neu', ''] };
+const STATUS = { I1: ['alt', ''], I2: ['alt', ''], I3: ['app', 'Läuft in der App seit 18.12.'], I4: ['alt', ''], I5: ['alt', ''] };
 const ORDER_NEW = ['I1', 'I2', 'I3', 'I4', 'I5'];
 const ORDER_EXP = [];
 const ORDER_OLD = [];
@@ -415,7 +415,7 @@ const VARIANTS = {
   I5: { name: '63 · Wie 60, Titel einzeilig', sub: 'Titel immer eine Zeile, darunter Tags oder nichts; dadurch fast gleich hoch und am dichtesten', pro: ['+Am meisten Einträge auf dem Schirm', '+Fast einheitliche Höhe', '–Lange Titel werden abgeschnitten'] },
 };
 
-let desk = false, selId = 0, peeked = false, variant = 'I1', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
+let desk = false, selId = 0, peeked = false, variant = 'I3', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {

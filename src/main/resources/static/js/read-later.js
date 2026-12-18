@@ -1,8 +1,9 @@
-// Read Later: Sheets, Abhaken mit Rückgängig, Tag-Editor und Tag-Verwaltung.
+// Read Later: Sheets, Wischen zum Abhaken mit Rückgängig, Tag-Editor und Tag-Verwaltung.
 // Die Seiten kommen vom Server; hier liegt nur, was im Browser passieren muss.
 (() => {
   const SHORT = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ROW_OUT = SHORT ? 50 : 1250; // Kreis füllen, Haken, Lichthof, dann klappt die Zeile weg
+  const ROW_OUT = SHORT ? 50 : 400; // Zeile klappt weg
+  const SWIPE = 0.3; // so weit nach rechts, dann gilt die Zeile als gelesen
   const MOMENT = SHORT ? 300 : 1400;
 
   function csrf() {
@@ -81,6 +82,52 @@
         window.addEventListener('keydown', (event) => {
           if (event.key === 'Escape') this.sheet = null;
         });
+        this.swipe(this.$el);
+      },
+      // Nach rechts wischen = gelesen. Die Liste wird nach jedem Abhaken neu geladen,
+      // deshalb hört der Container zu und nicht die einzelne Zeile.
+      swipe(root) {
+        let drag = null;
+        let swallow = false;
+        root.addEventListener('pointerdown', (event) => {
+          const inner = event.target.closest('.rl-row[data-read="false"] .rl-inner');
+          if (!inner || event.button > 0 || event.target.closest('.rl-arrow, .rl-hcheck')) return;
+          drag = { inner, x: event.clientX, y: event.clientY, dx: 0, moving: false };
+        });
+        root.addEventListener('pointermove', (event) => {
+          if (!drag) return;
+          const dx = event.clientX - drag.x;
+          const dy = event.clientY - drag.y;
+          if (!drag.moving) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+            if (dx < 10 || Math.abs(dx) < Math.abs(dy)) return;
+            drag.moving = true;
+            drag.inner.style.transition = 'none';
+          }
+          drag.dx = Math.max(0, dx);
+          drag.inner.style.transform = `translateX(${drag.dx}px)`;
+        });
+        const end = () => {
+          if (!drag) return;
+          const { inner, dx, moving } = drag;
+          drag = null;
+          if (!moving) return;
+          swallow = true;
+          setTimeout(() => { swallow = false; }, 80);
+          inner.style.transition = '';
+          if (dx > inner.offsetWidth * SWIPE) {
+            inner.style.transform = 'translateX(100%)';
+            this.check(inner.closest('.rl-row'));
+          } else {
+            inner.style.transform = '';
+          }
+        };
+        root.addEventListener('pointerup', end);
+        root.addEventListener('pointercancel', end);
+        // Nach dem Wischen keinen Artikel öffnen
+        root.addEventListener('click', (event) => {
+          if (swallow && event.target.closest('.rl-row')) event.preventDefault();
+        }, true);
       },
       open(name) {
         this.sheet = name;
@@ -89,10 +136,9 @@
           if (field) field.focus();
         });
       },
-      // Kreis in der Liste: abhaken, Zeile klappt weg, Toast mit Rückgängig
+      // Abhaken aus der Liste (Wischen oder Haken am Desktop): Zeile klappt weg, Toast mit Rückgängig
       check(row) {
         row.classList.add('rl-leaving');
-        row.querySelector('.rl-check')?.classList.add('rl-pop');
         const id = row.dataset.id;
         setTimeout(async () => {
           try {
@@ -104,6 +150,7 @@
             });
           } catch {
             row.classList.remove('rl-leaving');
+            row.querySelector('.rl-inner').style.transform = '';
             Alpine.store('toast').show('Hat nicht geklappt, bitte nochmal');
           }
         }, ROW_OUT);

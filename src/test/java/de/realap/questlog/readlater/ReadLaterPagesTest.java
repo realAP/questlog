@@ -53,10 +53,12 @@ class ReadLaterPagesTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Queue zurück nach Postgres")))
         .andExpect(content().string(containsString("1 ungelesen")))
-        .andExpect(content().string(containsString("blog.dev")))
         .andExpect(content().string(containsString("Link einfügen")))
-        .andExpect(content().string(containsString("class=\"rl-body\" href=\"" + item + "\"")))
-        .andExpect(content().string(not(containsString("rl-act"))));
+        .andExpect(
+            content().string(containsString("class=\"rl-body\" href=\"https://blog.dev/queue\"")))
+        .andExpect(content().string(containsString("class=\"rl-arrow\" href=\"" + item + "\"")))
+        .andExpect(content().string(containsString("data-read=\"false\"")))
+        .andExpect(content().string(containsString(">heute</span>")));
   }
 
   @Test

@@ -40,24 +40,30 @@
         </a>
       </div>
 
-      <div th:each="r : ${rows}" class="rl-row" th:data-id="${r.itemId}"
-           th:classappend="${selected != null and selected.itemId == r.itemId} ? 'rl-sel'">
-        <span th:if="${r.read}" class="rl-check rl-done"><svg th:replace="~{fragments/icons :: check('')}"></svg></span>
-        <button th:unless="${r.read}" type="button" class="rl-check" aria-label="Als gelesen markieren"
-                @click="check($el.closest('.rl-row'))">
-          <svg th:replace="~{fragments/icons :: check('')}"></svg>
-        </button>
-        <a class="rl-body" th:href="${r.href}">
-          <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
-             th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
-          <span class="rl-meta">
-            <span><svg th:replace="~{fragments/icons :: ${r.video ? 'play' : 'doc'}('')}"></svg><th:block th:text="${r.host}">blog.dev</th:block></span>
-            <span th:text="${r.age}">gestern</span>
-            <span th:if="${searching and r.read}"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</span>
-            <span th:if="${searching and !r.read and r.archived}"><svg th:replace="~{fragments/icons :: archive('')}"></svg>Archiv</span>
-            <span th:unless="${#lists.isEmpty(r.tags)}"><svg th:replace="~{fragments/icons :: tag('')}"></svg><th:block th:text="${#strings.listJoin(r.tags, ', ')}">Postgres</th:block></span>
-          </span>
-        </a>
+      <!-- Zeile (Entwurf 61): Text öffnet den Artikel, Pfeil das Detail, nach rechts wischen = gelesen -->
+      <div th:unless="${#lists.isEmpty(rows)}" class="rl-list">
+        <div th:each="r : ${rows}" class="rl-row" th:data-id="${r.itemId}" th:attr="data-read=${r.read}"
+             th:classappend="${selected != null and selected.itemId == r.itemId} ? 'rl-sel'">
+          <div th:unless="${r.read}" class="rl-swipe" aria-hidden="true"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</div>
+          <div class="rl-inner">
+            <span class="rl-type" th:title="${r.video} ? 'Video' : 'Artikel'"><svg th:replace="~{fragments/icons :: ${r.video ? 'play' : 'doc'}('')}"></svg></span>
+            <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false">
+              <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
+                 th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
+              <span th:if="${!#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
+                <span th:if="${searching and r.read}"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</span>
+                <span th:if="${searching and !r.read and r.archived}"><svg th:replace="~{fragments/icons :: archive('')}"></svg>Archiv</span>
+                <span th:unless="${#lists.isEmpty(r.tags)}"><svg th:replace="~{fragments/icons :: tag('')}"></svg><th:block th:text="${#strings.listJoin(r.tags, ', ')}">Postgres</th:block></span>
+              </span>
+            </a>
+            <span class="rl-age" th:text="${r.ageShort}" th:title="${r.age}">2T</span>
+            <button th:unless="${r.read}" type="button" class="rl-hcheck" aria-label="Als gelesen markieren" title="Gelesen"
+                    @click="check($el.closest('.rl-row'))">
+              <svg th:replace="~{fragments/icons :: check('')}"></svg>
+            </button>
+            <a class="rl-arrow" th:href="${r.href}" aria-label="Details"><svg th:replace="~{fragments/icons :: next('')}"></svg></a>
+          </div>
+        </div>
       </div>
 
       <div th:if="${#lists.isEmpty(rows)}" class="rl-empty" th:text="${emptyText}">Alles gelesen.</div>

@@ -217,10 +217,14 @@ Jeder Button gibt beim Antippen nach und federt zurück (siehe Bewegung). Eigene
 
 ### Listenzeile (Read Later)
 
-- Links ein Abhak-Kreis (30 px, Rahmen 2 px `base-300`). Antippen hakt ab: Kreis füllt sich grün, Haken zeichnet sich (0,42 s, Soft), Lichthof wie beim Abhaken, dann klappt die Zeile weg. Danach Toast mit „Rückgängig“.
-- Daneben Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags. Trenner sind Mittelpunkte in `/40`; bricht die Zeile um, beginnt die neue Zeile ohne Trenner.
-- Antippen von Titel oder Metazeile öffnet das Detail. Dort liegen „Öffnen“ für den Artikel, die Diskussion auf Hacker News und die Tags. Die Zeile selbst hat keine weiteren Knöpfe, damit nichts Kleines getroffen werden muss. Eine Kommentarzahl gibt es nicht, sie wäre nach dem Speichern sofort veraltet. Zeilen sind durch 1 px `base-300` getrennt.
-- In Suchergebnissen zeigen gelesene Einträge einen gefüllten Kreis und „Gelesen“, archivierte „Archiv“ in der Metazeile.
+Aus Entwurf 61, [Runde 11](docs/read-later/mvp/entwuerfe/zeile-11.html).
+
+- Die Liste liegt auf einer hellen Fläche (hell weiß, dunkel `oklch(27% 0.01 70)`, eine Stufe über dem Grund), Radius 16, Rahmen 1 px `base-300`. Zeilen sind durch 1 px `base-300` getrennt; die Linie beginnt erst beim Text (44 px vom Rand), nicht unter dem Symbol.
+- Von links nach rechts: Typ-Symbol (Artikel oder Video, 18 px `/55`, mittig zur Zeile), Titel (17 px, semibold, höchstens zwei Zeilen), Alter kurz in 13 px `/55` („heute“, „3T“, „2W“, „4M“; ausgeschrieben im Detail), Pfeil ins Detail (48 px breite Trefferfläche über die ganze Zeilenhöhe). Keine Quelle, keine Gruppen, keine Farbe.
+- Unter dem Titel nur dann eine Zeile in 13 px `/55`, wenn es etwas zu sagen gibt: Tag-Symbol und Tags, in Suchergebnissen „Gelesen“ oder „Archiv“.
+- Antippen des Textes öffnet den Artikel in einem neuen Tab, der Pfeil das Detail. Dort liegen „Öffnen“, die Diskussion auf Hacker News, die Tags, „Gelesen“ und „Löschen“.
+- Nach rechts wischen markiert als gelesen: Die Zeile folgt dem Finger, darunter erscheint `primary` mit Haken und „Gelesen“. Ab 30 % der Breite fliegt sie hinaus und klappt weg (0,4 s, Soft), danach Toast mit „Rückgängig“. Kürzer gewischt springt sie zurück. Wie „Gelesen“ beim Wischen in Mail; nach links bleibt frei.
+- Am Desktop (Maus, ab 900 px) erscheint beim Darüberfahren ein Haken (34 px, `/55`, bei Hover `primary`) vor dem Pfeil; er hakt ab wie das Wischen. Der gewählte Eintrag ist `base-200` hinterlegt.
 - Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
 
 ### Chip und Filter-Pille

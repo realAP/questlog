@@ -18,10 +18,7 @@ final class TimeAgo {
   private TimeAgo() {}
 
   static String since(Instant moment, Clock clock) {
-    ZoneId zone = clock.getZone();
-    long days =
-        ChronoUnit.DAYS.between(
-            LocalDate.ofInstant(moment, zone), LocalDate.ofInstant(clock.instant(), zone));
+    long days = days(moment, clock);
     if (days <= 0) {
       return "heute";
     }
@@ -38,5 +35,26 @@ final class TimeAgo {
       return "vor " + days / WEEK + " Wochen";
     }
     return "vor " + days / MONTH + " Monaten";
+  }
+
+  /** Kurz für die Liste: „heute“, „3T“, „2W“, „4M“. */
+  static String shortSince(Instant moment, Clock clock) {
+    long days = days(moment, clock);
+    if (days <= 0) {
+      return "heute";
+    }
+    if (days < WEEK) {
+      return days + "T";
+    }
+    if (days < TWO_MONTHS) {
+      return days / WEEK + "W";
+    }
+    return days / MONTH + "M";
+  }
+
+  private static long days(Instant moment, Clock clock) {
+    ZoneId zone = clock.getZone();
+    return ChronoUnit.DAYS.between(
+        LocalDate.ofInstant(moment, zone), LocalDate.ofInstant(clock.instant(), zone));
   }
 }

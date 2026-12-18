@@ -234,23 +234,37 @@
   .rl-tagbtn:active { transform: scale(.94); }
 
   /* Listenzeile */
-  .rl-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--color-base-300); max-height: 220px; }
-  .rl-row.rl-sel { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 14px; border-bottom-color: transparent; background: var(--color-base-200); }
+  /* Liste auf einer hellen Fläche, Linien erst ab dem Text (Entwurf 61) */
+  .rl-list { --rl-card: oklch(100% 0 0); margin-top: 6px; border-radius: 16px; overflow: clip; background: var(--rl-card); border: 1px solid var(--color-base-300); flex: none; }
+  @media (prefers-color-scheme: dark) { .rl-list { --rl-card: oklch(27% 0.01 70); } }
+  .rl-row { position: relative; overflow: clip; max-height: 220px; }
+  .rl-row + .rl-row::before { content: ""; position: absolute; top: 0; left: 44px; right: 0; height: 1px; background: var(--color-base-300); z-index: 2; }
+  .rl-inner { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 0 14px 14px; background: var(--rl-card); touch-action: pan-y; transition: transform .3s var(--rl-out), background-color .2s; }
+  .rl-row.rl-sel .rl-inner { background: var(--color-base-200); }
+  .rl-swipe { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding-left: 18px; background: var(--color-primary); color: var(--color-primary-content); font-size: 15px; font-weight: 600; }
+  .rl-swipe svg { width: 22px; height: 22px; stroke-width: 2.6; }
+  .rl-type { flex: none; display: grid; color: var(--rl-mu); }
+  .rl-type svg { width: 18px; height: 18px; }
+  .rl-age { flex: none; font-size: 13px; color: var(--rl-mu); }
+  .rl-arrow { flex: none; align-self: stretch; width: 48px; margin: -14px 0 -14px -8px; display: grid; place-items: center; color: var(--rl-mu); }
+  .rl-arrow:active { background: var(--color-base-200); }
+  .rl-arrow svg { width: 20px; height: 20px; }
+  .rl-hcheck { display: none; }
+  @media (hover: hover) and (min-width: 900px) {
+    .rl-hcheck { display: grid; flex: none; width: 34px; height: 34px; margin-right: -8px; border-radius: 50%; place-items: center; color: var(--rl-mu); opacity: 0; transition: opacity .15s; }
+    .rl-hcheck svg { width: 18px; height: 18px; stroke-width: 2.4; }
+    .rl-row:hover .rl-hcheck, .rl-row.rl-sel .rl-hcheck, .rl-hcheck:focus-visible { opacity: 1; }
+    .rl-hcheck:hover { background: var(--color-primary); color: var(--color-primary-content); }
+  }
   .rl-body { flex: 1; min-width: 0; }
   .rl-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.3; }
   .rl-loading { font-weight: 400; font-style: italic; color: var(--rl-mu); }
   /* Jeder Eintrag trägt seinen Trenner davor; am Zeilenanfang ragt er nach links hinaus und wird abgeschnitten. */
-  .rl-meta { display: flex; flex-wrap: wrap; margin: 5px 0 0 -16px; clip-path: inset(0 0 0 16px); font-size: 13px; color: var(--rl-mu); }
+  .rl-meta { display: flex; flex-wrap: wrap; margin: 4px 0 0 -16px; clip-path: inset(0 0 0 16px); font-size: 13px; color: var(--rl-mu); }
   .rl-meta > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .rl-meta > span::before { content: "·"; width: 16px; margin-right: -4px; text-align: center; color: var(--rl-qu); }
   .rl-meta svg { width: 15px; height: 15px; }
-  .rl-check { position: relative; flex: none; width: 30px; height: 30px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--color-base-300); display: grid; place-items: center; color: transparent; transition: transform .25s; }
-  .rl-check svg { width: 18px; height: 18px; }
-  .rl-check:active { transform: scale(.88); }
-  .rl-check.rl-done, .rl-check.rl-pop { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-content); }
-  .rl-check.rl-pop path { stroke-dasharray: 24; animation: rl-draw .42s var(--rl-soft) both; }
-  .rl-check.rl-pop::after { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 50%; background: var(--color-primary); animation: rl-glow .8s var(--rl-out) forwards; }
-  .rl-leaving { overflow: hidden; animation: rl-leave .45s .75s var(--rl-soft) forwards; }
+  .rl-leaving { overflow: hidden; animation: rl-leave .4s var(--rl-soft) forwards; }
   .rl-feet { display: flex; flex-wrap: wrap; gap: 18px; }
   .rl-foot { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 15px; color: var(--rl-mu); }
   .rl-foot svg { width: 18px; height: 18px; }
