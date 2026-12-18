@@ -289,7 +289,7 @@ const ITEMS = [
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
 const STATUS = { V: ['neu', ''], W: ['neu', ''], X: ['neu', ''], Y: ['neu', ''], Z: ['alt', 'Runde 3'], L: ['alt', 'Runde 1: Idee gut, graue Leiste frisst Platz'] };
-const ORDER_NEW = ['X', 'Y', 'V', 'W'];
+const ORDER_NEW = ['Y', 'X', 'W', 'V'];
 const ORDER_OLD = ['Z', 'L'];
 const VARIANTS = {
   V: { name: '22 · Pfeil und Sprechblase am Ende der Metazeile', sub: 'Titel → Artikel. Metazeile → Detail, „›“ am Ende, daneben die Sprechblase', pro: ['+Titel volle Breite', '+Kein Block, keine Fläche: am wenigsten Platz', '+Die ganze Metazeile ist das Ziel fürs Detail (36 px hoch)', '–Sprechblase klein (40 × 36), sitzt direkt neben dem Pfeil'] },
@@ -300,7 +300,7 @@ const VARIANTS = {
   L: { name: '12 · Mit grauer Leiste', sub: 'Zum Vergleich', pro: ['+Idee: Metazeile führt ins Detail', '–Graue Leiste frisst Platz'] },
 };
 
-let variant = 'X', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
+let variant = 'Y', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {
@@ -354,7 +354,7 @@ function render() {
   $('list').classList.toggle('hits', hits);
   const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
-  $('vars').innerHTML = `<div class="vhead">Runde 4</div>` + ORDER_NEW.map(btn).join('') + `<div class="vhead">Zum Vergleich</div>` + ORDER_OLD.map(btn).join('');
+  $('vars').innerHTML = `<div class="vhead">Neu: Runde 4</div>` + ORDER_NEW.map(btn).join('') + `<div class="vhead">Zum Vergleich</div>` + ORDER_OLD.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
 }

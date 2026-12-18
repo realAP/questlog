@@ -30,6 +30,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .ctl { width: 330px; position: sticky; top: 28px; }
 .ctl h1 { font-size: 22px; margin: 0 0 6px; }
 .ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.newer { display: block; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 14px; }
 .var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
@@ -213,6 +214,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="zeile-4.html">Ältere Runde 1. Neu: Runde 4 (22–25) →</a>
     <h1>Zeile: Artikel oder Detail</h1>
     <p><b>In der App läuft 7:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (8–14):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile. <b>Alt (1–6):</b> verworfen oder abgelöst, ausgegraut. Am besten auf dem Handy öffnen.</p>
     <div class="vars" id="vars"></div>
@@ -274,7 +276,7 @@ const STATUS = {
   E: ['alt', 'Abgelöst: Details-Symbol glich dem Tag; nach rechts gelegt wurde daraus 8'],
   F: ['alt', 'Nicht weiterverfolgt'],
   G: ['app', 'Läuft gerade in der App'],
-  H: ['neu', ''], I: ['neu', 'Gewählt, Feinschliff in zeile-2.html'], J: ['neu', ''], K: ['neu', ''], L: ['neu', ''], M: ['alt', 'Verworfen: Karten nehmen auf dem Handy Platz'], N: ['alt', 'Verworfen: Karten nehmen auf dem Handy Platz'],
+  H: ['alt', ''], I: ['alt', 'Gewählt, Feinschliff in zeile-2.html'], J: ['alt', ''], K: ['alt', ''], L: ['alt', ''], M: ['alt', 'Verworfen: Karten nehmen auf dem Handy Platz'], N: ['alt', 'Verworfen: Karten nehmen auf dem Handy Platz'],
 };
 const ORDER_NEW = ['N', 'L', 'M', 'H', 'I', 'J', 'K', 'G'];
 const ORDER_OLD = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -342,7 +344,7 @@ function render() {
   $('list').classList.toggle('hits', hits);
   const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
-  $('vars').innerHTML = `<div class="vhead">Aktuelle Runde (18.12.)</div>` + ORDER_NEW.map(btn).join('')
+  $('vars').innerHTML = `<div class="vhead">Runde 1, Teil 2 (18.12.)</div>` + ORDER_NEW.map(btn).join('')
     + `<div class="vhead">Ältere Runde (17.12.)</div>` + ORDER_OLD.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
