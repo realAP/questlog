@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.SQLRestriction;
 
 /**
  * Ein gespeicherter Link. Die Adresse steht zweimal darin: so, wie sie hereinkam, und in der
@@ -22,9 +23,13 @@ import org.hibernate.annotations.DynamicUpdate;
  *
  * <p>Titel und Hacker-News-Thread laden zwei Listener gleichzeitig nach. {@link DynamicUpdate}
  * schreibt nur die geänderten Spalten, damit keiner das Ergebnis des anderen überschreibt.
+ *
+ * <p>Gelöschte Einträge bleiben bis zur Nacht stehen, damit „Rückgängig“ geht. {@link
+ * SQLRestriction} blendet sie überall aus, wo JPA lädt.
  */
 @Entity
 @DynamicUpdate
+@SQLRestriction("deleted_at is null")
 @Table(name = "read_later_item")
 class ReadLaterItem {
 
@@ -54,6 +59,9 @@ class ReadLaterItem {
 
   @Column(name = "hn_comments")
   private Integer hnComments;
+
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
   @SuppressWarnings("PMD.ImmutableField")
@@ -121,6 +129,10 @@ class ReadLaterItem {
   @SuppressWarnings("PMD.NullAssignment")
   void markUnread() {
     this.readAt = null;
+  }
+
+  void delete(Instant moment) {
+    this.deletedAt = moment;
   }
 
   boolean isArchived() {

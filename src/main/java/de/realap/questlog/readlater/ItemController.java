@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Was man mit Einträgen tut: speichern, gelesen markieren und zurück, Tags geben und nehmen. Kommt
- * die Anfrage von htmx, antwortet es knapp; sonst leitet es mit einem Toast zurück zur Liste.
+ * Was man mit Einträgen tut: speichern, gelesen markieren und zurück, löschen und zurückholen, Tags
+ * geben und nehmen. Kommt die Anfrage von htmx, antwortet es knapp; sonst leitet es mit einem Toast
+ * zurück zur Liste.
  */
 @Controller
 class ItemController {
@@ -27,12 +28,15 @@ class ItemController {
   private final ReadingList list;
   private final SavedLinks links;
   private final ItemTagging tagging;
+  private final Trash trash;
   private final Clock clock;
 
-  ItemController(ReadingList list, SavedLinks links, ItemTagging tagging, Clock clock) {
+  ItemController(
+      ReadingList list, SavedLinks links, ItemTagging tagging, Trash trash, Clock clock) {
     this.list = list;
     this.links = links;
     this.tagging = tagging;
+    this.trash = trash;
     this.clock = clock;
   }
 
@@ -83,6 +87,30 @@ class ItemController {
       return ResponseEntity.noContent().build();
     }
     return REDIRECT + ReadLaterRoutes.LIST;
+  }
+
+  @PostMapping(ITEM + "/loeschen")
+  String delete(
+      @PathVariable long itemId,
+      @RequestParam(name = "q", required = false) String query,
+      @RequestParam(required = false) String tag,
+      @RequestParam(name = "in", required = false) String shelf,
+      RedirectAttributes redirect) {
+    trash.delete(itemId);
+    Place place = Place.from(query, tag, shelf);
+    redirect.addFlashAttribute(
+        TOAST,
+        Toast.undo(
+            "Gelöscht",
+            ReadLaterRoutes.item(itemId) + "/wiederherstellen",
+            Map.of("back", place.itemUrl(itemId))));
+    return REDIRECT + place.listUrl();
+  }
+
+  @PostMapping(ITEM + "/wiederherstellen")
+  String restore(@PathVariable long itemId, @RequestParam(defaultValue = "") String back) {
+    trash.restore(itemId);
+    return REDIRECT + (back.startsWith(ReadLaterRoutes.LIST + "/") ? back : ReadLaterRoutes.LIST);
   }
 
   @PostMapping(ITEM + "/tags")

@@ -18,6 +18,31 @@ interface ReadLaterItemRepository
 
   Optional<ReadLaterItem> findByNormalizedUrl(String normalizedUrl);
 
+  /**
+   * Holt einen gelöschten Eintrag zurück. Nativ, weil JPA gelöschte Einträge nicht sieht.
+   *
+   * @return 1, wenn es ihn noch gab, sonst 0
+   */
+  @Modifying(clearAutomatically = true)
+  @Query(
+      value = "update read_later_item set deleted_at = null where id = :itemId",
+      nativeQuery = true)
+  int restore(@Param("itemId") long itemId);
+
+  /** Entfernt gelöschte Einträge endgültig, die vor dem Stichtag gelöscht wurden. */
+  @Modifying(clearAutomatically = true)
+  @Query(value = "delete from read_later_item where deleted_at < :cutoff", nativeQuery = true)
+  int purgeDeletedBefore(@Param("cutoff") Instant cutoff);
+
+  /** Macht Platz, wenn ein gelöschter Link neu gespeichert wird. */
+  @Modifying(clearAutomatically = true)
+  @Query(
+      value =
+          "delete from read_later_item"
+              + " where normalized_url = :normalizedUrl and deleted_at is not null",
+      nativeQuery = true)
+  int purgeDeleted(@Param("normalizedUrl") String normalizedUrl);
+
   /** Lädt die Tags gleich mit, weil jede Listenzeile sie zeigt. */
   @Override
   @EntityGraph(attributePaths = "tags")

@@ -158,6 +158,14 @@
           <svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen
         </button>
       </form>
+      <form method="post" th:action="@{/read-later/{id}/loeschen(id=${it.itemId})}">
+        <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
+        <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
+        <input th:if="${place.archive}" type="hidden" name="in" value="archiv">
+        <button type="submit" class="rl-btn rl-ghost rl-delete">
+          <svg th:replace="~{fragments/icons :: trash('')}"></svg>Löschen
+        </button>
+      </form>
     </div>
 
     <!-- Tags verwalten -->

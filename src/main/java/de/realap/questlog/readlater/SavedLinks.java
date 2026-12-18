@@ -48,6 +48,7 @@ class SavedLinks {
   @Transactional
   Saved save(String input, String title, Collection<String> tagNames) {
     LinkAddress address = LinkAddress.parse(input);
+    repository.purgeDeleted(address.normalized());
     Optional<ReadLaterItem> existing = repository.findByNormalizedUrl(address.normalized());
     if (existing.isPresent()) {
       return new Saved(existing.get(), false);

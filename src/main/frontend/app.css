@@ -261,6 +261,8 @@
   .rl-btn svg { width: 22px; height: 22px; }
   .rl-btn:active { transform: scale(.97); }
   .rl-primary { background: var(--color-primary); color: var(--color-primary-content); }
+  .rl-ghost.rl-delete { margin-top: 4px; font-size: 15px; color: var(--color-error); }
+  .rl-delete svg { width: 18px; height: 18px; }
   .rl-ghost { height: 44px; font-weight: 400; color: color-mix(in oklch, var(--color-base-content) 60%, transparent); }
   .rl-danger { color: var(--color-error); }
 
