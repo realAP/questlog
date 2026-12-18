@@ -139,7 +139,15 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 .metabar .mb-hn svg { width: 19px; height: 19px; color: var(--hn); }
 .metabar button:active { background: var(--b3); }
 .rcard { flex: 1; min-width: 0; border: 1px solid var(--b3); border-radius: 16px; overflow: hidden; }
-.rcard > a { display: block; padding: 12px 14px 10px; }
+.rcard .top { display: flex; align-items: center; gap: 12px; padding: 12px 14px 10px; }
+.rcard .top > a { flex: 1; min-width: 0; display: block; }
+.rcard .top > .check { width: 26px; height: 26px; border-width: 1.5px; }
+.rcard .top > .check svg { width: 15px; height: 15px; }
+.rcard.nine { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
+.rcard.nine > a { flex: 1; min-width: 0; display: block; }
+.rcard.nine > .check { width: 26px; height: 26px; border-width: 1.5px; }
+.rcard.nine > .check svg { width: 15px; height: 15px; }
+.rcard.nine > .stack { margin: 0; }
 .rcard .foot { display: flex; border-top: 1px solid var(--b3); }
 .rcard .foot button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; font-size: 13px; font-weight: 600; color: var(--mu); }
 .rcard .foot button + button { border-left: 1px solid var(--b3); }
@@ -163,7 +171,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 .more svg { width: 24px; height: 24px; }
 
 /* Trefferflächen zeigen */
-.hits .body, .hits .act, .hits .side, .hits .hnchip, .hits .bar > *, .hits .stack > *, .hits .metabar > *, .hits .rcard > a, .hits .rcard .foot > *, .hits .flow > a, .hits .more { outline: 2px dashed oklch(62% 0.2 300); outline-offset: -2px; background-color: oklch(62% 0.2 300 / .08); }
+.hits .body, .hits .act, .hits .side, .hits .hnchip, .hits .bar > *, .hits .stack > *, .hits .metabar > *, .hits .rcard a, .hits .rcard .stack > *, .hits .rcard .foot > *, .hits .flow > a, .hits .more { outline: 2px dashed oklch(62% 0.2 300); outline-offset: -2px; background-color: oklch(62% 0.2 300 / .08); }
 .hits .check::after { outline: 2px dashed oklch(62% 0.2 30); border-radius: 50%; }
 .hits .hnchip::after { outline: 2px dotted oklch(62% 0.2 300); }
 
@@ -206,7 +214,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <div class="wrap">
   <aside class="ctl">
     <h1>Zeile: Artikel oder Detail</h1>
-    <p><b>In der App läuft 7:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (8–13):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile. <b>Alt (1–6):</b> verworfen oder abgelöst, ausgegraut. Am besten auf dem Handy öffnen.</p>
+    <p><b>In der App läuft 7:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (8–14):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile. <b>Alt (1–6):</b> verworfen oder abgelöst, ausgegraut. Am besten auf dem Handy öffnen.</p>
     <div class="vars" id="vars"></div>
     <div class="toggles">
       <button id="tHits">Trefferflächen zeigen</button>
@@ -266,9 +274,9 @@ const STATUS = {
   E: ['alt', 'Abgelöst: Details-Symbol glich dem Tag; nach rechts gelegt wurde daraus 8'],
   F: ['alt', 'Nicht weiterverfolgt'],
   G: ['app', 'Läuft gerade in der App'],
-  H: ['neu', ''], I: ['neu', ''], J: ['neu', ''], K: ['neu', ''], L: ['neu', ''], M: ['neu', ''],
+  H: ['neu', ''], I: ['neu', ''], J: ['neu', ''], K: ['neu', ''], L: ['neu', ''], M: ['neu', ''], N: ['neu', ''],
 };
-const ORDER_NEW = ['L', 'M', 'H', 'I', 'J', 'K', 'G'];
+const ORDER_NEW = ['N', 'L', 'M', 'H', 'I', 'J', 'K', 'G'];
 const ORDER_OLD = ['A', 'B', 'C', 'D', 'E', 'F'];
 const VARIANTS = {
   H: { name: '8 · 5 nach rechts', sub: 'Tipp öffnet den Artikel; rechts übereinander „Diskussion“ und „Details“', pro: ['+Beschriftet statt Symbol, 36 px hohe Ziele', '+Zeile wird nicht höher als jetzt', '–Titel verliert gut 110 px Breite und bricht öfter um', '–Rechts eine Spalte aus Knöpfen in jeder Zeile'] },
@@ -276,7 +284,8 @@ const VARIANTS = {
   J: { name: '10 · Wie 9, Text fließt drumherum', sub: 'Schmaler Block oben rechts; was darunter liegt, nutzt die volle Breite', pro: ['+Nur die ersten zwei Zeilen werden schmaler, und nur um gut 50 px', '+Metazeile und Tags darunter haben die volle Breite', '–Bei kurzen Zeilen kaum Unterschied zu 9'] },
   K: { name: '11 · Block quer oben rechts', sub: 'Sprechblase und Info-Symbol nebeneinander, 36 px hoch; Text fließt darunter', pro: ['+Nur die erste Titelzeile wird kürzer', '+Am sparsamsten: alles ab Zeile 2 volle Breite', '+Ziele 44 × 36, als Block mit Trennlinie, größer als heute', '–Nebeneinander wie heute, nur größer und gerahmt'] },
   L: { name: '12 · Metazeile führt ins Detail', sub: 'Titel → Artikel. Quelle · Datum · Tags sind eine Leiste → Detail, rechts darin die Sprechblase', pro: ['+Titel hat die volle Breite', '+Die Leiste zeigt schon, was im Detail steht (Tags), und führt genau dorthin', '+Ziele groß: Leiste volle Breite, 38 px hoch; Sprechblase 46 px', '–Etwas mehr Fläche in jeder Zeile'] },
-  M: { name: '13 · Karte mit Fußzeile', sub: 'Jeder Eintrag eine Karte; oben → Artikel, unten zwei Hälften „Diskussion“ | „Details“', pro: ['+Sehr klar, Text statt Symbol, halbe Breite je Ziel', '+Titel volle Breite', '–Höher als jetzt, weniger Einträge auf einen Blick', '–Wirkt schwerer als eine Liste'] },
+  M: { name: '13 · Karte mit Fußzeile', sub: 'Jeder Eintrag eine Karte, Kreis innen; oben → Artikel, unten zwei Hälften „Diskussion“ | „Details“', pro: ['+Sehr klar, Text statt Symbol, halbe Breite je Ziel', '+Titel volle Breite', '–Höher als jetzt, weniger Einträge auf einen Blick', '–Wirkt schwerer als eine Liste'] },
+  N: { name: '14 · Karte mit 9 drin', sub: 'Karte wie 13, Kreis innen links, rechts der Block aus 9', pro: ['+Ein Eintrag ist klar eine Einheit, alles darin', '+Kompakter als 13, weil die Fußzeile wegfällt', '+Titel fast volle Breite wie bei 9', '–Etwas schwerer als die reine Liste'] },
   G: { name: '7 · Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
   A: { name: '1 · Wie jetzt', sub: 'Sprechblase und Pfeil, je 40 px',
        pro: ['+Beides sofort sichtbar', '–Pfeil klein, liegt dicht an der Sprechblase', '–Zwei Symbole konkurrieren mit dem Titel'] },
@@ -292,7 +301,7 @@ const VARIANTS = {
        pro: ['+Nur ein Ziel, 48 px, gut zu treffen', '+Sichtbar, anders als D', '–HN kostet zwei Schritte'] },
 };
 
-let variant = 'I', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
+let variant = 'N', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {
@@ -311,7 +320,8 @@ function rowHtml(it) {
     case 'J': inner = check + `<div class="flow">` + `<div class="stack slim float">${it.hn ? `<button class="hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}<button data-act="detail" aria-label="Details">${ic('info')}</button></div>` + `<a data-act="article"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a></div>`; break;
     case 'K': inner = check + `<div class="flow">` + `<div class="stack slim wide">${it.hn ? `<button class="hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}<button data-act="detail" aria-label="Details">${ic('info')}</button></div>` + `<a data-act="article"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a></div>`; break;
     case 'L': inner = check + `<div class="body"><a data-act="article" style="display:block"><div class="title">${it.t}</div></a><div class="metabar"><button class="mb-main" data-act="detail"><div class="meta">${meta(it)}</div>${ic('next')}</button>${it.hn ? `<button class="mb-hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}</div></div>`; break;
-    case 'M': inner = check + `<div class="rcard"><a data-act="article"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a><div class="foot">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('info')}Details</button></div></div>`; break;
+    case 'M': inner = `<div class="rcard"><div class="top">` + check + `<a data-act="article"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a></div><div class="foot">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('info')}Details</button></div></div>`; break;
+    case 'N': inner = `<div class="rcard nine">` + check + `<a data-act="article"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a><div class="stack slim">${it.hn ? `<button class="hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}<button data-act="detail" aria-label="Details">${ic('info')}</button></div></div>`; break;
     case 'G': inner = check + body().replace('data-act="article"', 'data-act="detail"'); break;
     case 'A': inner = check + body() + hnA + `<button class="act" data-act="detail" aria-label="Details">${ic('next')}</button>`; break;
     case 'B': inner = check + `<div class="body"><a data-act="article" style="display:block"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a>`
