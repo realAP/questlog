@@ -31,14 +31,16 @@ und er ausdrücklich „bau ein“ sagt. Bis dahin bleibt die App unverändert.
    ausgeliefert ist, `ALT` mit kurzem Grund („Verworfen: Karten kosten auf dem Handy Platz“).
    Die neuesten Varianten stehen oben, die erste ist beim Öffnen gewählt.
 4. **Bedienung:** Jede Variante zum Anfassen: Tippen löst die echte Aktion aus (Toast, Detail, Sheet).
-   Schalter „Trefferflächen zeigen“ und „Dunkel“. Zu jeder Variante zwei bis vier Plus- und
+   Schalter „Trefferflächen zeigen“, „Dunkel“ und „Desktop“. „Desktop“ zeigt den Bildschirm so, wie
+   die App ihn am PC zeigt (bei Read Later: Liste links 440 px, Detail rechts). Gesten wie Wischen
+   brauchen dort einen Ersatz, etwa einen Knopf beim Darüberfahren. Zu jeder Variante zwei bis vier Plus- und
    Minuspunkte.
 5. **Beispieldaten:** realistisch und mit Grenzfällen, z. B. lange Titel, 3–4 Tags, Einträge ohne
    optionale Teile. Der User soll sehen, wie viel Platz etwas wirklich braucht.
 6. **Weiterleiten:** In `entwuerfe/index.html` steht die neueste Runde ganz oben in einem
    hervorgehobenen Kasten, darunter Links auf die älteren Runden. Jede ältere Runde bekommt oben einen
    Hinweis „Ältere Runde n. Neu: Runde m →“. Alle Varianten älterer Runden tragen `ALT`.
-7. **Prüfen:** Mit Playwright auf Handygröße (390 × 844), hell und dunkel, jede Variante öffnen und
+7. **Prüfen:** Mit Playwright auf Handygröße (390 × 844) und als Desktop, hell und dunkel, jede Variante öffnen und
    antippen. Keine Fehler in der Konsole. Die Bilder selbst ansehen: Ausrichtung, Abstände,
    Abschneiden, Umbruch.
 8. **Abschließen:** Commit und Push auf den Branch des Meilensteins, nur der Entwurfsordner. Dem User
