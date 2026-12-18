@@ -30,6 +30,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .ctl { width: 330px; position: sticky; top: 28px; }
 .ctl h1 { font-size: 22px; margin: 0 0 6px; }
 .ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.newer { display: block; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 14px; text-decoration: none; }
 .var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
@@ -229,6 +230,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="player-3.html">Ältere Runde 2. Neu: Runde 3 (7, 8) →</a>
     <h1>Vorlesen, Runde 2: Pille, und es läuft weiter</h1>
     <p>Aus 1 und 3: „Vorlesen“ als Pille, und das Hören läuft weiter, wenn du zurück in die Liste gehst oder einen anderen Eintrag öffnest. Unten bleibt dann ein kleiner Player mit Pause und ✕. 5 und 6 unterscheiden sich nur darin, wie der Player im eigenen Detail aussieht. „Terminal colours“ ist schon angefangen, „Fehler simulieren“ zeigt den Fehlerfall. Vorher: <a href="player-1.html">Runde 1</a>.</p>
     <div class="vars" id="vars"></div>
@@ -293,7 +295,7 @@ const items = ITEMS.map((it, id) => ({ ...it, id, tts: {} }));
 items[3].tts.de = { phase: 'ready', pos: 4 * 60 + 40 };
 items[3].lang_ = 'de';
 
-const STATUS = { V5: ['neu', ''], V6: ['neu', ''], V1: ['alt', 'Aufgegangen in 5'], V2: ['alt', 'Verworfen: Pille gefällt besser'], V3: ['alt', 'Aufgegangen in 6'], V4: ['alt', 'Verworfen: Pille gefällt besser'] };
+const STATUS = { V5: ['alt', 'Verworfen: 6 gefällt besser'], V6: ['alt', 'Weiter in 7 und 8'], V1: ['alt', 'Aufgegangen in 5'], V2: ['alt', 'Verworfen: Pille gefällt besser'], V3: ['alt', 'Aufgegangen in 6'], V4: ['alt', 'Verworfen: Pille gefällt besser'] };
 const ORDER = ['V5', 'V6', 'V1', 'V2', 'V3', 'V4'];
 const RUNS = ['V3', 'V5', 'V6']; // hier läuft das Hören weiter, wenn man das Detail verlässt
 const VARIANTS = {
@@ -439,7 +441,7 @@ function render() {
   renderDetail(); renderList();
   $('vars').innerHTML = ORDER.map((k, i) => {
     const v = VARIANTS[k], [kind, why] = STATUS[k];
-    return (i === 0 ? '<div class="vhead">Neu: Runde 2</div>' : i === 2 ? '<div class="vhead">Runde 1</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
+    return (i === 0 ? '<div class="vhead">Runde 2</div>' : i === 2 ? '<div class="vhead">Runde 1</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   $('phone').classList.toggle('hits', hits);
