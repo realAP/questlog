@@ -7,7 +7,7 @@
 <!--
   Runde 5 (2026-12-18): enger gefasst. Keine Sprechblase mehr in der Zeile. Tipp auf den Text
   öffnet den Artikel, der Pfeil rechts (senkrecht mittig) das Detail. Typ-Symbol (Artikel/Video)
-  bleibt, das Alter kurz geschrieben. 26 mit Tags ohne Quelle, 27 mit Quelle ohne Tags.
+  bleibt, das Alter kurz (5T, 1W, 3M). Beide mit Quelle; 26 mit Tags, 27 ohne.
 -->
 <style>
 :root { color-scheme: light dark;
@@ -244,7 +244,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <div class="wrap">
   <aside class="ctl">
     <h1>Zeile, Runde 5: nur Pfeil</h1>
-    <p>Tipp auf den Text öffnet den Artikel, der Pfeil rechts das Detail (dort auch die Diskussion). Alter kurz: „5 Tg.“, „1 Wo.“. 26 mit Tags, 27 mit Quelle statt Tags. Vorher: <a href="zeile-4.html">Runde 4</a>.</p>
+    <p>Tipp auf den Text öffnet den Artikel, der Pfeil rechts das Detail (dort auch die Diskussion). Alter kurz: „5T“, „1W“, „3M“. Beide mit Quelle; 26 zusätzlich mit Tags, 27 ohne Tags. Vorher: <a href="zeile-4.html">Runde 4</a>.</p>
     <div class="vars" id="vars"></div>
     <div class="toggles">
       <button id="tHits">Trefferflächen zeigen</button>
@@ -287,12 +287,12 @@ const ic = (n, extra = '') => `<svg class="i" viewBox="0 0 24 24" ${extra}>${ICO
 
 const ITEMS = [
   { t: 'Postgres Job Queues & Failure By MVCC', host: 'brandur.org', age: 'heute', tags: ['Architektur', 'Postgres', 'Datenbanken', 'Lesestoff'], hn: true },
-  { t: 'Confusing git terminology', host: 'jvns.ca', age: 'gestern', tags: ['Git', 'Werkzeuge', 'Lernen'], hn: true },
-  { t: 'In defense of simple architectures', host: 'danluu.com', age: '2 Tg.', tags: ['Architektur', 'Einfachheit', 'Lesestoff'], hn: true },
-  { t: 'bliki: Two Hard Things', host: 'martinfowler.com', age: '3 Tg.', tags: ['Benennung', 'Caching'], hn: false },
-  { t: 'Terminal colours are tricky', host: 'jvns.ca', age: '5 Tg.', tags: ['Terminal', 'Werkzeuge', 'Farben', 'Linux'], hn: true },
-  { t: 'How A Small Team of Developers Created React at Facebook', host: 'youtube.com', age: '1 Wo.', tags: [], hn: true, video: true },
-  { t: 'Notes on structured concurrency', host: 'vorpus.org', age: '2 Wo.', tags: ['Python', 'Nebenläufigkeit', 'Lesestoff'], hn: false },
+  { t: 'Confusing git terminology', host: 'jvns.ca', age: '1T', tags: ['Git', 'Werkzeuge', 'Lernen'], hn: true },
+  { t: 'In defense of simple architectures', host: 'danluu.com', age: '2T', tags: ['Architektur', 'Einfachheit', 'Lesestoff'], hn: true },
+  { t: 'bliki: Two Hard Things', host: 'martinfowler.com', age: '3T', tags: ['Benennung', 'Caching'], hn: false },
+  { t: 'Terminal colours are tricky', host: 'jvns.ca', age: '5T', tags: ['Terminal', 'Werkzeuge', 'Farben', 'Linux'], hn: true },
+  { t: 'How A Small Team of Developers Created React at Facebook', host: 'youtube.com', age: '1W', tags: [], hn: true, video: true },
+  { t: 'Notes on structured concurrency', host: 'vorpus.org', age: '3M', tags: ['Python', 'Nebenläufigkeit', 'Lesestoff'], hn: false },
 ];
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
@@ -300,17 +300,17 @@ const STATUS = { A5: ['neu', ''], B5: ['neu', ''] };
 const ORDER_NEW = ['B5', 'A5'];
 const ORDER_OLD = [];
 const VARIANTS = {
-  A5: { name: '26 · Pfeil, mit Tags', sub: 'Typ-Symbol, kurzes Alter, Tags; Pfeil rechts mittig ins Detail', pro: ['+Keine Sprechblase, Zeile ruhig', '+Pfeil über die ganze Zeilenhöhe, 44 px breit', '–Viele Tags machen die Zeile höher'] },
-  B5: { name: '27 · Pfeil, mit Quelle statt Tags', sub: 'Typ-Symbol, kurzes Alter, Quelle; keine Tags', pro: ['+Meist eine Zeile Metadaten, alle Zeilen gleich hoch', '+Man sieht, woher es kommt', '–Tags nur im Detail (werden noch kaum genutzt)'] },
+  A5: { name: '26 · Pfeil, mit Quelle und Tags', sub: 'Typ-Symbol, kurzes Alter, Quelle, Tags; Pfeil rechts mittig ins Detail', pro: ['+Keine Sprechblase, Zeile ruhig', '+Pfeil über die ganze Zeilenhöhe, 44 px breit', '–Viele Tags machen die Zeile höher'] },
+  B5: { name: '27 · Pfeil, mit Quelle, ohne Tags', sub: 'Typ-Symbol, kurzes Alter, Quelle; keine Tags', pro: ['+Meist eine Zeile Metadaten, alle Zeilen gleich hoch', '+Man sieht, woher es kommt', '–Tags nur im Detail (werden noch kaum genutzt)'] },
 };
 
 let variant = 'B5', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {
-  const head = `<span>${ic(it.video ? 'play' : 'doc')}${it.age}</span>`;
-  if (variant === 'B5') return head.replace('</span>', '') + ` · ${it.host}</span>`;
-  return head + (it.tags.length ? `<span class="tg">${ic('tag')}<span>${it.tags.join(', ')}</span></span>` : '');
+  const head = `<span>${ic(it.video ? 'play' : 'doc')}${it.age}</span><span>${it.host}</span>`;
+  if (variant === 'B5') return head;
+  return head + (it.tags.length ? `<span class="tg"><span style="white-space:nowrap">${ic('tag')}${it.tags[0]}${it.tags.length > 1 ? ',' : ''}</span>${it.tags.length > 1 ? ' ' + it.tags.slice(1).join(', ') : ''}</span>` : '');
 }
 function rowHtml(it) {
   const check = `<button class="check ${it.done ? 'done' : ''}" data-act="check" aria-label="Gelesen">${ic('check')}</button>`;
