@@ -30,5 +30,5 @@ Laut Spec gilt bei technischen Widersprüchen das Repository. Diese Punkte musst
 
 ## Reihenfolge
 
-1. Etappe 1 (#51): Mocks unter `entwuerfe/read-later-hub/`, sobald die Handouts zu Design und Ablauf da sind.
+1. Etappe 1 (#51): Mocks unter `docs/read-later/mvp/entwuerfe/`, sobald die Handouts zu Design und Ablauf da sind.
 2. Etappe 2 (#52) und Etappe 3 (#53) jeweils nach deiner Freigabe.
