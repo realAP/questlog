@@ -34,6 +34,14 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
 .var.on { border-color: var(--p); }
+.var i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 2px; }
+.var i.neu { background: var(--p); color: var(--pc); }
+.var i.app { background: var(--tx); color: var(--b1); }
+.var i.alt { background: var(--b3); color: var(--mu); }
+.var.old { opacity: .6; }
+.var.old.on { opacity: 1; }
+.var em { display: block; font-style: normal; font-size: 12px; color: var(--mu); margin-top: 3px; }
+.vhead { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mu); margin: 14px 2px 6px; }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .toggles button { padding: 8px 12px; border-radius: 999px; background: var(--b1); font-size: 14px; }
 .toggles button.on { background: var(--p); color: var(--pc); font-weight: 600; }
@@ -52,7 +60,8 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
   .ctl .vars { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .var { flex: none; width: auto; margin: 0; padding: 8px 12px; border-radius: 999px; }
   .var b { font-size: 14px; white-space: nowrap; }
-  .var span { display: none; }
+  .var span, .var em, .vhead { display: none; }
+  .var i { margin-right: 4px; }
   .toggles { margin: 8px 0 6px; gap: 6px; }
   .toggles button { padding: 6px 10px; font-size: 13px; }
   .pro { font-size: 13px; padding: 8px 10px; }
@@ -196,7 +205,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <div class="wrap">
   <aside class="ctl">
     <h1>Zeile: Artikel oder Detail</h1>
-    <p><b>Entschieden (2026-12-18): G.</b> Antippen öffnet das Detail, dort geht es zum Artikel und, falls es einen Thread gibt, zu Hacker News. Die Zeile hat keine Knöpfe. A bis F bleiben zum Vergleich: Dort öffnet Antippen den Artikel, und sie unterscheiden sich darin, wie man zu Hacker News und ins Detail kommt.</p>
+    <p><b>In der App läuft G:</b> Antippen öffnet das Detail. <b>Aktuelle Runde (H–M):</b> Antippen öffnet den Artikel, Diskussion und Detail sind direkt in der Zeile, aber größer und klarer als vorher. <b>Alt (A–F):</b> verworfen oder abgelöst, zum Vergleich ausgegraut. Am besten auf dem Handy öffnen.</p>
     <div class="vars" id="vars"></div>
     <div class="toggles">
       <button id="tHits">Trefferflächen zeigen</button>
@@ -247,11 +256,24 @@ const ITEMS = [
   { t: 'Notes on structured concurrency', host: 'vorpus.org', age: 'vor 2 Wochen', tags: [], hn: false },
 ];
 
+// Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
+const STATUS = {
+  A: ['alt', 'Verworfen: so war es, Pfeil schwer zu treffen'],
+  B: ['alt', 'Verworfen: rechte Spalte zu groß'],
+  C: ['alt', 'Verworfen: Wischen passt zu Aktionen am Eintrag, nicht zum Seitenwechsel'],
+  D: ['alt', 'Verworfen'],
+  E: ['alt', 'Abgelöst: Details-Symbol glich dem Tag; nach rechts gelegt wurde daraus H'],
+  F: ['alt', 'Nicht weiterverfolgt'],
+  G: ['app', 'Läuft gerade in der App'],
+  H: ['neu', ''], I: ['neu', ''], J: ['neu', ''], K: ['neu', ''], L: ['neu', ''], M: ['neu', ''],
+};
+const ORDER_NEW = ['L', 'M', 'H', 'I', 'J', 'K', 'G'];
+const ORDER_OLD = ['A', 'B', 'C', 'D', 'E', 'F'];
 const VARIANTS = {
   H: { name: 'H · E nach rechts', sub: 'Tipp öffnet den Artikel; rechts übereinander „Diskussion“ und „Details“', pro: ['+Beschriftet statt Symbol, 36 px hohe Ziele', '+Zeile wird nicht höher als jetzt', '–Titel verliert gut 110 px Breite und bricht öfter um', '–Rechts eine Spalte aus Knöpfen in jeder Zeile'] },
-  I: { name: 'I · H nur mit Symbolen', sub: 'Wie H, aber Sprechblase und ⓘ übereinander in einem Block', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (46 × 44 statt 40 × 40), als ein Block mit Fläche und Trennlinie', '–Symbole statt Text, man muss sie einmal lernen'] },
+  I: { name: 'I · H nur mit Symbolen', sub: 'Wie H, aber Sprechblase und Info-Symbol übereinander in einem Block', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (46 × 44 statt 40 × 40), als ein Block mit Fläche und Trennlinie', '–Symbole statt Text, man muss sie einmal lernen'] },
   J: { name: 'J · I, Text fließt drumherum', sub: 'Schmaler Block oben rechts; was darunter liegt, nutzt die volle Breite', pro: ['+Nur die ersten zwei Zeilen werden schmaler, und nur um gut 50 px', '+Metazeile und Tags darunter haben die volle Breite', '–Bei kurzen Zeilen kaum Unterschied zu I'] },
-  K: { name: 'K · Block quer oben rechts', sub: 'Sprechblase und ⓘ nebeneinander, 36 px hoch; Text fließt darunter', pro: ['+Nur die erste Titelzeile wird kürzer', '+Am sparsamsten: alles ab Zeile 2 volle Breite', '+Ziele 44 × 36, als Block mit Trennlinie, größer als heute', '–Nebeneinander wie heute, nur größer und gerahmt'] },
+  K: { name: 'K · Block quer oben rechts', sub: 'Sprechblase und Info-Symbol nebeneinander, 36 px hoch; Text fließt darunter', pro: ['+Nur die erste Titelzeile wird kürzer', '+Am sparsamsten: alles ab Zeile 2 volle Breite', '+Ziele 44 × 36, als Block mit Trennlinie, größer als heute', '–Nebeneinander wie heute, nur größer und gerahmt'] },
   L: { name: 'L · Metazeile führt ins Detail', sub: 'Titel → Artikel. Quelle · Datum · Tags sind eine Leiste → Detail, rechts darin die Sprechblase', pro: ['+Titel hat die volle Breite', '+Die Leiste zeigt schon, was im Detail steht (Tags), und führt genau dorthin', '+Ziele groß: Leiste volle Breite, 38 px hoch; Sprechblase 46 px', '–Etwas mehr Fläche in jeder Zeile'] },
   M: { name: 'M · Karte mit Fußzeile', sub: 'Jeder Eintrag eine Karte; oben → Artikel, unten zwei Hälften „Diskussion“ | „Details“', pro: ['+Sehr klar, Text statt Symbol, halbe Breite je Ziel', '+Titel volle Breite', '–Höher als jetzt, weniger Einträge auf einen Blick', '–Wirkt schwerer als eine Liste'] },
   G: { name: 'G · Entschieden: Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
@@ -307,8 +329,10 @@ function render() {
   $('rows').innerHTML = items.map(rowHtml).join('');
   $('count').textContent = `${items.filter(i => !i.done).length} ungelesen`;
   $('list').classList.toggle('hits', hits);
-  $('vars').innerHTML = Object.entries(VARIANTS).map(([k, v]) =>
-    `<button class="var ${k === variant ? 'on' : ''}" data-v="${k}"><b>${v.name}</b><span>${v.sub}</span></button>`).join('');
+  const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
+    return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
+  $('vars').innerHTML = `<div class="vhead">Aktuelle Runde (18.12.)</div>` + ORDER_NEW.map(btn).join('')
+    + `<div class="vhead">Ältere Runde (17.12.)</div>` + ORDER_OLD.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
 }
