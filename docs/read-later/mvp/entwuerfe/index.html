@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questlog – Mocks für Read Later und Hub</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 18px; max-width: 960px; }
+  .views a { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 24px; background: var(--c2); }
+  .views b { font-size: 20px; font-weight: 600; display: block; } .views span.mu { font-size: 15px; }
+  table { border-collapse: collapse; margin-top: 10px; font-size: 15px; } td, th { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--c3); vertical-align: top; } th { font-weight: 600; }
+
+  /* Explorative Ideen zum Tag-Filter */
+  .fx-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 28px 24px; margin-top: 18px; max-width: 1180px; }
+  .fx-card h3 { font-size: 19px; margin: 0 0 4px; } .fx-card > p { font-size: 15px; color: var(--mu); margin: 0 0 12px; min-height: 84px; }
+  .fx-card .fx-pc { min-height: 0; margin-top: 12px; color: var(--tx); } .fx-pc b { display: inline-block; width: 14px; color: var(--p); }
+  .fx-dev { width: 340px; height: 600px; border-radius: 34px; box-shadow: 0 0 0 1px var(--c3), 0 8px 28px oklch(0% 0 0 / .08); overflow: hidden; position: relative; background: var(--bg); }
+  .fx-scr { position: absolute; inset: 0; padding: 26px 18px 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .fx-scr .i { width: 18px; height: 18px; flex: none; }
+  .fx-search { height: 46px; border-radius: 12px; background: var(--c2); border: 1.5px solid var(--c3); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; color: var(--mu); flex: none; }
+  .fx-search.on { border-color: var(--p); }
+  .fx-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 16px; color: var(--tx); }
+  .fx-search:focus-within { border-color: var(--p); }
+  .fx-tb { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; } .fx-tb.on { background: var(--p); color: var(--pc); }
+  .fx-tok { background: var(--p); color: var(--pc); border-radius: 8px; padding: 3px 10px; font-weight: 600; font-size: 15px; } .fx-x { margin-left: auto; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
+  .fx-count { font-size: 14px; color: var(--mu); margin: 0; }
+  .fx-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .fx-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--c3); } .fx-row b { font-size: 15px; display: block; line-height: 1.3; }
+  .fx-ck { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c3); flex: none; margin-top: 2px; }
+  .fx-m { font-size: 13px; color: var(--mu); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; } .fx-m .i { width: 13px; height: 13px; }
+  .fx-tl { cursor: pointer; padding: 1px 6px; border-radius: 6px; background: var(--c2); color: var(--tx); } .fx-tl.on { background: var(--p); color: var(--pc); }
+  .chip { height: 34px; padding: 0 12px; border-radius: 999px; background: var(--c2); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; flex: none; transition: background .2s cubic-bezier(.65,0,.35,1); }
+  .chip small { font-size: 12px; font-weight: 400; color: var(--mu); } .chip.on { background: var(--p); color: var(--pc); } .chip.on small { color: inherit; opacity: .75; }
+  .chip.add { background: none; border: 1.5px dashed var(--c3); color: var(--mu); } .chip .i { width: 14px; height: 14px; } .chip:active { transform: scale(.97); }
+  .chips { display: flex; gap: 8px; } .chips.wrap { flex-wrap: wrap; } .fx-chips { flex: none; }
+  .fx-shade { position: absolute; inset: 0; background: oklch(0% 0 0 / .35); animation: fxf .25s both; } @keyframes fxf { from { opacity: 0; } }
+  .fx-sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 18px 30px; border-radius: 22px 22px 0 0; background: var(--bg); display: flex; flex-direction: column; gap: 12px; animation: fxs .32s cubic-bezier(.16,1,.3,1) both; } @keyframes fxs { from { transform: translateY(100%); } }
+  .fx-sheet h3 { margin: 2px 0 0; font-size: 19px; } .fx-grab { width: 36px; height: 5px; border-radius: 3px; background: var(--c3); align-self: center; }
+  .fx-h { font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer; flex: none; }
+  .fx-dn { color: var(--p); display: grid; transition: transform .3s cubic-bezier(.65,0,.35,1); } .fx-dn.up { transform: rotate(180deg); }
+  .fx-menu { position: absolute; top: 72px; left: 18px; width: 230px; z-index: 3; background: var(--bg); border-radius: 14px; box-shadow: 0 0 0 1px var(--c3), 0 12px 32px oklch(0% 0 0 / .18); overflow: hidden; animation: fxm .25s cubic-bezier(.16,1,.3,1) both; transform-origin: top left; } @keyframes fxm { from { opacity: 0; transform: scale(.92); } }
+  .fx-menu div, .fx-sug div { display: flex; align-items: center; gap: 8px; padding: 11px 14px; font-size: 15px; cursor: pointer; } .fx-menu div + div, .fx-sug div + div { border-top: 1px solid var(--c3); }
+  .fx-menu small, .fx-sug small { margin-left: auto; color: var(--mu); font-size: 13px; } .fx-menu .i { color: var(--p); }
+  .fx-sug { border-radius: 12px; background: var(--c2); flex: none; } .fx-sug .i { color: var(--p); }
+  .fx-seg { flex: none; }
+  .fx-grp { border-bottom: 1px solid var(--c3); } .fx-gh { display: flex; align-items: center; gap: 8px; padding: 12px 0; cursor: pointer; } .fx-gh b { font-size: 16px; } .fx-gh small { color: var(--mu); } .fx-gh .fx-dn { margin-left: auto; color: var(--mu); }
+  .fx-gi { font-size: 14px; padding: 0 0 10px 12px; border-left: 2px solid var(--p); margin: 0 0 8px 2px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Mocks für „Plattform: Hub und Modulgrenzen“ und „Read Later: MVP“</h1>
+  <section style="margin:18px 0 30px;padding:16px 18px;border-radius:18px;border:2px solid oklch(52% 0.07 165)">
+    <p style="font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:oklch(52% 0.07 165);margin:0 0 4px">In der App · Zeile, Runde 11 (18.12.)</p>
+    <h2 style="font-size:22px;margin:0 0 4px">Zeile: 59–63, zwischen 53, 55 und 58</h2>
+    <p class="hint">Symbol mittig, Linien ab dem Text, helle Fläche statt grauer, dazu zwei Fassungen mit gleich hohen Zeilen. Mit Desktop-Ansicht.</p>
+    <a class="btn primary" href="zeile-11.html" style="max-width:420px;margin-top:8px">Runde 11 öffnen: 59–63</a>
+    <p class="hint" style="margin-top:16px">Ältere Runden zur Zeile:
+      <a href="zeile-10.html">Runde 10 (53–58)</a> ·
+      <a href="zeile-9.html">Runde 9 (47–52)</a> ·
+      <a href="zeile-8.html">Runde 8 (42–46)</a> ·
+      <a href="zeile-7.html">Runde 7 (34–41)</a> ·
+      <a href="zeile-6.html">Runde 6 (28–33)</a> ·
+      <a href="zeile-5.html">Runde 5 (26, 27)</a> ·
+      <a href="zeile-4.html">Runde 4 (22–25)</a> ·
+      <a href="zeile-3.html">Runde 3 (21)</a> ·
+      <a href="zeile-2.html">Runde 2 (15–20)</a> ·
+      <a href="zeile-1.html">Runde 1 (1–14)</a>.
+      In der App läuft 61 (Runde 11).</p>
+  </section>
+
+  <p>Etappe 1 (#51). Statische Mocks im Designsystem aus DESIGN.md, je Ansicht drei Varianten. Sie zeigen Anordnung und Bedienung, keine Animationen. Wähle pro Ansicht eine Variante, gern auch gemischt („Liste A, aber mit dem Eingabefeld aus B“). Hell oder dunkel folgt der Systemeinstellung.</p>
+  <a class="btn primary" href="prototyp.html" style="max-width:420px;margin-top:8px">Prototyp: deine Auswahl (Hub C, Liste A, Detail B)</a>
+  <div class="views">
+    <a href="../../../plattform/hub-und-modulgrenzen/entwuerfe/hub.html"><span class="appicon"><svg data-i="basket"></svg></span><div><b>Hub</b><span class="mu">Handy und Desktop</span></div></a>
+    <a href="liste.html"><span class="appicon"><svg data-i="book"></svg></span><div><b>Liste</b><span class="mu">Handy und Desktop zweispaltig</span></div></a>
+    <a href="detail.html"><span class="appicon"><svg data-i="doc"></svg></span><div><b>Detail</b><span class="mu">mit Gelesen und Lesezeit</span></div></a>
+    <a href="lesemodus.html"><span class="appicon"><svg data-i="sparkle"></svg></span><div><b>Lesemodus</b><span class="mu">Zeit, Thema, Vorschläge</span></div></a>
+  </div>
+
+
+  <h2 style="font-size:22px;margin:40px 0 4px">Explorativ: Tags filtern, ohne seitlich zu scrollen</h2>
+  <p class="hint"><b>Gewählt: Idee 2</b> (2026-12-13), im Prototyp übernommen. Sechs Ideen für die Filterleiste auf dem Handy, alle antippbar. Hier geht es nur um die Idee, nicht um das fertige Design. Die gewählte Idee übernehme ich danach in den Prototyp. Mischen geht auch, zum Beispiel 1 mit 5.</p>
+  <div class="fx-wrap" id="ideen"></div>
+
+  <h2 style="font-size:22px;margin:40px 0 4px">Was die Varianten unterscheidet</h2>
+  <table>
+    <tr><th>Ansicht</th><th>A</th><th>B</th><th>C</th></tr>
+    <tr><td>Hub</td><td>Große Karten</td><td>Kacheln mit großer Zahl</td><td>Gruppierte Zeilen</td></tr>
+    <tr><td>Liste</td><td>Zeilen mit Abhaken, Lesemodus als Hauptaktion</td><td>Karten, Eingabefeld oben, Wischen für Gelesen</td><td>Zeitfrage oben, Liste nach Wochen gruppiert</td></tr>
+    <tr><td>Detail</td><td>Öffnen als Hauptaktion, Lesezeit im Sheet</td><td>Gelesen als Hauptaktion, Lesezeit immer sichtbar</td><td>Abhaken am Titel, Lesezeit gemessen</td></tr>
+    <tr><td>Lesemodus</td><td>Ein Bildschirm, dann Auswahl</td><td>Schritt für Schritt, ein Vorschlag nach dem anderen</td><td>Leseliste für heute, Budget läuft mit</td></tr>
+  </table>
+
+  <div class="note"><b>Was neu ist gegenüber DESIGN.md:</b> das Desktop-Layout (Raster, zwei Spalten mit Browserleiste), die Listenzeile und das Eingabefeld außerhalb des Logins (#17), der Zeitbalken als Budget und zwölf Symbole in derselben Strichart (Buch, Artikel, Video, Link, Diskussion, Glocke, Suche, Sortieren, Öffnen, Archiv, Fahne, Funkeln). Alles Übrige ist aus dem bestehenden Design übernommen.<br>
+  <b>Nicht als Mock:</b> Apple-Kurzbefehl und Bookmarklet haben keine eigene Oberfläche in Questlog, sie zeigen höchstens eine Systemmeldung „Gespeichert“.</div>
+</main>
+<script src="mock.js"></script>
+<script src="filter-ideen.js"></script>
+</body>
+</html>

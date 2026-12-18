@@ -3,4 +3,5 @@ target/
 *.iml
 .vscode/
 .env
-.claude/
+.claude/*
+!.claude/skills/

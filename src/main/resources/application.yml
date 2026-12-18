@@ -31,6 +31,10 @@ questlog:
     public-key: ${QUESTLOG_VAPID_PUBLIC_KEY:}
     private-key: ${QUESTLOG_VAPID_PRIVATE_KEY:}
     subject: ${QUESTLOG_VAPID_SUBJECT:}
+  readlater:
+    # Token für den Apple-Kurzbefehl (POST /api/readlater). Leer heißt: die API nimmt nichts an.
+    api-token: ${QUESTLOG_READLATER_TOKEN:}
+    archive-after: 45d
 
 management:
   endpoints:

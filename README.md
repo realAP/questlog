@@ -7,6 +7,30 @@ weitergeht.
 Stack: Spring Boot 4.1, Java 25, Thymeleaf, Spring Security, Spring Data JPA, Flyway, PostgreSQL 18,
 daisyUI 5 auf Tailwind 4. Ausgeliefert als PWA.
 
+## Meilensteine
+
+Ein Meilenstein ist **ein Feature, das sich nicht in einem einzigen Issue abbilden lässt** – keine
+Phase, kein Zeitraum, keine Version. Er heißt `<Bereich>: <Feature>`, zum Beispiel
+`Read Later: MVP` oder `Plattform: Hub und Modulgrenzen`. Keine Nummern: Es gibt keine
+Reihenfolge, in der die Bereiche abgearbeitet werden.
+
+Der Bereich trennt die Arbeit an der Plattform von der Arbeit an einer einzelnen Unter-App und
+steht zusätzlich als Label an jedem Issue, damit er sich über alle Meilensteine hinweg filtern
+lässt:
+
+| Bereich | Label | Bedeutung |
+| --- | --- | --- |
+| Plattform | `bereich:plattform` | Betrifft alle: Gerüst, Deployment, Login, Hub, Modulgrenzen, Push, Design-System |
+| Haushalt | `bereich:haushalt` | Unter-App Haushalt |
+| Read Later | `bereich:read-later` | Unter-App Read Later |
+| KI | `bereich:ki` | Geteilter KI-Dienst |
+
+Was aufeinander aufbaut, steht nicht im Meilenstein, sondern als Voraussetzung in dem Issue, das
+man zuerst anfassen würde (`Voraussetzung: #71`). Dort liest man es beim Arbeiten auch.
+
+Ein Issue ohne Meilenstein ist Vorrat: eine Idee oder Kleinigkeit, die noch zu keinem Feature
+gehört. Das Bereichs-Label hat es trotzdem.
+
 ## Entwicklung
 
 ```bash
@@ -89,6 +113,7 @@ Einmalig, von Hand.
    | `QUESTLOG_VAPID_PUBLIC_KEY`  | Web Push, öffentlicher Schlüssel (siehe unten)          |
    | `QUESTLOG_VAPID_PRIVATE_KEY` | Web Push, privater Schlüssel (siehe unten)              |
    | `QUESTLOG_VAPID_SUBJECT`     | Web Push, Kontakt: die eigene Domain, z. B. `https://questlog.example.de` |
+   | `QUESTLOG_READLATER_TOKEN`   | Read Later: Token für den Apple-Kurzbefehl, `openssl rand -base64 32`. Ohne nimmt `/api/readlater` nichts an. |
 
    Ändert sich das Passwort oder der Remember-me-Schlüssel, müssen sich alle Geräte neu anmelden.
    Ohne die drei VAPID-Variablen läuft die App, nur ohne Mitteilungen. Das Schlüsselpaar einmal
@@ -122,6 +147,24 @@ Auf `main` ist kein direkter Push erlaubt. Änderungen laufen über Pull Request
 *Build und Tests* und *Smoke-Test* müssen grün sein. Die Regel gilt auch für Admins, damit auch ein
 KI-Agent nichts ungeprüft auf `main` bringt. Prüfen unter *Settings → Branches* oder per
 `gh api repos/realAP/questlog/branches/main/protection`.
+
+## Read Later: Links von außen speichern
+
+Die Seite *Read Later → Teilen einrichten* (`/read-later/teilen`) erklärt beides noch einmal mit
+der richtigen Adresse.
+
+- **Firefox:** Den Knopf „In Read Later“ von dieser Seite in die Lesezeichen-Symbolleiste ziehen.
+  Ein Klick öffnet ein kleines Fenster der App, das die offene Seite speichert und sich schließt.
+  Es braucht kein Token, weil das Fenster die Anmeldung der App nutzt.
+- **iPhone, Apple-Kurzbefehl im Teilen-Menü:** „Im Share-Sheet anzeigen“, Eingabe URLs und
+  Safari-Webseiten. Aktion *Inhalte von URL abrufen* mit `https://<domain>/api/readlater`,
+  Methode POST, Header `Authorization: Bearer <QUESTLOG_READLATER_TOKEN>`, Anfragetext JSON mit
+  dem Feld `url` = Kurzbefehleingabe. Danach *Mitteilung zeigen* mit dem Wert `message` aus der
+  Antwort.
+
+Antworten der API: `201` neu gespeichert, `200` schon vorhanden, `400` kein Link, `401` Token
+falsch oder fehlt. Titel und Hacker-News-Thread kommen danach im Hintergrund; dafür braucht der
+Server ausgehenden Zugriff auf die gespeicherten Seiten und auf `hn.algolia.com`.
 
 ## Auf dem iPhone installieren
 

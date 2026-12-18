@@ -8,7 +8,7 @@ Dieses Dokument hält fest, wie Questlog aussieht, sich bewegt und sich anfühlt
 
 - Werte stehen im Code. Hier steht, *wofür* sie da sind und *wie* sie zusammenspielen. Ändert sich ein Wert im Code, wird er hier nachgezogen.
 - Begriffe kommen aus dem [Glossar](CONTEXT.md): Quest, Etappe, Schritt, Wartezeit, Voraussetzung, Fehlmeldung, Abschluss.
-- Bilder aller Bildschirme liegen in [`docs/design/`](docs/design/), jeweils hell und dunkel, aufgenommen in WebKit auf iPhone-15-Größe.
+- Bilder aller Bildschirme liegen in [`docs/design/`](docs/design/), je Bereich ein Unterordner (`haushalt`, `hub`, `plattform`, `read-later`), jeweils hell und dunkel, aufgenommen in WebKit auf iPhone-15-Größe.
 
 ---
 
@@ -217,10 +217,14 @@ Jeder Button gibt beim Antippen nach und federt zurück (siehe Bewegung). Eigene
 
 ### Listenzeile (Read Later)
 
-- Links ein Abhak-Kreis (30 px, Rahmen 2 px `base-300`). Antippen hakt ab: Kreis füllt sich grün, Haken zeichnet sich (0,42 s, Soft), Lichthof wie beim Abhaken, dann klappt die Zeile weg. Danach Toast mit „Rückgängig“.
-- Rechts Titel (17 px, semibold, höchstens zwei Zeilen) und darunter eine Metazeile in 13 px `/55`: Typ-Symbol und Domain · Alter („gestern“, „vor 2 Wochen“) · Tag-Symbol und Tags · Sprechblase und Anzahl Kommentare. Trenner sind Mittelpunkte in `/40`.
-- Antippen der Zeile außerhalb des Kreises öffnet das Detail. Zeilen sind durch 1 px `base-300` getrennt.
-- In Suchergebnissen zeigen gelesene Einträge einen gefüllten Kreis und „Gelesen“, archivierte „Archiv“ in der Metazeile.
+Aus Entwurf 61, [Runde 11](docs/read-later/mvp/entwuerfe/zeile-11.html).
+
+- Die Liste liegt auf einer hellen Fläche (hell weiß, dunkel `oklch(27% 0.01 70)`, eine Stufe über dem Grund), Radius 16, Rahmen 1 px `base-300`. Zeilen sind durch 1 px `base-300` getrennt; die Linie beginnt erst beim Text (44 px vom Rand), nicht unter dem Symbol.
+- Von links nach rechts: Typ-Symbol (Artikel oder Video, 18 px `/55`, mittig zur Zeile), Titel (17 px, semibold, höchstens zwei Zeilen), Alter kurz in 13 px `/55` („heute“, „3T“, „2W“, „4M“; ausgeschrieben im Detail), Pfeil ins Detail (48 px breite Trefferfläche über die ganze Zeilenhöhe). Keine Quelle, keine Gruppen, keine Farbe.
+- Unter dem Titel nur dann eine Zeile in 13 px `/55`, wenn es etwas zu sagen gibt: Tag-Symbol und Tags, in Suchergebnissen „Gelesen“ oder „Archiv“.
+- Antippen des Textes öffnet den Artikel in einem neuen Tab, der Pfeil das Detail. Dort liegen „Öffnen“, die Diskussion auf Hacker News, die Tags, „Gelesen“ und „Löschen“.
+- Nach rechts wischen markiert als gelesen: Die Zeile folgt dem Finger, darunter erscheint `primary` mit Haken und „Gelesen“. Ab 30 % der Breite fliegt sie hinaus und klappt weg (0,4 s, Soft), danach Toast mit „Rückgängig“. Kürzer gewischt springt sie zurück. Wie „Gelesen“ beim Wischen in Mail; nach links bleibt frei.
+- Am Desktop (Maus, ab 900 px) erscheint beim Darüberfahren ein Haken (34 px, `/55`, bei Hover `primary`) vor dem Pfeil; er hakt ab wie das Wischen. Der gewählte Eintrag ist `base-200` hinterlegt.
 - Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
 
 ### Chip und Filter-Pille
@@ -285,7 +289,7 @@ Links „‹ Übersicht“ in `primary`, 17 px. Rechts der Quest-Name in 15 px `
 
 Eigene Linien-Symbole in [`fragments/icons.html`](src/main/resources/templates/fragments/icons.html), in derselben Strichart wie die Szenen: `check`, `key`, `detergent`, `clock`, `washer`, `hanger`, `basket`, `stairs`, `clothesline`, `plus`, `minus`, `back`, `person`, `lock`, `eye`, `eyeOff`, `flask`, `appLogo`. Größe per Klasse, Farbe über `currentColor`.
 
-Für Read Later kommen dazu (Entwurf in [`entwuerfe/read-later-hub/mock.js`](entwuerfe/read-later-hub/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Kommentare), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
+Für Read Later kommen dazu (Entwurf in [`docs/read-later/mvp/entwuerfe/mock.js`](docs/read-later/mvp/entwuerfe/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
 
 ### App-Logo
 
@@ -297,24 +301,24 @@ Dunkles abgerundetes Quadrat, darin ein grüner Fortschrittsring mit einem helle
 
 | Bildschirm | Aufbau von oben nach unten | Bild |
 |---|---|---|
-| **Login** | Logo, „Questlog“, Name, Passwort mit Auge, Platz für Fehler, „Anmelden“. Passt mit offener Tastatur ohne Scrollen. | [hell](docs/design/login-hell.png) · [dunkel](docs/design/login-dunkel.png) |
-| **Übersicht** | Datum, „Questlog“, ALS NÄCHSTES mit Fokus-Karte, WEITERE QUESTS („Noch keine.“), unten der Beta-Button | [hell](docs/design/uebersicht-hell.png) · [dunkel](docs/design/uebersicht-dunkel.png) |
-| **Quest-Start** | Quest-Symbol groß, „QUEST“, Name, „3 Etappen · 2 Wartezeiten“, Ablauf als senkrechte Liste mit Wartezeiten dazwischen, „Quest starten“ | [hell](docs/design/quest-start-hell.png) · [dunkel](docs/design/quest-start-dunkel.png) |
-| **Schritt** | Kopfzeile, Stepper, Szene, Schritt-Titel, ggf. Voraussetzungs-Pille, „Erledigt“ | [hell](docs/design/schritt-hell.png) · [dunkel](docs/design/schritt-dunkel.png) |
-| **Schritt mit Zeitwahl** | wie Schritt, statt der Pille die Zeitwahl, darüber die Zweitaktion „… fehlt“, Hauptaktion „Waschvorgang starten“ | [hell](docs/design/zeitwahl-hell.png) · [dunkel](docs/design/zeitwahl-dunkel.png) |
-| **Fehlmeldung** | durchgestrichenes Symbol im roten Kreis, „Waschmittel fehlt“, „Die Quest wartet hier …“, „Auf die Einkaufsliste“, „Waschmittel ist da“ | [hell](docs/design/fehlmeldung-hell.png) · [dunkel](docs/design/fehlmeldung-dunkel.png) |
-| **Wartezeit läuft** | Szene mit Zeitstrahl, „Waschgang läuft“, „Danach erinnere ich dich …“, Beta „Überspringen“ | [hell](docs/design/wartezeit-hell.png) · [dunkel](docs/design/wartezeit-dunkel.png) |
-| **Wartezeit fertig** | Szene, Zeitstrahl mit Überzeit, „Waschgang fertig“, „Weiter: Trocknen“ | [hell](docs/design/wartezeit-fertig-hell.png) · [dunkel](docs/design/wartezeit-fertig-dunkel.png) |
-| **Abschluss** | Regal-Szene mit Haken und Funkeln, „Wäsche geschafft“, „Nochmal von vorn“ | [hell](docs/design/abschluss-hell.png) · [dunkel](docs/design/abschluss-dunkel.png) |
+| **Login** | Logo, „Questlog“, Name, Passwort mit Auge, Platz für Fehler, „Anmelden“. Passt mit offener Tastatur ohne Scrollen. | [hell](docs/design/plattform/login-hell.png) · [dunkel](docs/design/plattform/login-dunkel.png) |
+| **Übersicht** | Datum, „Questlog“, ALS NÄCHSTES mit Fokus-Karte, WEITERE QUESTS („Noch keine.“), unten der Beta-Button | [hell](docs/design/haushalt/uebersicht-hell.png) · [dunkel](docs/design/haushalt/uebersicht-dunkel.png) |
+| **Quest-Start** | Quest-Symbol groß, „QUEST“, Name, „3 Etappen · 2 Wartezeiten“, Ablauf als senkrechte Liste mit Wartezeiten dazwischen, „Quest starten“ | [hell](docs/design/haushalt/quest-start-hell.png) · [dunkel](docs/design/haushalt/quest-start-dunkel.png) |
+| **Schritt** | Kopfzeile, Stepper, Szene, Schritt-Titel, ggf. Voraussetzungs-Pille, „Erledigt“ | [hell](docs/design/haushalt/schritt-hell.png) · [dunkel](docs/design/haushalt/schritt-dunkel.png) |
+| **Schritt mit Zeitwahl** | wie Schritt, statt der Pille die Zeitwahl, darüber die Zweitaktion „… fehlt“, Hauptaktion „Waschvorgang starten“ | [hell](docs/design/haushalt/zeitwahl-hell.png) · [dunkel](docs/design/haushalt/zeitwahl-dunkel.png) |
+| **Fehlmeldung** | durchgestrichenes Symbol im roten Kreis, „Waschmittel fehlt“, „Die Quest wartet hier …“, „Auf die Einkaufsliste“, „Waschmittel ist da“ | [hell](docs/design/haushalt/fehlmeldung-hell.png) · [dunkel](docs/design/haushalt/fehlmeldung-dunkel.png) |
+| **Wartezeit läuft** | Szene mit Zeitstrahl, „Waschgang läuft“, „Danach erinnere ich dich …“, Beta „Überspringen“ | [hell](docs/design/haushalt/wartezeit-hell.png) · [dunkel](docs/design/haushalt/wartezeit-dunkel.png) |
+| **Wartezeit fertig** | Szene, Zeitstrahl mit Überzeit, „Waschgang fertig“, „Weiter: Trocknen“ | [hell](docs/design/haushalt/wartezeit-fertig-hell.png) · [dunkel](docs/design/haushalt/wartezeit-fertig-dunkel.png) |
+| **Abschluss** | Regal-Szene mit Haken und Funkeln, „Wäsche geschafft“, „Nochmal von vorn“ | [hell](docs/design/haushalt/abschluss-hell.png) · [dunkel](docs/design/haushalt/abschluss-dunkel.png) |
 | **Wartung** | eigene Seite für Coolify, siehe unten | – |
-| **Hub** | Datum, „Questlog“, darunter die Unter-Apps als gruppierte Zeilen (Haushalt, Read Later) mit Zahl | Prototyp |
-| **Read Later: Liste** | „‹ Questlog“, „Read Later“, „9 ungelesen“, Suchfeld mit Tag-Knopf, ggf. Filter-Pille, Liste, Fußzeile (Archiv, Tags verwalten), unten „+ Link einfügen“ | Prototyp |
-| **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „88 Kommentare auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ | Prototyp |
-| **Read Later: Archiv** | wie die Liste, Titel „Archiv“, „2 archiviert, lange nicht gelesen“. Ungelesenes wandert nach 45 Tagen hierher. | Prototyp |
-| **Tags verwalten** | „‹ Read Later“, „Tags“, Anzahl, kurzer Hinweis, gruppierte Zeilen mit Name, Anzahl und Papierkorb | Prototyp |
-| **Sheets in Read Later** | „Link einfügen“ (Link, optional Tags, „Speichern“), „Tags“ (gewählte Chips, Feld mit Vorschlägen, „Fertig“), „Nach Tag filtern“ (alle Tags mit Zahl), „Tag bearbeiten“ (Name, „Speichern“ bzw. „Zusammenführen“, „Tag löschen“) | Prototyp |
+| **Hub** | Datum, „Questlog“, darunter die Unter-Apps als gruppierte Zeilen (Haushalt, Read Later) mit Zahl | [hell](docs/design/hub/hub-hell.png) · [dunkel](docs/design/hub/hub-dunkel.png) |
+| **Read Later: Liste** | „‹ Questlog“, „Read Later“, „9 ungelesen“, Suchfeld mit Tag-Knopf, ggf. Filter-Pille, Liste, Fußzeile (Archiv, Tags verwalten), unten „+ Link einfügen“ | [hell](docs/design/read-later/liste-hell.png) · [dunkel](docs/design/read-later/liste-dunkel.png)<br>mit Filter: [hell](docs/design/read-later/liste-filter-hell.png) · [dunkel](docs/design/read-later/liste-filter-dunkel.png)<br>Desktop: [hell](docs/design/read-later/desktop-hell.png) · [dunkel](docs/design/read-later/desktop-dunkel.png) |
+| **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „Diskussion auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ und darunter leise in Rot „Löschen“ (danach zurück zur Liste mit „Rückgängig“) | [hell](docs/design/read-later/detail-hell.png) · [dunkel](docs/design/read-later/detail-dunkel.png) |
+| **Read Later: Archiv** | wie die Liste, Titel „Archiv“, „2 archiviert, lange nicht gelesen“. Ungelesenes wandert nach 45 Tagen hierher. | [hell](docs/design/read-later/archiv-hell.png) · [dunkel](docs/design/read-later/archiv-dunkel.png) |
+| **Tags verwalten** | „‹ Read Later“, „Tags“, Anzahl, kurzer Hinweis, gruppierte Zeilen mit Name, Anzahl und Papierkorb | [hell](docs/design/read-later/tags-hell.png) · [dunkel](docs/design/read-later/tags-dunkel.png) |
+| **Sheets in Read Later** | „Link einfügen“ (Link, optional Tags, „Speichern“), „Tags“ (gewählte Chips, Feld mit Vorschlägen, „Fertig“), „Nach Tag filtern“ (alle Tags mit Zahl), „Tag bearbeiten“ (Name, „Speichern“ bzw. „Zusammenführen“, „Tag löschen“) | Einfügen: [hell](docs/design/read-later/sheet-einfuegen-hell.png) · [dunkel](docs/design/read-later/sheet-einfuegen-dunkel.png)<br>Tags: [hell](docs/design/read-later/sheet-tags-hell.png) · [dunkel](docs/design/read-later/sheet-tags-dunkel.png)<br>Filter: [hell](docs/design/read-later/sheet-filter-hell.png) · [dunkel](docs/design/read-later/sheet-filter-dunkel.png) |
 
-„Prototyp“ heißt: Für Hub und Read Later gibt es noch keine Bilder in `docs/design/`. Maßgeblich ist [`entwuerfe/read-later-hub/prototyp.html`](entwuerfe/read-later-hub/prototyp.html) im Modus „Deine Auswahl“ (Hub C, Liste A, Detail B, Tags A). Die Bilder kommen mit der Umsetzung dazu.
+Die Bilder für Hub und Read Later stammen aus der echten App mit Beispieldaten. Mehrere Bilder in einer Zeile: zuerst das Handy, bei der Liste zusätzlich mit Filter und auf dem Desktop (zwei Spalten, Detail rechts). Der Prototyp [`docs/read-later/mvp/entwuerfe/prototyp.html`](docs/read-later/mvp/entwuerfe/prototyp.html) im Modus „Deine Auswahl“ bleibt als Entstehung stehen. Dazu gehört noch [`rl-teilen`](docs/design/read-later/teilen-hell.png), die Seite zum Einrichten von Bookmarklet und Kurzbefehl.
 
 Bildschirmwechsel laufen immer gleich ab: Die Teile mit `data-enter` gleiten 14 px nach oben und verschwinden, dann gleiten die neuen von unten herein.
 
@@ -378,7 +382,7 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 
 ### Wartungsseite
 
-[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu. Entwürfe dazu liegen in `entwuerfe/allgemein/wartung-*.html`.
+[`coolify/wartung.html`](coolify/wartung.html) ist eine eigenständige Datei für Coolify mit Farben und Logo der App. Thema ist ein **Boxenstopp**: Ein Kran baut sich auf, in einer Box mit Wagenheber, zwei Pfosten und vier Armen wird das abgenutzte Logo gereinigt. Je nach Schaden kommen Luft, Bürste, Schleifer oder Tuch zum Einsatz, die Lämpchen an den Armen werden grün. Bei Bereitschaft wird die Ampel gelb und die Szene wartet. Antwortet die App wieder, wird die Ampel grün, die Box baut sich ab, es funkelt und die Seite lädt neu.
 
 ---
 
@@ -396,9 +400,9 @@ Nach „Weiter: Trocknen“ wandert der volle Ring über die Linie zur nächsten
 | [`static/icons/`](src/main/resources/static/icons/) | App-Icons |
 | [`coolify/wartung.html`](coolify/wartung.html) | Wartungsseite |
 
-**Referenz für Aufbau und Verhalten:** [`templates/mockup/draft-laundry.html`](src/main/resources/templates/mockup/draft-laundry.html) mit [`static/js/draft.js`](src/main/resources/static/js/draft.js) (Konstanten `DESIGN`, `RING`, `EASE_*` ganz oben), [`templates/quest/overview.html`](src/main/resources/templates/quest/overview.html) und [`templates/login.html`](src/main/resources/templates/login.html).
+**Referenz für Aufbau und Verhalten:** [`templates/mockup/draft-laundry.html`](src/main/resources/templates/mockup/draft-laundry.html) mit [`static/js/draft.js`](src/main/resources/static/js/draft.js) (Konstanten `DESIGN`, `RING`, `EASE_*` ganz oben), [`templates/household/quest/overview.html`](src/main/resources/templates/household/quest/overview.html) und [`templates/login.html`](src/main/resources/templates/login.html).
 
-**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen in [`entwuerfe/`](entwuerfe/), je Feature ein Unterordner (`allgemein`, `waesche`, `read-later-hub`). Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
+**Entstehung:** Die Varianten, aus denen gewählt wurde, liegen bei ihrem Meilenstein unter `docs/<bereich>/<meilenstein>/entwuerfe/`, zum Beispiel [`docs/haushalt/quest-logik/`](docs/haushalt/quest-logik/) oder [`docs/read-later/mvp/`](docs/read-later/mvp/). Dort liegen auch Spec und Bestandsaufnahme. Die Recherche zu Begriffen für Wirkung und Gestaltung steht in [`docs/research/ui-wirkung-modelle.md`](docs/research/ui-wirkung-modelle.md).
 
 **Prüfen, ob ein Neubau stimmt:** Jeden Bildschirm aus [Abschnitt 8](#8-bildschirme) auf iPhone-15-Größe (390 × 844) hell und dunkel aufnehmen und neben die Bilder in `docs/design/` legen.
 
