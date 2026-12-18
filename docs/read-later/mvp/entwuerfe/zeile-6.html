@@ -28,6 +28,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .ctl { width: 330px; position: sticky; top: 28px; }
 .ctl h1 { font-size: 22px; margin: 0 0 6px; }
 .ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.newer { display: block; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 14px; }
 .var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
@@ -257,6 +258,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="zeile-7.html">Ältere Runde 6. Neu: Runde 7 (34–41) →</a>
     <h1>Zeile, Runde 6: Farbe, von wenig nach viel</h1>
     <p>Grundlage 27: Text → Artikel, Pfeil → Detail, Quelle statt Tags. Pfeil-Trefferfläche jetzt 56 px breit über die ganze Zeilenhöhe. 28 ohne Farbe, 33 am meisten. Vorher: <a href="zeile-5.html">Runde 5</a>.</p>
     <div class="vars" id="vars"></div>
@@ -310,7 +312,7 @@ const ITEMS = [
 ];
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
-const STATUS = { C0: ['neu', ''], C1: ['neu', ''], C2: ['neu', ''], C3: ['neu', ''], C4: ['neu', ''], C5: ['neu', ''] };
+const STATUS = { C0: ['alt', ''], C1: ['alt', ''], C2: ['alt', ''], C3: ['alt', ''], C4: ['alt', ''], C5: ['alt', ''] };
 const ORDER_NEW = ['C0', 'C1', 'C2', 'C3', 'C4', 'C5'];
 const ORDER_OLD = [];
 const VARIANTS = {
@@ -376,7 +378,7 @@ function render() {
   $('list').classList.toggle('hits', hits);
   const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
-  $('vars').innerHTML = `<div class="vhead">Neu: Runde 6</div>` + ORDER_NEW.map(btn).join('');
+  $('vars').innerHTML = `<div class="vhead">Runde 6</div>` + ORDER_NEW.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
 }
