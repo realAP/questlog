@@ -110,14 +110,15 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 .bar .hn svg { color: var(--hn); }
 
 /* F: ein Knopf „…“ */
-.stack { flex: none; width: 122px; display: flex; flex-direction: column; gap: 6px; margin: -2px 0 0 0; }
-.stack.slim { width: 48px; gap: 4px; margin: -6px -6px 0 0; }
-.stack.slim button { justify-content: center; height: 44px; padding: 0; border-radius: 14px; background: none; }
-.stack.slim button:active { background: var(--b2); }
-.stack.slim svg { width: 22px; height: 22px; }
-.stack button { width: 100%; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 10px; border-radius: 999px; background: var(--b2); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.stack svg { width: 16px; height: 16px; color: var(--mu); }
+.stack { flex: none; width: 128px; display: flex; flex-direction: column; margin: -4px 0 0 0; border-radius: 14px; background: var(--b2); border: 1px solid var(--b3); overflow: hidden; }
+.stack button { width: 100%; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.stack button + button { border-top: 1px solid var(--b3); }
+.stack button:active { background: var(--b3); }
+.stack svg { width: 17px; height: 17px; color: var(--mu); }
 .stack .hn svg { color: var(--hn); }
+.stack.slim { width: 46px; margin: -4px 0 0 0; }
+.stack.slim button { justify-content: center; height: 44px; padding: 0; }
+.stack.slim svg { width: 21px; height: 21px; }
 .more { flex: none; width: 48px; height: 48px; margin: -8px -10px 0 0; border-radius: 50%; display: grid; place-items: center; color: var(--mu); }
 .more svg { width: 24px; height: 24px; }
 
@@ -218,7 +219,7 @@ const ITEMS = [
 
 const VARIANTS = {
   H: { name: 'H · E nach rechts', sub: 'Tipp öffnet den Artikel; rechts übereinander „Diskussion“ und „Details“', pro: ['+Beschriftet statt Symbol, 36 px hohe Ziele', '+Zeile wird nicht höher als jetzt', '–Titel verliert gut 110 px Breite und bricht öfter um', '–Rechts eine Spalte aus Knöpfen in jeder Zeile'] },
-  I: { name: 'I · H nur mit Symbolen', sub: 'Wie H, aber Sprechblase und Tag übereinander, je 48 × 44 px', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (48 × 44 statt 40 × 40) und übereinander statt nebeneinander', '–Symbole statt Text, man muss sie einmal lernen'] },
+  I: { name: 'I · H nur mit Symbolen', sub: 'Wie H, aber Sprechblase und ⓘ übereinander in einem Block', pro: ['+Titel behält fast die volle Breite', '+Ziele größer als heute (46 × 44 statt 40 × 40), als ein Block mit Fläche und Trennlinie', '–Symbole statt Text, man muss sie einmal lernen'] },
   G: { name: 'G · Entschieden: Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
   A: { name: 'A · Wie jetzt', sub: 'Sprechblase und Pfeil, je 40 px',
        pro: ['+Beides sofort sichtbar', '–Pfeil klein, liegt dicht an der Sprechblase', '–Zwei Symbole konkurrieren mit dem Titel'] },
@@ -248,8 +249,8 @@ function rowHtml(it) {
   const hnA = it.hn ? `<button class="act" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : '';
   let inner;
   switch (variant) {
-    case 'H': inner = check + body() + `<div class="stack">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('tag')}Details</button></div>`; break;
-    case 'I': inner = check + body() + `<div class="stack slim">${it.hn ? `<button class="hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}<button data-act="detail" aria-label="Details">${ic('tag')}</button></div>`; break;
+    case 'H': inner = check + body() + `<div class="stack">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('info')}Details</button></div>`; break;
+    case 'I': inner = check + body() + `<div class="stack slim">${it.hn ? `<button class="hn" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : ''}<button data-act="detail" aria-label="Details">${ic('info')}</button></div>`; break;
     case 'G': inner = check + body().replace('data-act="article"', 'data-act="detail"'); break;
     case 'A': inner = check + body() + hnA + `<button class="act" data-act="detail" aria-label="Details">${ic('next')}</button>`; break;
     case 'B': inner = check + `<div class="body"><a data-act="article" style="display:block"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a>`
@@ -257,11 +258,11 @@ function rowHtml(it) {
         + `<button class="side" data-act="detail" aria-label="Details">${ic('next')}</button>`; break;
     case 'C': inner = check + body(); break;
     case 'D': inner = check + body(); break;
-    case 'E': inner = check + body(`<div class="bar">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('tag')}Details</button></div>`); break;
+    case 'E': inner = check + body(`<div class="bar">${it.hn ? `<button class="hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button data-act="detail">${ic('info')}Details</button></div>`); break;
     case 'F': inner = check + body() + `<button class="more" data-act="menu" aria-label="Mehr">${ic('more')}</button>`; break;
   }
   const under = variant === 'C'
-    ? `<div class="under">${it.hn ? `<button class="u-hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button class="u-det" data-act="detail">${ic('tag')}Details</button></div>` : '';
+    ? `<div class="under">${it.hn ? `<button class="u-hn" data-act="hn">${ic('chat')}Diskussion</button>` : ''}<button class="u-det" data-act="detail">${ic('info')}Details</button></div>` : '';
   return `<div class="row ${it.gone ? 'gone' : ''}" data-id="${it.id}">${under}<div class="inner">${inner}</div></div>`;
 }
 function render() {
@@ -305,7 +306,7 @@ function menu(it) {
   $('sheet').innerHTML = `<span class="grab"></span><div class="st">${it.t}</div><div class="sm">${it.host} · ${it.age}</div>
     <button class="opt" data-act="article">${ic('ext')}Artikel öffnen</button>
     ${it.hn ? `<button class="opt hn" data-act="hn">${ic('chat')}Diskussion auf Hacker News</button>` : ''}
-    <button class="opt" data-act="detail">${ic('tag')}Details und Tags</button>
+    <button class="opt" data-act="detail">${ic('info')}Details und Tags</button>
     <button class="opt" data-act="check">${ic('check')}Gelesen</button>`;
   $('sheet').dataset.id = it.id;
   $('shade').classList.add('on'); $('sheet').classList.add('on');
