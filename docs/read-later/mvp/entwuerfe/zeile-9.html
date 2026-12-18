@@ -29,6 +29,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .ctl { width: 330px; position: sticky; top: 28px; }
 .ctl h1 { font-size: 22px; margin: 0 0 6px; }
 .ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.newer { display: block; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 14px; }
 .var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
@@ -303,6 +304,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="zeile-10.html">Ältere Runde 9. Neu: Runde 10 (53–58) →</a>
     <h1>Zeile, Runde 9: Tönung, Tags, Plätze tauschen</h1>
     <p>Grundlage 43: nach rechts wischen = gelesen, Gruppen Heute / Diese Woche / Älter, Pfeil rechts ins Detail. 47–48 mit Tönung, 49–51 ohne Quelle mit Tags und getauschten Plätzen. Schalter „Desktop“ zeigt die zwei Spalten wie in der App: dort kein Wischen, stattdessen ein Haken beim Darüberfahren. Vorher: <a href="zeile-8.html">Runde 8</a>.</p>
     <div class="vars" id="vars"></div>
@@ -357,7 +359,7 @@ const ITEMS = [
 ];
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
-const STATUS = { G0: ['neu', ''], G1: ['neu', ''], G2: ['neu', ''], G3: ['neu', ''], G4: ['neu', ''], G5: ['neu', ''] };
+const STATUS = { G0: ['alt', ''], G1: ['alt', ''], G2: ['alt', ''], G3: ['alt', ''], G4: ['alt', ''], G5: ['alt', ''] };
 const ORDER_NEW = ['G0', 'G1', 'G2', 'G3', 'G4', 'G5'];
 const ORDER_EXP = [];
 const ORDER_OLD = [];
@@ -438,7 +440,7 @@ function render() {
   $('list').classList.toggle('hits', hits);
   const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
-  $('vars').innerHTML = `<div class="vhead">Neu: Runde 9</div>` + ORDER_NEW.map(btn).join('');
+  $('vars').innerHTML = `<div class="vhead">Runde 9</div>` + ORDER_NEW.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
   if (desk) { const pick = items.find(i => i.id === selId && !i.gone) || items.find(i => !i.gone); if (pick) detail(pick); }
