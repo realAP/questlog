@@ -30,6 +30,7 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 .ctl { width: 330px; position: sticky; top: 28px; }
 .ctl h1 { font-size: 22px; margin: 0 0 6px; }
 .ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.newer { display: block; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 14px; text-decoration: none; }
 .var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
 .var b { display: block; font-size: 15px; }
 .var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
@@ -225,6 +226,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="player-2.html">Ältere Runde 1. Neu: Runde 2 (5, 6) →</a>
     <h1>Vorlesen, Runde 1</h1>
     <p>Erste Ideen, wie das Vorlesen in die Detailansicht passt. „Vorlesen“ antippen: Bei englischen Artikeln fragt es nach Original oder Deutsch, dann läuft die Vorbereitung (hier simuliert, ein paar Sekunden), danach kommt der Player. Zurück zur Liste und wieder rein: Er merkt sich die Stelle. „Terminal colours“ ist schon angefangen, der deutsche Artikel fragt nicht nach der Sprache, das Video hat kein Vorlesen.</p>
     <div class="vars" id="vars"></div>
@@ -289,7 +291,7 @@ const items = ITEMS.map((it, id) => ({ ...it, id, tts: {} }));
 items[3].tts.de = { phase: 'ready', pos: 4 * 60 + 40 };
 items[3].lang_ = 'de';
 
-const STATUS = { V1: ['neu', ''], V2: ['neu', ''], V3: ['neu', ''], V4: ['neu', ''] };
+const STATUS = { V1: ['alt', ''], V2: ['alt', ''], V3: ['alt', ''], V4: ['alt', ''] };
 const ORDER = ['V1', 'V2', 'V3', 'V4'];
 const VARIANTS = {
   V1: { name: '1 · Pille wie Hacker News', sub: '„Vorlesen“ als zweite Pille neben der Diskussion. Danach eine eigene Fläche mit Schritten, dann der Player', pro: ['+Nutzt, was es im Detail schon gibt: Pille, Karte, Sheet', '+Schritte zeigen ehrlich, was gerade passiert', '–Player liegt unter der Karte, beim Scrollen weg', '–Zurück zur Liste hält an'] },
@@ -413,7 +415,7 @@ function renderList() {
 
 function render() {
   renderList(); renderDetail();
-  $('vars').innerHTML = `<div class="vhead">Neu: Runde 1</div>` + ORDER.map(k => {
+  $('vars').innerHTML = `<div class="vhead">Runde 1</div>` + ORDER.map(k => {
     const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('');
