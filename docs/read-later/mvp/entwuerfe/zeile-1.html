@@ -157,7 +157,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <div class="wrap">
   <aside class="ctl">
     <h1>Zeile: Artikel oder Detail</h1>
-    <p>Antippen der Zeile öffnet überall den Artikel. Die Varianten unterscheiden sich darin, wie du zur Diskussion auf Hacker News und ins Detail kommst. Am besten auf dem Handy öffnen.</p>
+    <p><b>Entschieden (2026-12-18): G.</b> Antippen öffnet das Detail, dort geht es zum Artikel und, falls es einen Thread gibt, zu Hacker News. Die Zeile hat keine Knöpfe. A bis F bleiben zum Vergleich: Dort öffnet Antippen den Artikel, und sie unterscheiden sich darin, wie man zu Hacker News und ins Detail kommt.</p>
     <div class="vars" id="vars"></div>
     <div class="toggles">
       <button id="tHits">Trefferflächen zeigen</button>
@@ -209,6 +209,7 @@ const ITEMS = [
 ];
 
 const VARIANTS = {
+  G: { name: 'G · Entschieden: Tipp ins Detail', sub: 'Keine Knöpfe; im Detail Öffnen, ggf. Hacker News und Tags', pro: ['+Nichts Kleines zu treffen, die ganze Zeile ist das Ziel', '+Zeile ruhig: Titel, Quelle, Alter, Tags', '+Hacker News nur, wenn es einen Thread gibt', '–Zum Artikel ein Tipp mehr'] },
   A: { name: 'A · Wie jetzt', sub: 'Sprechblase und Pfeil, je 40 px',
        pro: ['+Beides sofort sichtbar', '–Pfeil klein, liegt dicht an der Sprechblase', '–Zwei Symbole konkurrieren mit dem Titel'] },
   B: { name: 'B · Rechte Spalte', sub: 'Die ganze rechte Kante ist der Weg ins Detail, HN als Chip unter dem Titel',
@@ -223,7 +224,7 @@ const VARIANTS = {
        pro: ['+Nur ein Ziel, 48 px, gut zu treffen', '+Sichtbar, anders als D', '–HN kostet zwei Schritte'] },
 };
 
-let variant = 'B', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
+let variant = 'G', hits = false, items = ITEMS.map((x, i) => ({ ...x, id: i, done: false }));
 const $ = id => document.getElementById(id);
 
 function meta(it) {
@@ -237,6 +238,7 @@ function rowHtml(it) {
   const hnA = it.hn ? `<button class="act" data-act="hn" aria-label="Diskussion">${ic('chat')}</button>` : '';
   let inner;
   switch (variant) {
+    case 'G': inner = check + body().replace('data-act="article"', 'data-act="detail"'); break;
     case 'A': inner = check + body() + hnA + `<button class="act" data-act="detail" aria-label="Details">${ic('next')}</button>`; break;
     case 'B': inner = check + `<div class="body"><a data-act="article" style="display:block"><div class="title">${it.t}</div><div class="meta">${meta(it)}</div></a>`
         + (it.hn ? `<button class="hnchip" data-act="hn">${ic('chat')}Diskussion</button>` : '') + `</div>`
