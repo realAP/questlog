@@ -250,6 +250,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="player-5.html">Ältere Runde 4. Neu: Runde 5 (11–13) →</a>
     <h1>Vorlesen, Runde 4: andere Sprache nur nach Rückfrage</h1>
     <p>Aus 7. Am Umschalter ist die laufende Sprache grün; eine Sprache, die es noch nicht gibt, ist gestrichelt mit „+“. Tippst du sie an, fragt es erst, ob du sie wirklich als Audio willst (9 als Sheet, 10 direkt in der Leiste). Danach ist sie normal wählbar und wechselt ohne Rückfrage. Zum Ausprobieren „Terminal colours“ öffnen und „EN +“ tippen. Vorher: <a href="player-3.html">Runde 3</a>.</p>
     <div class="vars" id="vars"></div>
@@ -314,7 +315,7 @@ const items = ITEMS.map((it, id) => ({ ...it, id, tts: {} }));
 items[3].tts.de = { phase: 'ready', pos: 4 * 60 + 40 };
 items[3].lang_ = 'de';
 
-const STATUS = { V9: ['neu', ''], V10: ['neu', ''], V7: ['alt', 'Weiter in 9 und 10'], V8: ['alt', 'Verworfen: 7 gefällt besser'] };
+const STATUS = { V9: ['alt', 'Rückfrage als Sheet in 11–13 übernommen'], V10: ['alt', 'Zurückgestellt'], V7: ['alt', 'Weiter in 9 und 10'], V8: ['alt', 'Verworfen: 7 gefällt besser'] };
 const ORDER = ['V9', 'V10', 'V7', 'V8'];
 const RUNS = ['V3', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
 const SEG = ['V7', 'V9', 'V10']; // hier läuft das Hören weiter, wenn man das Detail verlässt
@@ -473,7 +474,7 @@ function render() {
   renderDetail(); renderList();
   $('vars').innerHTML = ORDER.map((k, i) => {
     const v = VARIANTS[k], [kind, why] = STATUS[k];
-    return (i === 0 ? '<div class="vhead">Neu: Runde 4</div>' : i === 2 ? '<div class="vhead">Runde 3</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
+    return (i === 0 ? '<div class="vhead">Runde 4</div>' : i === 2 ? '<div class="vhead">Runde 3</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   $('phone').classList.toggle('hits', hits);
