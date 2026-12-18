@@ -325,6 +325,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="zeile-11.html">Ältere Runde 10. Neu: Runde 11 (59–63) →</a>
     <h1>Zeile, Runde 10: einfache Liste oder Rahmen?</h1>
     <p>Die Zeile ist in allen gleich: Symbol für Artikel oder Video, Titel, Tags unten nur wenn es welche gibt, Alter rechts, Pfeil ins Detail, nach rechts wischen = gelesen. 53–58 unterscheiden sich nur darin, wie die Liste gefasst ist. Schalter „Desktop“ zeigt die PC-Ansicht. Vorher: <a href="zeile-9.html">Runde 9</a>.</p>
     <div class="vars" id="vars"></div>
@@ -381,7 +382,7 @@ ITEMS.forEach((it, i) => { if (![0, 4].includes(i)) it.tags = []; });
 ITEMS[4].tags = ['Terminal', 'Linux'];
 
 // Stand der Varianten: neu = aktuelle Runde, app = so läuft es gerade, alt = verworfen oder abgelöst.
-const STATUS = { H1: ['neu', ''], H2: ['neu', ''], H3: ['neu', ''], H4: ['neu', ''], H5: ['neu', ''], H6: ['neu', ''] };
+const STATUS = { H1: ['alt', ''], H2: ['alt', ''], H3: ['alt', ''], H4: ['alt', ''], H5: ['alt', ''], H6: ['alt', ''] };
 const ORDER_NEW = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
 const ORDER_EXP = [];
 const ORDER_OLD = [];
@@ -464,7 +465,7 @@ function render() {
   $('list').classList.toggle('hits', hits);
   const btn = k => { const v = VARIANTS[k], [kind, why] = STATUS[k];
     return `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`; };
-  $('vars').innerHTML = `<div class="vhead">Neu: Runde 10</div>` + ORDER_NEW.map(btn).join('');
+  $('vars').innerHTML = `<div class="vhead">Runde 10</div>` + ORDER_NEW.map(btn).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   if (variant === 'C') { const first = document.querySelector('.row .inner'); first && first.classList.add('peek'); }
   if (desk) { const pick = items.find(i => i.id === selId && !i.gone) || items.find(i => !i.gone); if (pick) detail(pick); }
