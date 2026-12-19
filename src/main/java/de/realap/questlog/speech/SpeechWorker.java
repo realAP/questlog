@@ -1,0 +1,232 @@
+package de.realap.questlog.speech;
+
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Arbeitet die Vorlese-Aufträge ab: abschicken, abfragen, laden, umwandeln. Läuft auf einem eigenen
+ * Thread, weil ein Download Minuten dauern kann und der gemeinsame Takt sonst blockiert wäre.
+ */
+// Eigener Thread für lange Downloads, siehe oben.
+@SuppressWarnings("PMD.DoNotUseThreads")
+@Component
+class SpeechWorker implements DisposableBean {
+
+  private static final Logger LOG = LoggerFactory.getLogger(SpeechWorker.class);
+  private static final Duration NO_CONNECTION_WAIT = Duration.ofMinutes(1);
+  private static final Duration DEFAULT_POLL = Duration.ofSeconds(5);
+
+  private final SpeechJobRepository jobs;
+  private final MossClient moss;
+  private final AudioDownload download;
+  private final Mp3Encoder encoder;
+  private final SpeechProperties properties;
+  private final Clock clock;
+  private final ExecutorService worker;
+  private final AtomicBoolean busy = new AtomicBoolean();
+  private final ReentrantLock round = new ReentrantLock();
+
+  SpeechWorker(
+      SpeechJobRepository jobs,
+      MossClient moss,
+      AudioDownload download,
+      Mp3Encoder encoder,
+      SpeechProperties properties,
+      Clock clock) {
+    this.jobs = jobs;
+    this.moss = moss;
+    this.download = download;
+    this.encoder = encoder;
+    this.properties = properties;
+    this.clock = clock;
+    this.worker = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "speech"));
+  }
+
+  @Override
+  public void destroy() {
+    worker.shutdownNow();
+  }
+
+  /** Stößt alle paar Sekunden einen Durchlauf an, solange keiner läuft. */
+  @Scheduled(
+      initialDelayString = "${questlog.speech.tick:PT5S}",
+      fixedDelayString = "${questlog.speech.tick:PT5S}")
+  void tick() {
+    if (!properties.enabled() || !busy.compareAndSet(false, true)) {
+      return;
+    }
+    worker.execute(() -> {
+      try {
+        advance();
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+      } finally {
+        busy.set(false);
+      }
+    });
+  }
+
+  /** Ein Durchlauf über alle fälligen Aufträge. */
+  void advance() throws InterruptedException {
+    round.lock();
+    try {
+      for (SpeechJob job : jobs.findByStatus(JobStatus.SENDING)) {
+        // Lief beim Abschicken etwas schief (Neustart), ist offen, ob MOSS ihn hat und berechnet.
+        job.stop(JobStatus.UNCLEAR, "Abbruch beim Abschicken, womöglich bezahlt", now());
+        jobs.save(job);
+        LOG.warn("Ein Vorlese-Auftrag wurde beim Abschicken unterbrochen und nicht wiederholt");
+      }
+      for (SpeechJob job :
+          jobs.findByStatusInAndNextAttemptAtLessThanEqualOrderByJobIdAsc(
+              EnumSet.of(JobStatus.QUEUED, JobStatus.SUBMITTED), now())) {
+        if (job.getStatus() == JobStatus.QUEUED) {
+          send(job);
+        } else {
+          fetch(job);
+        }
+      }
+    } finally {
+      round.unlock();
+    }
+  }
+
+  private void send(SpeechJob job) throws InterruptedException {
+    job.sending(now());
+    jobs.saveAndFlush(job);
+    try {
+      MossClient.Task task = moss.submit(job.getText(), job.getLanguage());
+      if (task.number() != null) {
+        job.submitted(task.number(), now());
+        jobs.save(job);
+      }
+      if (task.succeeded()) {
+        finish(job, task);
+      } else {
+        later(job, task);
+      }
+    } catch (MossException failure) {
+      failed(job, failure, JobStatus.QUEUED, NO_CONNECTION_WAIT);
+    }
+  }
+
+  private void fetch(SpeechJob job) throws InterruptedException {
+    try {
+      MossClient.Task task = moss.task(job.getTaskId());
+      if (task.succeeded()) {
+        finish(job, task);
+      } else if (task.failed()) {
+        job.stop(JobStatus.FAILED, "MOSS meldet FAILED", now());
+        jobs.save(job);
+      } else {
+        later(job, task);
+      }
+    } catch (MossException failure) {
+      failed(job, failure, JobStatus.SUBMITTED, properties.pause());
+    }
+  }
+
+  private void later(SpeechJob job, MossClient.Task task) {
+    Duration after =
+        task.retryAfter() == null ? DEFAULT_POLL : Duration.ofSeconds(task.retryAfter());
+    job.retryAt(JobStatus.SUBMITTED, now().plus(after), null, now());
+    jobs.save(job);
+  }
+
+  private void failed(SpeechJob job, MossException failure, JobStatus retry, Duration wait) {
+    // Die Meldung kommt teils von MOSS und steht nur am Auftrag, nicht im Log.
+    String outcome;
+    switch (failure.getKind()) {
+      case RETRY -> {
+        job.retryAt(retry, now().plus(wait), failure.getMessage(), now());
+        outcome = "später erneut";
+      }
+      case MAYBE_BILLED -> {
+        job.stop(JobStatus.UNCLEAR, failure.getMessage(), now());
+        outcome = "unklar, womöglich bezahlt";
+      }
+      default -> {
+        job.stop(JobStatus.FAILED, failure.getMessage(), now());
+        outcome = "fehlgeschlagen";
+      }
+    }
+    if (LOG.isWarnEnabled()) {
+      LOG.warn("Vorlese-Auftrag {}: {}", job.getId(), outcome);
+    }
+    jobs.save(job);
+  }
+
+  /**
+   * Lädt, prüft und wandelt um. Ein halber Download bleibt als {@code .part} liegen; der nächste
+   * Durchlauf holt eine frische Adresse und setzt dort fort.
+   */
+  private void finish(SpeechJob job, MossClient.Task task) throws InterruptedException {
+    try {
+      Path dir = Files.createDirectories(properties.audioDir());
+      Path part = dir.resolve(job.getId() + ".part");
+      download.fetch(URI.create(task.url()), part);
+      Optional<Path> file = store(job, dir, part);
+      if (file.isEmpty()) {
+        job.retryAt(
+            JobStatus.SUBMITTED, now().plus(properties.pause()), "WAV unvollständig", now());
+      } else {
+        job.ready(String.valueOf(file.get().getFileName()), task.billedCharacters(), now());
+        if (LOG.isInfoEnabled()) {
+          LOG.info("Vorlese-Auftrag {} fertig: {} Zeichen", job.getId(), task.billedCharacters());
+        }
+      }
+      jobs.save(job);
+    } catch (MossException failure) {
+      failed(job, failure, JobStatus.SUBMITTED, properties.pause());
+    } catch (IOException e) {
+      failed(
+          job,
+          new MossException(MossException.Kind.RETRY, "Datei nicht speicherbar", e),
+          JobStatus.SUBMITTED,
+          NO_CONNECTION_WAIT);
+    }
+  }
+
+  /** Legt die Datei unter ihrem Format ab und macht aus WAV eine MP3; leer, wenn sie kaputt ist. */
+  private Optional<Path> store(SpeechJob job, Path dir, Path part)
+      throws IOException, InterruptedException {
+    String extension = AudioFile.extension(part);
+    boolean wav = AudioFile.WAV.equals(extension);
+    if (wav && !AudioFile.wavComplete(part)) {
+      Files.delete(part);
+      return Optional.empty();
+    }
+    Path file =
+        Files.move(
+            part, dir.resolve(job.getId() + "." + extension), StandardCopyOption.REPLACE_EXISTING);
+    if (!wav) {
+      return Optional.of(file);
+    }
+    Optional<Path> mp3 = encoder.encode(file, dir.resolve(job.getId() + ".mp3"));
+    if (mp3.isPresent()) {
+      Files.delete(file);
+      return mp3;
+    }
+    return Optional.of(file);
+  }
+
+  private Instant now() {
+    return Instant.now(clock);
+  }
+}

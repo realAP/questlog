@@ -35,6 +35,10 @@ questlog:
     # Token für den Apple-Kurzbefehl (POST /api/readlater). Leer heißt: die API nimmt nichts an.
     api-token: ${QUESTLOG_READLATER_TOKEN:}
     archive-after: 45d
+  speech:
+    # Schlüssel für die MOSS-TTS-API (Vorlesen). Leer heißt: Vorlesen ist aus, Aufträge warten.
+    api-key: ${QUESTLOG_MOSS_API_KEY:}
+    audio-dir: ${QUESTLOG_AUDIO_DIR:data/audio}
 
 management:
   endpoints:

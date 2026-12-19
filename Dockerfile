@@ -17,7 +17,9 @@ RUN if [ -n "$SOURCE_COMMIT" ]; then \
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
 FROM eclipse-temurin:25-jre-alpine
-RUN addgroup -S questlog && adduser -S questlog -G questlog
+# ffmpeg wandelt die WAV von MOSS (rund 11,5 MB pro Minute) in eine kleine MP3 um.
+RUN apk add --no-cache ffmpeg && addgroup -S questlog && adduser -S questlog -G questlog \
+    && mkdir -p /app/data/audio && chown -R questlog:questlog /app/data
 WORKDIR /app
 COPY --from=build /build/target/questlog-*.jar app.jar
 USER questlog

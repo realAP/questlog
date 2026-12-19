@@ -16,6 +16,11 @@ services:
       QUESTLOG_VAPID_PRIVATE_KEY: ${QUESTLOG_VAPID_PRIVATE_KEY:-}
       QUESTLOG_VAPID_SUBJECT: ${QUESTLOG_VAPID_SUBJECT:-}
       QUESTLOG_READLATER_TOKEN: ${QUESTLOG_READLATER_TOKEN:-}
+      # Vorlesen über MOSS. Leer gelassen bleibt Vorlesen aus.
+      QUESTLOG_MOSS_API_KEY: ${QUESTLOG_MOSS_API_KEY:-}
+    volumes:
+      # Fertige Vorlese-Dateien (MP3), damit sie einen Neustart überstehen.
+      - questlog-audio:/app/data
     depends_on:
       db:
         condition: service_healthy
@@ -37,3 +42,4 @@ services:
 
 volumes:
   questlog-db:
+  questlog-audio:

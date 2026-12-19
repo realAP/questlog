@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.realap.questlog.speech`
+|Spring components
+|_Services_
+
+* `d.r.q.s.Speech`
+|===

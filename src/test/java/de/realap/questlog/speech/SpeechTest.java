@@ -1,0 +1,130 @@
+package de.realap.questlog.speech;
+
+import static de.realap.questlog.speech.MossStub.file;
+import static de.realap.questlog.speech.MossStub.hangUp;
+import static de.realap.questlog.speech.MossStub.json;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.realap.questlog.PostgresContainerConfig;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/** Aufträge von der Abgabe bis zur fertigen Datei, gegen einen MOSS-Stub und echte PostgreSQL. */
+@SpringBootTest
+@Import(PostgresContainerConfig.class)
+class SpeechTest {
+
+  private static final byte[] MP3 = {'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0, 1, 2, 3};
+  private static MossStub stub;
+
+  @Autowired private Speech speech;
+  @Autowired private SpeechWorker worker;
+  @Autowired private SpeechJobRepository jobs;
+
+  @DynamicPropertySource
+  static void moss(DynamicPropertyRegistry registry) throws IOException {
+    stub = MossStub.start();
+    Path audio = Files.createTempDirectory("audio");
+    registry.add("questlog.speech.api-key", () -> "test");
+    registry.add("questlog.speech.api-base", () -> stub.url("/v1"));
+    registry.add("questlog.speech.audio-dir", audio::toString);
+    registry.add("questlog.speech.tick", () -> "PT1H");
+    registry.add("questlog.speech.pause", () -> "1ms");
+  }
+
+  @AfterAll
+  static void stop() {
+    stub.close();
+  }
+
+  @BeforeEach
+  void clear() {
+    jobs.deleteAll();
+  }
+
+  @Test
+  void jobGoesFromTextToFinishedFile() throws IOException, InterruptedException {
+    stub.answer(
+            "/v1/audio/speech",
+            json(200, "{\"id\":\"a1\",\"status\":\"PENDING\",\"retry_after\":0}"))
+        .answer(
+            "/v1/audio/tasks/a1",
+            json(200, "{\"id\":\"a1\",\"status\":\"PROCESSING\",\"retry_after\":0}"),
+            json(
+                200,
+                "{\"id\":\"a1\",\"status\":\"SUCCESS\",\"usage\":{\"input_characters\":11},"
+                    + "\"url\":\""
+                    + stub.url("/files/a1")
+                    + "\"}"))
+        .answer("/files/a1", file(MP3, Integer.MAX_VALUE));
+
+    long jobId = speech.request("Guten Abend", Language.GERMAN);
+    worker.advance();
+    assertThat(speech.job(jobId))
+        .get()
+        .extracting(Speech.Job::status)
+        .isEqualTo(JobStatus.SUBMITTED);
+    worker.advance();
+    worker.advance();
+
+    Speech.Job job = speech.job(jobId).orElseThrow();
+    assertThat(job.status()).isEqualTo(JobStatus.READY);
+    assertThat(job.billedCharacters()).isEqualTo(11);
+    assertThat(speech.audio(jobId))
+        .get()
+        .satisfies(p -> assertThat(Files.readAllBytes(p)).isEqualTo(MP3));
+    assertThat(speech.audio(jobId).orElseThrow().getFileName().toString()).endsWith(".mp3");
+  }
+
+  @Test
+  void theSameTextIsPaidForOnce() throws IOException, InterruptedException {
+    stub.answer(
+        "/v1/audio/speech", json(200, "{\"id\":\"b1\",\"status\":\"PENDING\",\"retry_after\":60}"));
+    final long before = stub.posts();
+    long first = speech.request("Einmal bezahlen", Language.GERMAN);
+    worker.advance();
+    long again = speech.request("Einmal bezahlen", Language.GERMAN);
+    worker.advance();
+
+    assertThat(again).isEqualTo(first);
+    assertThat(stub.posts() - before).isEqualTo(1);
+    assertThat(speech.request("Einmal bezahlen", Language.ENGLISH)).isNotEqualTo(first);
+  }
+
+  @Test
+  void connectionLostAfterSendingIsNotRetried() throws IOException, InterruptedException {
+    stub.answer("/v1/audio/speech", hangUp());
+    final long before = stub.posts();
+
+    long jobId = speech.request("Womöglich bezahlt", Language.GERMAN);
+    worker.advance();
+    worker.advance();
+
+    assertThat(speech.job(jobId).orElseThrow().status()).isEqualTo(JobStatus.UNCLEAR);
+    assertThat(stub.posts() - before).isEqualTo(1);
+  }
+
+  @Test
+  void jobInterruptedWhileSendingBecomesUnclear() throws IOException, InterruptedException {
+    long jobId = speech.request("Neustart beim Senden", Language.GERMAN);
+    SpeechJob job = jobs.findById(jobId).orElseThrow();
+    job.sending(Instant.now());
+    jobs.save(job);
+    long before = stub.posts();
+
+    worker.advance();
+
+    assertThat(speech.job(jobId).orElseThrow().status()).isEqualTo(JobStatus.UNCLEAR);
+    assertThat(stub.posts()).isEqualTo(before);
+  }
+}

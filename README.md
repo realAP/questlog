@@ -114,6 +114,7 @@ Einmalig, von Hand.
    | `QUESTLOG_VAPID_PRIVATE_KEY` | Web Push, privater Schlüssel (siehe unten)              |
    | `QUESTLOG_VAPID_SUBJECT`     | Web Push, Kontakt: die eigene Domain, z. B. `https://questlog.example.de` |
    | `QUESTLOG_READLATER_TOKEN`   | Read Later: Token für den Apple-Kurzbefehl, `openssl rand -base64 32`. Ohne nimmt `/api/readlater` nichts an. |
+   | `QUESTLOG_MOSS_API_KEY`      | Vorlesen: API-Schlüssel von MOSS (platform.moss.cn). Ohne bleibt Vorlesen aus; Aufträge warten. |
 
    Ändert sich das Passwort oder der Remember-me-Schlüssel, müssen sich alle Geräte neu anmelden.
    Ohne die drei VAPID-Variablen läuft die App, nur ohne Mitteilungen. Das Schlüsselpaar einmal
