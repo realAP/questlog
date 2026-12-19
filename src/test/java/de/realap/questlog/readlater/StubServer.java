@@ -7,7 +7,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Ein kleiner HTTP-Server auf einem freien Port, damit Tests nichts im Internet abrufen. */
 final class StubServer implements AutoCloseable {
@@ -15,6 +17,7 @@ final class StubServer implements AutoCloseable {
   private static final int STATUS_OK = 200;
   private final HttpServer server;
   private final List<String> seen = new ArrayList<>();
+  private final Set<String> paths = new HashSet<>();
 
   private StubServer(HttpServer server) {
     this.server = server;
@@ -27,7 +30,11 @@ final class StubServer implements AutoCloseable {
     return new StubServer(server);
   }
 
+  /** Antwortet unter {@code path}; eine frühere Antwort dort wird ersetzt. */
   StubServer answer(String path, int status, String contentType, String body) {
+    if (!paths.add(path)) {
+      server.removeContext(path);
+    }
     server.createContext(
         path,
         exchange -> {

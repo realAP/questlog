@@ -1,0 +1,8 @@
+#!/bin/sh
+if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 0; fi
+# Nur für Tests: tut so, als wäre es Claude Code. Speichert eine Beispielseite und antwortet mit JSON.
+cat > page.html <<'HTML'
+<html><body><nav><a>Start</a></nav><h1>Titel</h1><p>Erster   Absatz.</p>
+<div class="ad"><p>Werbung</p></div><p>Zweiter Absatz mit »Zitat«.</p><footer><p>Impressum</p></footer></body></html>
+HTML
+printf '%s' '{"type":"result","is_error":false,"result":"Fertig.\n{\"status\":\"ok\",\"file\":\"page.html\",\"blocks\":\"1-2,4\",\"language\":\"de\",\"title\":\"Titel\"}"}'

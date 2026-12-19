@@ -1,0 +1,66 @@
+package de.realap.questlog.readlater;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Adapter zum KI-Container (Prototyp, #86): Claude Code lädt die Seite selbst, wählt die Absätze
+ * des Artikels aus, und der Container setzt den Text wörtlich aus der Seite zusammen.
+ */
+@Component
+class ClaudeContainer implements ArticleSource {
+
+  private static final Duration CONNECT = Duration.ofSeconds(5);
+
+  private final RestClient client;
+
+  ClaudeContainer(KiProperties properties) {
+    var factory =
+        new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(CONNECT).build());
+    factory.setReadTimeout(properties.timeout());
+    this.client =
+        RestClient.builder()
+            .baseUrl(properties.enabled() ? properties.url() : "http://localhost")
+            .requestFactory(factory)
+            .build();
+  }
+
+  /**
+   * Antwort des Containers.
+   *
+   * @param status ok, partial oder failed
+   * @param text der Text
+   * @param language Sprache
+   * @param note Hinweis
+   */
+  record Answer(String status, String text, String language, String note) {}
+
+  @Override
+  public Article extract(String url) {
+    Answer answer;
+    try {
+      answer = client.post().uri("/extract").body(Map.of("url", url)).retrieve().body(Answer.class);
+    } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
+      // Container aus, Claude nicht angemeldet oder am Limit: liegt nicht am Artikel.
+      throw new Unavailable("KI-Container nicht erreichbar", e);
+    } catch (RestClientException e) {
+      return new Article(TextStatus.FAILED, "", null, "Auftrag fehlgeschlagen");
+    }
+    if (answer == null) {
+      return new Article(TextStatus.FAILED, "", null, "Leere Antwort");
+    }
+    TextStatus status = TextStatus.fromContainer(answer.status());
+    String text = answer.text() == null ? "" : answer.text().strip();
+    if (text.isEmpty() && status != TextStatus.FAILED) {
+      status = TextStatus.FAILED;
+    }
+    return new Article(status, text, answer.language(), answer.note());
+  }
+}

@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { blocks, cut, list, parseRanges } from './tools/blocks.mjs';
+
+const HTML = `<html><head><script>var x</script></head><body>
+<nav><ul><li>Start</li></ul></nav><h1>Über  Queues</h1>
+<article><p>Erster <b>Absatz</b>.</p><ul><li><p>Punkt eins</p></li><li>Punkt zwei</li></ul>
+<p>  </p><p>Letzter Absatz »wörtlich«.</p></article></body></html>`;
+
+test('zerlegt in innerste Absätze, ohne Leeres und Skripte', () => {
+  assert.deepEqual(
+    blocks(HTML).map((b) => b.text),
+    ['Start', 'Über Queues', 'Erster Absatz.', 'Punkt eins', 'Punkt zwei', 'Letzter Absatz »wörtlich«.'],
+  );
+});
+
+test('Vorschau nummeriert ab 1', () => {
+  assert.match(list(HTML), /^\[1\] <li> Start\n\[2\] <h1> Über Queues/);
+});
+
+test('cut setzt genau die gewählten Absätze wörtlich zusammen', () => {
+  assert.equal(cut(HTML, '2-3,6'), 'Über Queues\n\nErster Absatz.\n\nLetzter Absatz »wörtlich«.');
+});
+
+test('Bereiche: sortiert, ohne Doppelte, außerhalb wird ignoriert', () => {
+  assert.deepEqual(parseRanges('5,1-2,2,99', 6), [1, 2, 5]);
+  assert.throws(() => parseRanges('1;3', 6));
+});
+
+test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async () => {
+  process.env.CLAUDE_BIN = new URL('./fake-claude.sh', import.meta.url).pathname;
+  const { server } = await import(`./server.mjs?${Date.now()}`);
+  await new Promise((r) => server.listen(0, r));
+  const { port } = server.address();
+  try {
+    const res = await fetch(`http://localhost:${port}/extract`, {
+      method: 'POST',
+      body: JSON.stringify({ url: 'https://example.org/a' }),
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      status: 'ok',
+      text: 'Titel\n\nErster Absatz.\n\nZweiter Absatz mit »Zitat«.',
+      language: 'de',
+      title: 'Titel',
+      note: null,
+    });
+    process.env.FAKE_LOGGED_OUT = '1';
+    const out = await fetch(`http://localhost:${port}/extract`, {
+      method: 'POST',
+      body: JSON.stringify({ url: 'https://example.org/b' }),
+    });
+    delete process.env.FAKE_LOGGED_OUT;
+    assert.equal(out.status, 503);
+    const bad = await fetch(`http://localhost:${port}/extract`, { method: 'POST', body: '{"url":"file:///etc/passwd"}' });
+    assert.equal(bad.status, 400);
+  } finally {
+    server.close();
+  }
+});

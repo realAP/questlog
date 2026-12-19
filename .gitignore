@@ -8,3 +8,5 @@ target/
 # Testläufe von tts-scripts: Texte, Audio, Log und gemerkte Aufträge bleiben lokal.
 tts-scripts/*
 !tts-scripts/moss-tts.sh
+# Container ki: Abhängigkeiten kommen per npm ci.
+ki/node_modules/

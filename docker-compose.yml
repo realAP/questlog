@@ -18,12 +18,25 @@ services:
       QUESTLOG_READLATER_TOKEN: ${QUESTLOG_READLATER_TOKEN:-}
       # Vorlesen über MOSS. Leer gelassen bleibt Vorlesen aus.
       QUESTLOG_MOSS_API_KEY: ${QUESTLOG_MOSS_API_KEY:-}
+      # KI-Container (Prototyp), zieht den Artikeltext heraus.
+      QUESTLOG_KI_URL: http://ki:8090
     volumes:
       # Fertige Vorlese-Dateien (MP3), damit sie einen Neustart überstehen.
       - questlog-audio:/app/data
+    networks: [default, ki]
     depends_on:
       db:
         condition: service_healthy
+
+  # Prototyp (#86): Claude Code im Container. Lädt Seiten aus dem Internet, sieht aber die Datenbank
+  # nicht: Er hängt nur im Netz „ki“, das er mit der App teilt. Von außen nicht erreichbar.
+  ki:
+    build: ./ki
+    restart: unless-stopped
+    environment:
+      # Aus `claude setup-token`. Leer gelassen startet der Container, jeder Auftrag scheitert.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    networks: [ki]
 
   db:
     image: postgres:18-alpine
@@ -39,6 +52,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+networks:
+  ki:
 
 volumes:
   questlog-db:

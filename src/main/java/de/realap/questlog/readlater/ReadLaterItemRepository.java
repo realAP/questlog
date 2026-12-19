@@ -58,4 +58,17 @@ interface ReadLaterItemRepository
       "update ReadLaterItem i set i.archivedAt = :now"
           + " where i.readAt is null and i.archivedAt is null and i.savedAt < :cutoff")
   int archiveSavedBefore(@Param("cutoff") Instant cutoff, @Param("now") Instant now);
+
+  /** Der neueste offene Eintrag ohne Artikeltext, gespeichert vor {@code before}. */
+  @Query(
+      value =
+          """
+          select * from read_later_item
+          where text_status is null and deleted_at is null
+            and read_at is null and archived_at is null and saved_at < :before
+          order by saved_at desc
+          limit 1
+          """,
+      nativeQuery = true)
+  Optional<ReadLaterItem> nextWithoutText(@Param("before") Instant before);
 }

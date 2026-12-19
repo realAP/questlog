@@ -2,6 +2,8 @@ package de.realap.questlog.readlater;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,6 +29,8 @@ import org.hibernate.annotations.SQLRestriction;
  * <p>Gelöschte Einträge bleiben bis zur Nacht stehen, damit „Rückgängig“ geht. {@link
  * SQLRestriction} blendet sie überall aus, wo JPA lädt.
  */
+// Eine Zeile der Tabelle; die Spalten für den Artikeltext gehören dazu.
+@SuppressWarnings("PMD.TooManyFields")
 @Entity
 @DynamicUpdate
 @SQLRestriction("deleted_at is null")
@@ -62,6 +66,24 @@ class ReadLaterItem {
 
   @Column(name = "deleted_at")
   private Instant deletedAt;
+
+  @Column(name = "content_snapshot")
+  private String articleText;
+
+  @Column(name = "estimated_minutes")
+  private Integer readingMinutes;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "text_status")
+  private TextStatus textStatus;
+
+  @Column(name = "text_note")
+  private String textNote;
+
+  @Column(name = "text_attempts")
+  private int textAttempts;
+
+  private String language;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
   @SuppressWarnings("PMD.ImmutableField")
@@ -179,5 +201,47 @@ class ReadLaterItem {
   /** Artikel oder Video, abgeleitet aus der einheitlichen Adresse. */
   ItemKind getKind() {
     return ItemKind.from(normalizedUrl);
+  }
+
+  /** Der herausgezogene Artikeltext, falls es ihn gibt. */
+  String getArticleText() {
+    return articleText;
+  }
+
+  /** Lesezeit in Minuten, falls bekannt. */
+  Integer getReadingMinutes() {
+    return readingMinutes;
+  }
+
+  TextStatus getTextStatus() {
+    return textStatus;
+  }
+
+  String getTextNote() {
+    return textNote;
+  }
+
+  /** Sprache des Artikels als ISO-Code, falls erkannt. */
+  String getLanguage() {
+    return language;
+  }
+
+  /** Merkt sich das Ergebnis. */
+  void storeText(TextStatus status, String text, String lang, String note, Integer minutes) {
+    this.textStatus = status;
+    this.articleText = text;
+    this.language = lang;
+    this.textNote = note;
+    this.readingMinutes = minutes;
+  }
+
+  /**
+   * Zählt einen Fehlschlag.
+   *
+   * @return ob damit alle Versuche aufgebraucht sind
+   */
+  boolean failedText(int maxAttempts) {
+    textAttempts++;
+    return textAttempts >= maxAttempts;
   }
 }
