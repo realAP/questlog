@@ -25,6 +25,9 @@ const ALLOWED = [
 ];
 const DENIED = ['WebFetch', 'WebSearch', 'Edit', 'Write', 'NotebookEdit'];
 
+// Liegt nicht am Artikel: Dann soll Questlog später noch einmal fragen, statt aufzugeben.
+const AUTH = /not logged in|login|auth|credit|rate limit|overloaded|401|429|529/i;
+
 let queue = Promise.resolve();
 
 /** Das letzte JSON-Objekt in Claudes Antwort. */
@@ -40,6 +43,16 @@ export function lastJson(text) {
     }
   }
   throw new Error('Keine JSON-Antwort von Claude');
+}
+
+/** Was Claude gemeldet hat: Die Meldung steht im JSON der Hülle, auch wenn der Lauf scheitert. */
+function reason(out) {
+  try {
+    const wrapper = JSON.parse(out);
+    return [wrapper.result, wrapper.terminal_reason].filter(Boolean).join(' / ');
+  } catch {
+    return String(out).trim().slice(0, 300) || null;
+  }
 }
 
 /** Eine Zeile im Log, mit Uhrzeit, damit sich ein Auftrag im Nachhinein nachvollziehen lässt. */
@@ -63,7 +76,13 @@ function runClaude(task, dir, tools) {
     child.on('error', fail);
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code !== 0) return fail(new Error(`claude beendet mit ${code}: ${err.slice(0, 300)}`));
+      if (code !== 0) {
+        // Claude schreibt den Grund (401, Limit, Modell) nach stdout, nicht nach stderr.
+        const said = reason(out) ?? err.trim() ?? '';
+        const e = new Error(`claude beendet mit ${code}: ${said.slice(0, 300) || 'ohne Meldung'}`);
+        e.unavailable = AUTH.test(said);
+        return fail(e);
+      }
       try {
         const wrapper = JSON.parse(out);
         // Was der Durchlauf gekostet hat: Runden, Dauer, Dollar. Steht so in Claudes Antwort.
@@ -75,8 +94,7 @@ function runClaude(task, dir, tools) {
         if (DEBUG) log(`claude sagt: ${String(wrapper.result).slice(0, 2000)}`);
         if (wrapper.is_error) {
           const e = new Error(`claude: ${String(wrapper.result).slice(0, 300)}`);
-          // Ohne Anmeldung liegt es nicht am Artikel: Questlog soll später noch einmal fragen.
-          e.unavailable = /not logged in|login|auth|credit|rate limit|overloaded/i.test(String(wrapper.result));
+          e.unavailable = AUTH.test(String(wrapper.result));
           return fail(e);
         }
         done(String(wrapper.result));
