@@ -133,6 +133,13 @@ class ItemController {
     return REDIRECT + ReadLaterRoutes.item(itemId);
   }
 
+  @PostMapping(ITEM + "/text/nochmal")
+  String retryText(@PathVariable long itemId, RedirectAttributes redirect) {
+    texts.retry(itemId);
+    redirect.addFlashAttribute(TOAST, Toast.plain("Wird noch einmal versucht"));
+    return REDIRECT + ReadLaterRoutes.item(itemId);
+  }
+
   @PostMapping(ITEM + "/tags")
   @ResponseBody
   List<String> addTag(@PathVariable long itemId, @RequestParam String name) {

@@ -258,10 +258,15 @@ class ReadLaterItem {
   }
 
   /** Der User hat Text eingefügt: Der wird geputzt und ersetzt, was bisher da war. */
-  // Zurück auf Anfang heißt hier wirklich: nichts da, nicht „leer“.
-  @SuppressWarnings("PMD.NullAssignment")
   void pasteText(String raw) {
     this.pastedText = raw;
+    retryText();
+  }
+
+  /** Von vorn: Der nächste Durchlauf holt den Text neu, als wäre nie etwas versucht worden. */
+  // Zurück auf Anfang heißt hier wirklich: nichts da, nicht „leer“.
+  @SuppressWarnings("PMD.NullAssignment")
+  void retryText() {
     this.textStatus = null;
     this.textNote = null;
     this.textAttempts = 0;

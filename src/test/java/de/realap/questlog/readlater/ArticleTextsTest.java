@@ -136,6 +136,24 @@ class ArticleTextsTest {
     assertThat(items.findById(itemId).orElseThrow().getTextStatus()).isNull();
   }
 
+  /** Der Knopf „Nochmal versuchen“: aufgegeben heißt nicht endgültig. */
+  @Test
+  void retryingFetchesTheTextAgain() {
+    container.answer(EXTRACT, 502, JSON, "{\"error\":\"kaputt\"}");
+    long itemId = save("https://blog.dev/nochmal");
+    for (int i = 0; i < 3; i++) {
+      texts.next();
+    }
+    assertThat(items.findById(itemId).orElseThrow().getTextStatus()).isEqualTo(TextStatus.FAILED);
+
+    texts.retry(itemId);
+    container.answer(
+        EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Jetzt da.\",\"language\":\"de\"}");
+
+    assertThat(texts.next()).isTrue();
+    assertThat(items.findById(itemId).orElseThrow().getArticleText()).isEqualTo("Jetzt da.");
+  }
+
   @Test
   void skipsVideosWithoutAskingTheContainer() {
     long itemId = save("https://www.youtube.com/watch?v=dQw4w9WgXcQ");

@@ -17,6 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Artikel umgezogen hat. Während Claude arbeitet (bis zu Minuten), ist keine Transaktion offen;
  * gespeichert wird danach in einer kurzen, die den Eintrag frisch lädt.
  */
+// Eine Kette mit vielen kleinen Schritten: holen, putzen, melden, speichern, neu versuchen.
+@SuppressWarnings("PMD.TooManyMethods")
 @Service
 class ArticleTexts {
 
@@ -85,6 +87,13 @@ class ArticleTexts {
             .pasteText(capped));
     LOG.info(
         "Eintrag {}: Text eingefügt, {} Zeichen, kommt gleich zum Putzen", itemId, capped.length());
+  }
+
+  /** Noch einmal versuchen, wenn das Holen an der Technik gescheitert ist. */
+  void retry(long itemId) {
+    transaction.executeWithoutResult(status ->
+        items.findById(itemId).orElseThrow(() -> new NotFound("Eintrag " + itemId)).retryText());
+    LOG.info("Eintrag {}: Text wird noch einmal geholt", itemId);
   }
 
   /**

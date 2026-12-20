@@ -137,8 +137,16 @@
         </th:block>
         <!-- Rettungsweg, wenn sich der Artikel nicht holen lässt: Rohtext rein, die KI putzt ihn.
              Eigenes x-data, weil die Player-Komponente hier „open“ schon belegt. -->
+        <!-- Kein Text zu holen: erst noch einmal versuchen (oft hakt nur die Technik), sonst einfügen -->
+        <form th:if="${voice.noText()}" method="post" class="mt-3"
+              th:action="@{/read-later/{id}/text/nochmal(id=${it.itemId})}">
+          <button type="submit" class="rl-paste">
+            <svg th:replace="~{fragments/icons :: again('')}"></svg>Nochmal versuchen
+          </button>
+        </form>
         <div th:unless="${it.video}" x-data="{ paste: false }" @keydown.escape.window="paste = false">
-          <button type="button" class="rl-paste mt-3"
+          <button type="button" class="rl-paste"
+                  th:classappend="${voice.noText()} ? 'mt-2' : 'mt-3'"
                   @click="paste = true; $nextTick(() => document.querySelector('[data-sheet=paste] textarea')?.focus())">
             <svg th:replace="~{fragments/icons :: doc('')}"></svg>
             <span th:text="${voice.hasText()} ? 'Text ersetzen' : 'Text selbst einfügen'">Text selbst einfügen</span>

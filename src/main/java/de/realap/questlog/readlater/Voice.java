@@ -10,6 +10,8 @@ import java.util.List;
  * @param line Zeile unter „Vorlesen“: Zustand, bei fertigem Audio die Länge oder Restzeit
  * @param shown ob es die Kachel gibt (bei Videos nicht)
  * @param hasText ob es Artikeltext zum Ansehen gibt
+ * @param noText ob das Holen des Textes aufgegeben wurde; dann hilft nur neu versuchen oder
+ *     einfügen
  * @param waiting ob der Artikeltext noch geholt wird
  * @param fresh ob das Audio erst erzeugt werden muss
  * @param busy ob das Audio gerade erzeugt wird
@@ -25,6 +27,7 @@ record Voice(
     String line,
     boolean shown,
     boolean hasText,
+    boolean noText,
     boolean waiting,
     boolean fresh,
     boolean busy,
@@ -109,6 +112,7 @@ record Voice(
         progress == null ? line(state, seconds, position) : progress,
         state != State.NONE,
         state != State.NONE && state != State.WAITING && state != State.NO_TEXT,
+        state == State.NO_TEXT,
         state == State.WAITING,
         state == State.NEW,
         busy,
