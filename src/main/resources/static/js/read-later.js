@@ -174,7 +174,13 @@
       const sec = String(all % 60).padStart(2, '0');
       return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
     };
-    Alpine.data('listen', () => ({
+    // Der Player gehört zur Seite, nicht zum Detail: Das Audio liegt als eigenes Objekt im Store und
+    // überlebt deshalb jeden Seitenwechsel (htmx tauscht nur den Inhalt). Wer gerade läuft, bleibt
+    // laufen, auch wenn man einen anderen Artikel aufmacht; die kleine Leiste führt zurück.
+    Alpine.store('listen', {
+      item: '',
+      title: '',
+      href: '',
       open: false,
       ask: false,
       playing: false,
@@ -185,12 +191,12 @@
       total: 0,
       speed: Number(localStorage.getItem('rl-speed')) || 1,
       saved: -1,
+      audio: null,
       clock,
       init() {
-        this.item = this.$el.dataset.item;
-        this.title = this.$el.dataset.title;
-        const audio = this.$refs.audio;
-        if (!audio) return;
+        const audio = new Audio();
+        audio.preload = 'none';
+        this.audio = audio;
         audio.addEventListener('loadedmetadata', () => {
           if (Number.isFinite(audio.duration)) this.total = audio.duration;
           if (this.pos > 0 && this.pos < this.total - 1) audio.currentTime = this.pos;
@@ -203,15 +209,24 @@
         audio.addEventListener('pause', () => { this.playing = false; this.save(); });
         audio.addEventListener('ended', () => { this.playing = false; this.pos = 0; this.save(); });
         window.addEventListener('pagehide', () => this.save(true));
-        this.$watch('open', (value) => { if (value) this.$nextTick(() => this.marquee()); });
       },
-      // Die Kachel ist da (beim Laden oder nachdem htmx sie getauscht hat)
-      // Die Kachel ist fertig (beim Laden oder nachdem htmx sie getauscht hat).
-      // Eine andere Fassung bringt eigene Datei, Länge und Position mit.
+      // Gehört dieser Eintrag zu dem, was gerade geladen ist?
+      mine(item) {
+        return String(item) === String(this.item);
+      },
+      // Läuft etwas, das woanders hingehört? Dann zeigt die Seite die kleine Leiste.
+      elsewhere(item) {
+        return Boolean(this.item) && Boolean(this.src) && !this.mine(item);
+      },
+      // Die Kachel eines Artikels ist fertig (beim Laden oder nachdem htmx sie getauscht hat).
+      // Ein anderer Artikel darf das Laufende nicht verdrängen; eine andere Fassung schon.
       arrive(data) {
-        if (data.kind !== this.kind) {
-          this.$refs.audio.pause();
-          this.$refs.audio.removeAttribute('src');
+        if (this.elsewhere(data.item) && this.playing) return;
+        if (!this.mine(data.item) || data.kind !== this.kind) {
+          if (!this.mine(data.item)) this.stop();
+          this.item = data.item;
+          this.title = data.title;
+          this.href = data.href;
           this.kind = data.kind;
           this.src = data.src;
           this.total = Number(data.seconds) || 0;
@@ -220,30 +235,58 @@
           if (this.autoplay) { this.autoplay = false; this.open = true; this.play(); }
           return;
         }
+        this.title = data.title;
+        this.href = data.href;
         if (data.seconds && !this.total) this.total = Number(data.seconds);
         if (!this.playing && data.position) this.pos = Number(data.position);
       },
       // Kachel noch nicht fertig, etwa nach dem Wechsel auf eine neue Fassung: Player zu.
-      away() {
+      away(item) {
+        if (!this.mine(item)) return;
         if (this.open) this.hide();
         this.kind = '';
+        this.src = '';
         this.autoplay = false;
       },
+      // Alles stehen lassen: anderer Artikel, oder die kleine Leiste wird weggetippt
+      stop() {
+        this.audio.pause();
+        this.audio.removeAttribute('src');
+        this.audio.load();
+        this.open = false;
+        this.playing = false;
+      },
+      close() {
+        this.save();
+        this.stop();
+        this.item = '';
+        this.title = '';
+        this.kind = '';
+        this.src = '';
+        this.pos = 0;
+        this.total = 0;
+      },
       // Fassung wählen (Sheet oder Player); die Kachel kommt frisch vom Server
-      choose(kind) {
+      choose(item, kind) {
         this.ask = false;
-        window.htmx.ajax('POST', `/read-later/${this.item}/vorlesen?fassung=${kind}`, { target: '#rl-tiles', swap: 'outerHTML' });
+        window.htmx.ajax('POST', `/read-later/${item}/vorlesen?fassung=${kind}`, { target: '#rl-tiles', swap: 'outerHTML' });
       },
       switchTo(kind) {
         if (kind === this.kind) return;
         this.save();
         this.autoplay = true;
-        this.choose(kind);
+        this.choose(this.item, kind);
       },
-      line() {
+      line(item) {
+        if (!this.mine(item)) return '';
         if (this.open) return `${clock(this.pos)} / ${clock(this.total)}`;
         if (this.pos > 0 && this.pos < this.total) return `noch ${clock(this.total - this.pos)}`;
         return this.total ? clock(this.total) : 'bereit';
+      },
+      // Zeile der kleinen Leiste: wo wir stehen, wie lang, welche Fassung
+      miniLine() {
+        const kind = this.kind === 'GERMAN' ? 'Deutsch' : 'Original';
+        return `${clock(this.pos)} / ${clock(this.total)} · ${kind}`;
       },
       percent() {
         return this.total ? Math.min(100, (this.pos / this.total) * 100) : 0;
@@ -251,16 +294,16 @@
       speedText() {
         return `${String(this.speed).replace('.', ',')}×`;
       },
-      toggle() {
-        if (this.open) this.hide();
+      toggle(item) {
+        if (this.open && this.mine(item)) this.hide();
         else { this.open = true; this.play(); }
       },
       hide() {
-        this.$refs.audio.pause();
+        this.audio.pause();
         this.open = false;
       },
       play() {
-        const audio = this.$refs.audio;
+        const audio = this.audio;
         if (!audio.getAttribute('src')) {
           audio.src = this.src;
           this.media();
@@ -269,22 +312,21 @@
         audio.play().catch(() => { this.playing = false; });
       },
       playPause() {
-        if (this.$refs.audio.paused) this.play();
-        else this.$refs.audio.pause();
+        if (this.audio.paused) this.play();
+        else this.audio.pause();
       },
       skip(seconds) {
         this.seek(this.pos + seconds);
       },
       seek(seconds) {
-        const audio = this.$refs.audio;
         const to = Math.max(0, Math.min(this.total || 0, seconds));
         this.pos = to;
-        if (audio.getAttribute('src') && audio.readyState > 0) audio.currentTime = to;
+        if (this.audio.getAttribute('src') && this.audio.readyState > 0) this.audio.currentTime = to;
         this.save();
       },
-      grab(event) {
-        const bar = this.$refs.scrub.getBoundingClientRect();
-        const at = (x) => this.seek(((x - bar.left) / bar.width) * this.total);
+      grab(event, bar) {
+        const box = bar.getBoundingClientRect();
+        const at = (x) => this.seek(((x - box.left) / box.width) * this.total);
         at(event.clientX);
         const move = (e) => at(e.clientX);
         const up = () => {
@@ -297,7 +339,7 @@
       faster() {
         this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length];
         localStorage.setItem('rl-speed', this.speed);
-        this.$refs.audio.playbackRate = this.speed;
+        this.audio.playbackRate = this.speed;
       },
       save(leaving = false) {
         const seconds = Math.floor(this.pos);
@@ -310,26 +352,33 @@
           body: new URLSearchParams({ seconds, fassung: this.kind }),
         }).catch(() => { this.saved = -1; });
       },
-      // Langer Titel läuft langsam hin und her, statt abgeschnitten zu werden
-      marquee() {
-        const box = this.$refs.marquee;
-        const text = box && box.firstElementChild;
-        if (!text) return;
+      // Sperrbildschirm und Kopfhörertasten
+      media() {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.metadata = new window.MediaMetadata({ title: this.title, artist: 'Questlog · Vorlesen' });
+        navigator.mediaSession.setActionHandler('play', () => this.play());
+        navigator.mediaSession.setActionHandler('pause', () => this.audio.pause());
+        navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
+        navigator.mediaSession.setActionHandler('seekforward', () => this.skip(15));
+      },
+    });
+
+    // Langer Titel im Player läuft langsam hin und her, statt abgeschnitten zu werden
+    Alpine.data('marquee', () => ({
+      init() {
+        this.$nextTick(() => this.run());
+        this.$watch('$store.listen.open', () => this.$nextTick(() => this.run()));
+      },
+      run() {
+        const box = this.$el;
+        const text = box.firstElementChild;
+        if (!text || !box.clientWidth) return;
         const over = text.scrollWidth - box.clientWidth;
         box.classList.toggle('rl-run', over > 0);
         if (over > 0) {
           box.style.setProperty('--x', `${-over - 18}px`);
           box.style.setProperty('--d', `${Math.max(6, over / 18)}s`);
         }
-      },
-      // Sperrbildschirm und Kopfhörertasten
-      media() {
-        if (!('mediaSession' in navigator)) return;
-        navigator.mediaSession.metadata = new window.MediaMetadata({ title: this.title, artist: 'Questlog · Vorlesen' });
-        navigator.mediaSession.setActionHandler('play', () => this.play());
-        navigator.mediaSession.setActionHandler('pause', () => this.$refs.audio.pause());
-        navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
-        navigator.mediaSession.setActionHandler('seekforward', () => this.skip(15));
       },
     }));
 

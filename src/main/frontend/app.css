@@ -378,6 +378,25 @@
   .rl-vt.rl-bad { background: color-mix(in oklch, var(--color-error) 14%, var(--color-base-200)); }
   .rl-vt.rl-bad .rl-vi { color: var(--color-error); }
 
+  /* Vorlesen: kleine Leiste, wenn das Laufende woanders hingehört (Entwurf 24) */
+  .rl-mini { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px;
+    padding: 8px 10px 10px 14px; border-radius: 16px; background: var(--color-base-100);
+    border: 1px solid var(--color-base-300); box-shadow: 0 6px 24px rgb(0 0 0 / .14); }
+  @media (prefers-color-scheme: dark) { .rl-mini { background: oklch(27% 0.01 70); } }
+  .rl-mini .rl-mt { flex: 1; min-width: 0; margin-right: 4px; color: inherit; text-decoration: none; }
+  .rl-mini .rl-mt b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-mini .rl-mt small { font-size: 12px; color: var(--rl-mu); }
+  .rl-mini .rl-pp { width: 40px; height: 40px; }
+  .rl-mini .rl-pp svg { width: 18px; height: 18px; }
+  .rl-mini .rl-ms { min-width: 38px; height: 40px; padding: 0; }
+  .rl-mini .rl-mx { min-width: 36px; height: 36px; padding: 0; margin-left: -2px; }
+  .rl-mini .rl-mx svg { width: 18px; height: 18px; }
+  .rl-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; background: var(--color-base-300); }
+  .rl-prog i { display: block; height: 100%; background: var(--color-primary); }
+  @media (min-width: 900px) { .rl-mini { left: auto; right: 24px; width: 420px; } }
+  /* Platz unten, damit die Leiste nichts verdeckt */
+  .rl-has-mini .rl-panel, .rl-has-mini .rl-left { padding-bottom: 84px; }
+
   /* Vorlesen: Player unten, über „Gelesen“ */
   .rl-dock { flex: none; margin-top: 10px; padding: 10px 12px 8px; border-radius: 18px; background: var(--color-base-100); border: 1px solid var(--color-base-300); box-shadow: 0 6px 24px rgb(0 0 0 / .10); }
   @media (prefers-color-scheme: dark) { .rl-dock { background: oklch(27% 0.01 70); } }

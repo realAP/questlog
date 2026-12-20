@@ -101,7 +101,7 @@ class ListenTest {
     giveText("en");
 
     mvc.perform(get(detail))
-        .andExpect(content().string(containsString("@click=\"ask = true\"")))
+        .andExpect(content().string(containsString("@click=\"$store.listen.ask = true\"")))
         .andExpect(content().string(containsString(">Auf Deutsch</button>")))
         .andExpect(content().string(containsString(">Im Original (Englisch)</button>")));
     vorlesen(null).andExpect(content().string(containsString("erst erzeugen")));
@@ -166,6 +166,18 @@ class ListenTest {
                 .with(csrf()))
         .andExpect(status().isNoContent());
     mvc.perform(get(detail)).andExpect(content().string(containsString(">noch 13:30</small>")));
+  }
+
+  /** Der Player gehört der Seite, nicht dem Detail: Nur so läuft er beim Artikelwechsel weiter. */
+  @Test
+  void everyPageCarriesThePlayerBar() throws Exception {
+    giveText("de");
+
+    for (String url : new String[] {"/read-later", detail}) {
+      mvc.perform(get(url))
+          .andExpect(content().string(containsString("class=\"rl-mini\"")))
+          .andExpect(content().string(containsString("hx-boost=\"true\"")));
+    }
   }
 
   @Test

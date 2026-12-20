@@ -4,7 +4,10 @@
 <body class="bg-base-100 text-base-content">
 
 <!-- Handy: Liste oder Detail. Desktop ab 900 px: Liste links, rechts Detail oder Tags. -->
-<div class="rl" x-data="readLater" th:data-tag-names="${#strings.listJoin(tagNames, '&#10;')}">
+<div class="rl" x-data="readLater" th:data-tag-names="${#strings.listJoin(tagNames, '&#10;')}"
+     th:with="pageItem=${panel == 'detail' and selected != null} ? ${selected.itemId} : ''"
+     th:data-page-item="${pageItem}" hx-boost="true"
+     :class="$store.listen.elsewhere($root.dataset.pageItem) && 'rl-has-mini'">
 
   <!-- ================= Liste ================= -->
   <section class="rl-col rl-left" th:classappend="${panel != 'empty'} ? 'rl-hide-phone'" data-label="Liste">
@@ -47,7 +50,7 @@
           <div th:unless="${r.read}" class="rl-swipe" aria-hidden="true"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</div>
           <div class="rl-inner">
             <span class="rl-type" th:title="${r.video} ? 'Video' : 'Artikel'"><svg th:replace="~{fragments/icons :: ${r.video ? 'play' : 'doc'}('')}"></svg></span>
-            <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false">
+            <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false" hx-boost="false">
               <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
                  th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
               <span th:if="${!#strings.isEmpty(r.readingTime) or r.timePending or !#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
@@ -112,8 +115,7 @@
     </div>
 
     <!-- Detail (B): Karte mit Öffnen, HN-Pille, Platz für die Zusammenfassung, Tags, unten Gelesen -->
-    <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail"
-         x-data="listen" th:data-item="${it.itemId}" th:data-title="${it.title}">
+    <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail">
       <div class="rl-bar rl-phone-only">
         <a class="rl-nav" th:href="${listUrl}">
           <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</th:block></a>
@@ -126,11 +128,11 @@
           </p>
           <h2 class="rl-dtitle" th:classappend="${it.loading} ? 'rl-loading'"
               th:text="${it.loading} ? 'Titel wird geladen …' : ${it.title}">Titel</h2>
-          <a class="rl-open" th:href="${it.url}" target="_blank" rel="noopener noreferrer">
+          <a class="rl-open" th:href="${it.url}" target="_blank" rel="noopener noreferrer" hx-boost="false">
             <svg th:replace="~{fragments/icons :: external('')}"></svg>Öffnen</a>
         </div>
         <p th:if="${it.read}" class="rl-readnote"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</p>
-        <th:block th:with="tileItem=${it.itemId}, hnUrl=${it.hnUrl}">
+        <th:block th:with="tileItem=${it.itemId}, tileTitle=${it.title}, hnUrl=${it.hnUrl}">
           <div th:replace="~{readlater/fragments :: tiles}"></div>
         </th:block>
         <!-- Rettungsweg, wenn sich der Artikel nicht holen lässt: Rohtext rein, die KI putzt ihn.
@@ -183,45 +185,47 @@
           </template>
         </div>
       </div>
-      <!-- Player unten: kommt erst, wenn man auf „Vorlesen“ tippt; ⌄ oder die Kachel blendet ihn aus -->
-      <div th:if="${voice.shown()}" class="rl-dock" x-show="open" x-cloak>
-        <audio x-ref="audio" preload="none"></audio>
+      <!-- Player unten: kommt erst, wenn man auf „Vorlesen“ tippt; ⌄ oder die Kachel blendet ihn aus.
+           Er gehört dem Artikel, der gerade läuft – deshalb überall $store.listen. -->
+      <div th:if="${voice.shown()}" class="rl-dock" x-cloak th:data-item="${it.itemId}"
+           x-data="{ mine: $el.dataset.item }" x-show="$store.listen.open && $store.listen.mine(mine)">
         <div class="rl-dhead">
-          <div class="rl-mq" x-ref="marquee"><span th:text="${it.title}">Titel</span></div>
-          <button type="button" class="rl-cb rl-dx" @click="hide()" aria-label="Player ausblenden">
+          <div class="rl-mq" x-data="marquee"><span x-text="$store.listen.title" th:text="${it.title}">Titel</span></div>
+          <button type="button" class="rl-cb rl-dx" @click="$store.listen.hide()" aria-label="Player ausblenden">
             <svg th:replace="~{fragments/icons :: down('')}"></svg></button>
         </div>
-        <div class="rl-scrub" x-ref="scrub" @pointerdown="grab($event)" role="slider" aria-label="Position"
-             :aria-valuenow="Math.round(pos)" aria-valuemin="0" :aria-valuemax="Math.round(total)" tabindex="0"
-             @keydown.left.prevent="skip(-15)" @keydown.right.prevent="skip(15)">
-          <div class="rl-track"><i :style="`width:${percent()}%`"></i><b :style="`left:${percent()}%`"></b></div>
+        <div class="rl-scrub" @pointerdown="$store.listen.grab($event, $el)" role="slider" aria-label="Position"
+             :aria-valuenow="Math.round($store.listen.pos)" aria-valuemin="0" :aria-valuemax="Math.round($store.listen.total)" tabindex="0"
+             @keydown.left.prevent="$store.listen.skip(-15)" @keydown.right.prevent="$store.listen.skip(15)">
+          <div class="rl-track"><i :style="`width:${$store.listen.percent()}%`"></i><b :style="`left:${$store.listen.percent()}%`"></b></div>
         </div>
-        <div class="rl-times"><span x-text="clock(pos)">0:00</span><span x-text="'−' + clock(total - pos)">−0:00</span></div>
+        <div class="rl-times"><span x-text="$store.listen.clock($store.listen.pos)">0:00</span><span x-text="'−' + $store.listen.clock($store.listen.total - $store.listen.pos)">−0:00</span></div>
         <div class="rl-ctl">
-          <button type="button" class="rl-cb rl-speed" @click="faster()" x-text="speedText()" aria-label="Tempo">1×</button>
-          <button type="button" class="rl-cb" @click="skip(-15)" aria-label="15 Sekunden zurück">
+          <button type="button" class="rl-cb rl-speed" @click="$store.listen.faster()" x-text="$store.listen.speedText()" aria-label="Tempo">1×</button>
+          <button type="button" class="rl-cb" @click="$store.listen.skip(-15)" aria-label="15 Sekunden zurück">
             <svg th:replace="~{fragments/icons :: back15('')}"></svg></button>
-          <button type="button" class="rl-pp" @click="playPause()" :aria-label="playing ? 'Pause' : 'Abspielen'">
-            <span class="rl-ico" x-show="!playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
-            <span class="rl-ico" x-show="playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+          <button type="button" class="rl-pp" @click="$store.listen.playPause()" :aria-label="$store.listen.playing ? 'Pause' : 'Abspielen'">
+            <span class="rl-ico" x-show="!$store.listen.playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+            <span class="rl-ico" x-show="$store.listen.playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
           </button>
-          <button type="button" class="rl-cb" @click="skip(15)" aria-label="15 Sekunden vor">
+          <button type="button" class="rl-cb" @click="$store.listen.skip(15)" aria-label="15 Sekunden vor">
             <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
           <div th:replace="~{readlater/fragments :: langs}"></div>
         </div>
       </div>
       <!-- Erstes Vorlesen eines Artikels, der nicht auf Deutsch ist: auf Deutsch oder im Original? -->
       <template th:if="${voice.versions().choose()}" x-teleport="body">
-        <div x-show="ask" x-cloak data-sheet="voice">
-          <div class="rl-shade" @click="ask = false"></div>
+        <div x-show="$store.listen.ask" x-cloak data-sheet="voice"
+             th:data-item="${it.itemId}" x-data="{ mine: $el.dataset.item }">
+          <div class="rl-shade" @click="$store.listen.ask = false"></div>
           <div class="rl-sheet" role="dialog" aria-label="Vorlesen">
             <span class="rl-grab"></span>
             <h3>Vorlesen</h3>
             <p class="rl-q15" th:text="${voice.versions().original()}
                 ? |Der Artikel ist auf ${voice.versions().originalName()}. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.|
                 : 'Die Sprache des Artikels kann nicht vorgelesen werden. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.'">Hinweis</p>
-            <button type="button" class="rl-btn rl-primary" @click="choose('GERMAN')">Auf Deutsch</button>
-            <button th:if="${voice.versions().original()}" type="button" class="rl-btn rl-soft" @click="choose('ORIGINAL')"
+            <button type="button" class="rl-btn rl-primary" @click="$store.listen.choose(mine, 'GERMAN')">Auf Deutsch</button>
+            <button th:if="${voice.versions().original()}" type="button" class="rl-btn rl-soft" @click="$store.listen.choose(mine, 'ORIGINAL')"
                     th:text="|Im Original (${voice.versions().originalName()})|">Im Original</button>
           </div>
         </div>
@@ -346,6 +350,27 @@
 
   <div th:if="${toast}" x-init="$store.toast.fromServer($el)" hidden
        th:data-text="${toast.text}" th:data-label="${toast.label}" th:data-url="${toast.url}" th:data-link="${toast.link}"></div>
+  <!-- Läuft etwas, das zu einem anderen Artikel gehört: kleine Leiste (Entwurf 24). Sie führt dorthin
+       zurück, spielt weiter und bleibt beim Wechseln stehen. -->
+  <div class="rl-mini" x-cloak x-show="$store.listen.elsewhere($root.dataset.pageItem)">
+    <a class="rl-mt" :href="$store.listen.href">
+      <b x-text="$store.listen.title">Titel</b>
+      <small x-text="$store.listen.miniLine()">0:00 / 0:00</small>
+    </a>
+    <button type="button" class="rl-cb rl-ms" @click="$store.listen.skip(-15)" aria-label="15 Sekunden zurück">
+      <svg th:replace="~{fragments/icons :: back15('')}"></svg></button>
+    <button type="button" class="rl-pp" @click="$store.listen.playPause()"
+            :aria-label="$store.listen.playing ? 'Pause' : 'Abspielen'">
+      <span class="rl-ico" x-show="!$store.listen.playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+      <span class="rl-ico" x-show="$store.listen.playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+    </button>
+    <button type="button" class="rl-cb rl-ms" @click="$store.listen.skip(15)" aria-label="15 Sekunden vor">
+      <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
+    <button type="button" class="rl-cb rl-mx" @click="$store.listen.close()" aria-label="Vorlesen beenden">
+      <svg th:replace="~{fragments/icons :: x('')}"></svg></button>
+    <div class="rl-prog"><i :style="`width:${$store.listen.percent()}%`"></i></div>
+  </div>
+
   <form th:if="${toast != null and toast.label != null and !toast.link}" id="rl-toast-action" method="post"
         th:action="${toast.url}" hidden>
     <input th:each="f : ${toast.fields}" type="hidden" th:name="${f.key}" th:value="${f.value}">

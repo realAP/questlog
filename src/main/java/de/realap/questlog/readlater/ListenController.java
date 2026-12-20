@@ -70,8 +70,10 @@ class ListenController {
   }
 
   private String render(long itemId, Voice voice, Model model) {
+    ReadLaterItem item = list.get(itemId);
     model.addAttribute("tileItem", itemId);
-    model.addAttribute("hnUrl", list.get(itemId).getHnUrl());
+    model.addAttribute("tileTitle", item.getTitle());
+    model.addAttribute("hnUrl", item.getHnUrl());
     model.addAttribute("voice", voice);
     model.addAttribute("oob", true);
     return FRAGMENT;
