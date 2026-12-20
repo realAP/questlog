@@ -110,6 +110,11 @@ class SpeechWorker implements DisposableBean {
   private void send(SpeechJob job) throws InterruptedException {
     job.sending(now());
     jobs.saveAndFlush(job);
+    LOG.info(
+        "Vorlese-Auftrag {} geht an MOSS: {} Zeichen {}",
+        job.getId(),
+        job.getText().length(),
+        job.getLanguage());
     try {
       MossClient.Task task = moss.submit(job.getText(), job.getLanguage());
       if (task.number() != null) {
@@ -143,6 +148,7 @@ class SpeechWorker implements DisposableBean {
   }
 
   private void later(SpeechJob job, MossClient.Task task) {
+    LOG.debug("Vorlese-Auftrag {} läuft noch bei MOSS, nächste Nachfrage folgt", job.getId());
     Duration after =
         task.retryAfter() == null ? DEFAULT_POLL : Duration.ofSeconds(task.retryAfter());
     job.retryAt(JobStatus.SUBMITTED, now().plus(after), null, now());
@@ -166,9 +172,7 @@ class SpeechWorker implements DisposableBean {
         outcome = "fehlgeschlagen";
       }
     }
-    if (LOG.isWarnEnabled()) {
-      LOG.warn("Vorlese-Auftrag {}: {}", job.getId(), outcome);
-    }
+    LOG.warn("Vorlese-Auftrag {}: {}", job.getId(), outcome);
     jobs.save(job);
   }
 
@@ -180,6 +184,7 @@ class SpeechWorker implements DisposableBean {
     try {
       Path dir = Files.createDirectories(properties.audioDir());
       Path part = dir.resolve(job.getId() + ".part");
+      LOG.info("Vorlese-Auftrag {}: MOSS ist fertig, Audio wird geladen", job.getId());
       download.fetch(URI.create(task.url()), part);
       Optional<Path> file = store(job, dir, part);
       if (file.isEmpty()) {
@@ -187,9 +192,11 @@ class SpeechWorker implements DisposableBean {
             JobStatus.SUBMITTED, now().plus(properties.pause()), "WAV unvollständig", now());
       } else {
         job.ready(String.valueOf(file.get().getFileName()), task.billedCharacters(), now());
-        if (LOG.isInfoEnabled()) {
-          LOG.info("Vorlese-Auftrag {} fertig: {} Zeichen", job.getId(), task.billedCharacters());
-        }
+        LOG.info(
+            "Vorlese-Auftrag {} fertig: {}, {} berechnete Zeichen",
+            job.getId(),
+            file.get().getFileName(),
+            task.billedCharacters());
       }
       jobs.save(job);
     } catch (MossException failure) {

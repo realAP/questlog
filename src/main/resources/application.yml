@@ -14,6 +14,11 @@ spring:
   thymeleaf:
     cache: true
 
+logging:
+  level:
+    # Standard INFO: eine Zeile je Schritt (Text holen, übersetzen, vorlesen).
+    # Für die Fehlersuche in Coolify QUESTLOG_LOG_LEVEL=DEBUG setzen.
+    de.realap.questlog: ${QUESTLOG_LOG_LEVEL:INFO}
 server:
   forward-headers-strategy: framework
   servlet:

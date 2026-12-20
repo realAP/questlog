@@ -64,6 +64,20 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
 
     const bad = await fetch(`http://localhost:${port}/extract`, { method: 'POST', body: '{"url":"file:///etc/passwd"}' });
     assert.equal(bad.status, 400);
+
+    const clean = await fetch(`http://localhost:${port}/clean`, {
+      method: 'POST',
+      body: JSON.stringify({ text: 'Menü Start\nErster Absatz.\n\nWerbung hier\nZweiter Absatz.' }),
+    });
+    assert.equal(clean.status, 200);
+    const cleaned = await clean.json();
+    assert.match(cleaned.text, /Erster Absatz\./);
+    assert.match(cleaned.text, /Zweiter Absatz\./);
+    assert.doesNotMatch(cleaned.text, /Werbung/);
+    assert.equal(cleaned.language, 'de');
+
+    const noRaw = await fetch(`http://localhost:${port}/clean`, { method: 'POST', body: '{"text":"  "}' });
+    assert.equal(noRaw.status, 400);
   } finally {
     server.close();
   }

@@ -8,6 +8,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 class Listening {
+
+  private static final Logger LOG = LoggerFactory.getLogger(Listening.class);
 
   private final ReadLaterItemRepository items;
   private final ListeningVersionRepository versions;
@@ -48,10 +52,14 @@ class Listening {
           .findByItemIdAndKind(itemId, kind.get())
           .ifPresentOrElse(
               version -> {
+                LOG.info("Eintrag {}: Fassung {} gewählt", itemId, kind.get());
                 version.choose(now);
                 retry(item, version);
               },
-              () -> versions.save(create(item, kind.get(), now)));
+              () -> {
+                LOG.info("Eintrag {}: Fassung {} wird neu angelegt", itemId, kind.get());
+                versions.save(create(item, kind.get(), now));
+              });
     }
     return voice(item);
   }

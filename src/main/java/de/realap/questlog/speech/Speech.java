@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.OptionalInt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class Speech {
+
+  private static final Logger LOG = LoggerFactory.getLogger(Speech.class);
 
   private final SpeechJobRepository jobs;
   private final SpeechProperties properties;
@@ -61,10 +65,21 @@ public class Speech {
     }
     Instant now = Instant.now(clock);
     String fingerprint = fingerprint(text, language);
+    Optional<SpeechJob> known = jobs.findByFingerprint(fingerprint);
     SpeechJob job =
-        jobs.findByFingerprint(fingerprint)
-            .orElseGet(() -> jobs.save(new SpeechJob(fingerprint, language, text, now)));
+        known.orElseGet(() -> jobs.save(new SpeechJob(fingerprint, language, text, now)));
+    if (known.isPresent()) {
+      // Derselbe Text wurde schon einmal gesprochen: MOSS bekommt ihn nicht noch einmal.
+      LOG.info(
+          "Vorlese-Auftrag {} wiederverwendet, {} Zeichen {} kosten nichts",
+          job.getId(),
+          text.length(),
+          language);
+    } else {
+      LOG.info("Vorlese-Auftrag {} angelegt: {} Zeichen {}", job.getId(), text.length(), language);
+    }
     if (job.getStatus() == JobStatus.FAILED) {
+      LOG.info("Vorlese-Auftrag {} war fehlgeschlagen, kommt noch einmal dran", job.getId());
       job.requeue(now);
     }
     return job.getId();

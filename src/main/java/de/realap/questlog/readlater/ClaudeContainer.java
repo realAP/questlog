@@ -16,7 +16,7 @@ import org.springframework.web.client.RestClientException;
  * (#91) geht über denselben Container.
  */
 @Component
-class ClaudeContainer implements ArticleSource, Translator {
+class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
 
   private static final Duration CONNECT = Duration.ofSeconds(5);
 
@@ -49,6 +49,33 @@ class ClaudeContainer implements ArticleSource, Translator {
    * @param text der deutsche Text
    */
   record Translation(String text) {}
+
+  /**
+   * Geputzter Rohtext.
+   *
+   * @param text der Artikel ohne Beiwerk
+   * @param language Sprache
+   * @param note Hinweis, falls nichts Brauchbares drin war
+   */
+  record Cleaned(String text, String language, String note) {}
+
+  @Override
+  public Article clean(String raw) {
+    Cleaned answer;
+    try {
+      answer = client.post().uri("/clean").body(Map.of("text", raw)).retrieve().body(Cleaned.class);
+    } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
+      throw new Unavailable("KI-Container nicht erreichbar", e);
+    } catch (RestClientException e) {
+      return new Article(TextStatus.FAILED, "", null, "Putzen fehlgeschlagen");
+    }
+    String text = answer == null || answer.text() == null ? "" : answer.text().strip();
+    if (text.isEmpty()) {
+      return new Article(
+          TextStatus.FAILED, "", null, answer == null ? "Leere Antwort" : answer.note());
+    }
+    return new Article(TextStatus.COMPLETE, text, answer.language(), answer.note());
+  }
 
   @Override
   public String translate(String text) {

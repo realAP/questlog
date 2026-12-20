@@ -1,6 +1,7 @@
 package de.realap.questlog.readlater;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.realap.questlog.PostgresContainerConfig;
 import java.io.IOException;
@@ -14,13 +15,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** Artikeltext und Lesezeit über den KI-Container, hier ein Stub. */
+/** Artikeltext und Lesezeit über den KI-Container, hier ein Stub; auch von Hand eingefügt. */
+// Ein Aufbau, viele Fälle: Trennen würde nur denselben Stub noch einmal hochziehen.
+@SuppressWarnings("PMD.TooManyMethods")
 @SpringBootTest
 @Import({PostgresContainerConfig.class, ReadLaterTestData.class})
 class ArticleTextsTest {
 
   private static final String JSON = "application/json";
   private static final String EXTRACT = "/extract";
+  private static final String CLEAN = "/clean";
+  private static final String ABO = "https://zeitung.dev/abo";
+  private static final String RAW = "Menü Start\nErster Absatz.\n\nWerbung\nZweiter Absatz.";
   private static StubServer container;
 
   @Autowired private ArticleTexts texts;
@@ -130,5 +136,84 @@ class ArticleTextsTest {
     assertThat(ArticleTexts.minutes(null)).isNull();
     assertThat(ArticleTexts.minutes("kurz")).isEqualTo(1);
     assertThat(ArticleTexts.minutes("a ".repeat(2900))).isEqualTo(15);
+  }
+
+  @Test
+  void cleansPastedTextAndCountsTheReadingTime() {
+    String words = "Wort ".repeat(1000).strip();
+    container.answer(
+        CLEAN, 200, JSON, "{\"text\":\"" + words + "\",\"language\":\"de\",\"note\":null}");
+    long itemId = save(ABO);
+    texts.paste(itemId, RAW);
+
+    assertThat(items.findById(itemId).orElseThrow().getPastedText()).isEqualTo(RAW);
+    assertThat(texts.next()).isTrue();
+
+    ReadLaterItem item = items.findById(itemId).orElseThrow();
+    assertThat(item.getPastedText()).isNull();
+    assertThat(item.getTextStatus()).isEqualTo(TextStatus.COMPLETE);
+    assertThat(item.getArticleText()).isEqualTo(words);
+    assertThat(item.getLanguage()).isEqualTo("de");
+    assertThat(item.getReadingMinutes()).isEqualTo(5);
+  }
+
+  @Test
+  void pastedTextGoesBeforeFetching() {
+    container.answer(CLEAN, 200, JSON, "{\"text\":\"Der Artikel.\",\"language\":\"de\"}");
+    save("https://blog.dev/zuerst-gespeichert");
+    long pasted = save(ABO);
+    texts.paste(pasted, RAW);
+    int before = container.received().size();
+
+    texts.next();
+
+    assertThat(items.findById(pasted).orElseThrow().getArticleText()).isEqualTo("Der Artikel.");
+    assertThat(container.received().subList(before, container.received().size()))
+        .containsOnly(CLEAN);
+  }
+
+  @Test
+  void pastingAgainReplacesWhatWasThereBefore() {
+    container.answer(CLEAN, 200, JSON, "{\"text\":\"Neuer Text.\",\"language\":\"de\"}");
+    long itemId = save(ABO);
+    texts.paste(itemId, "Alter Kram");
+    texts.next();
+    texts.paste(itemId, RAW);
+    texts.next();
+
+    assertThat(items.findById(itemId).orElseThrow().getArticleText()).isEqualTo("Neuer Text.");
+  }
+
+  @Test
+  void withoutAnArticleInTheRawTextTheNoteStays() {
+    container.answer(CLEAN, 200, JSON, "{\"text\":\"\",\"note\":\"Kein Artikel gefunden\"}");
+    long itemId = save(ABO);
+    texts.paste(itemId, "Nur Navigation");
+
+    texts.next();
+
+    ReadLaterItem item = items.findById(itemId).orElseThrow();
+    assertThat(item.getPastedText()).isNull();
+    assertThat(item.getTextStatus()).isEqualTo(TextStatus.FAILED);
+    assertThat(item.getTextNote()).isEqualTo("Kein Artikel gefunden");
+  }
+
+  @Test
+  void keepsTheRawTextWhileTheContainerIsDown() {
+    container.answer(CLEAN, 503, JSON, "{\"error\":\"claude: Not logged in\"}");
+    long itemId = save(ABO);
+    texts.paste(itemId, RAW);
+
+    assertThat(texts.next()).isFalse();
+
+    assertThat(items.findById(itemId).orElseThrow().getPastedText()).isEqualTo(RAW);
+  }
+
+  @Test
+  void emptyPasteIsRefused() {
+    long itemId = save(ABO);
+
+    assertThatThrownBy(() -> texts.paste(itemId, "   "))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }

@@ -13,7 +13,11 @@ const CLAUDE = process.env.CLAUDE_BIN ?? 'claude';
 const TIMEOUT_MS = Number(process.env.KI_TIMEOUT_MS ?? 240_000);
 const PROMPT = readFileSync(new URL('./prompt.md', import.meta.url), 'utf8');
 const TRANSLATE = readFileSync(new URL('./translate.md', import.meta.url), 'utf8');
+const CLEAN = readFileSync(new URL('./clean.md', import.meta.url), 'utf8');
 const MAX_TEXT = 40_000;
+const MAX_RAW = 200_000;
+// Mit KI_DEBUG=1 landet Claudes Antwort selbst im Log, für die Fehlersuche an einem Artikel.
+const DEBUG = process.env.KI_DEBUG === '1';
 const ALLOWED = [
   'Bash(curl:*)',
   'Bash(node /opt/ki/tools/render.mjs:*)',
@@ -38,6 +42,11 @@ export function lastJson(text) {
   throw new Error('Keine JSON-Antwort von Claude');
 }
 
+/** Eine Zeile im Log, mit Uhrzeit, damit sich ein Auftrag im Nachhinein nachvollziehen lässt. */
+function log(message) {
+  console.log(`${new Date().toISOString()} ${message}`);
+}
+
 /** Ruft Claude Code ohne Oberfläche auf; die Aufgabe kommt über stdin. Ergebnis: Claudes Antworttext. */
 function runClaude(task, dir, tools) {
   const args = ['-p', '--output-format', 'json', '--max-turns', tools.length ? '25' : '1'];
@@ -57,6 +66,13 @@ function runClaude(task, dir, tools) {
       if (code !== 0) return fail(new Error(`claude beendet mit ${code}: ${err.slice(0, 300)}`));
       try {
         const wrapper = JSON.parse(out);
+        // Was der Durchlauf gekostet hat: Runden, Dauer, Dollar. Steht so in Claudes Antwort.
+        log(
+          `claude fertig: ${wrapper.num_turns ?? '?'} Runden, ` +
+            `${Math.round((wrapper.duration_ms ?? 0) / 1000)} s, ` +
+            `${(wrapper.total_cost_usd ?? 0).toFixed(4)} USD`,
+        );
+        if (DEBUG) log(`claude sagt: ${String(wrapper.result).slice(0, 2000)}`);
         if (wrapper.is_error) {
           const e = new Error(`claude: ${String(wrapper.result).slice(0, 300)}`);
           // Ohne Anmeldung liegt es nicht am Artikel: Questlog soll später noch einmal fragen.
@@ -74,12 +90,35 @@ function runClaude(task, dir, tools) {
 /** Übersetzt einen Abschnitt ins Deutsche, Absatz für Absatz. */
 export async function translate(text) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
+  log(`übersetzen: ${text.length} Zeichen`);
   try {
     const answer = await runClaude(TRANSLATE.replace('{{TEXT}}', () => text), dir, []);
     const m = answer.match(/<uebersetzung>([\s\S]*?)<\/uebersetzung>/);
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Übersetzung in der Antwort');
+    log(`übersetzt: ${text.length} → ${result.length} Zeichen`);
     return { text: result };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Macht aus eingefügtem Rohtext einen sauberen Artikel. */
+export async function clean(raw) {
+  const dir = mkdtempSync(join(tmpdir(), 'ki-'));
+  log(`putzen: ${raw.length} Zeichen roh`);
+  try {
+    const answer = await runClaude(CLEAN.replace('{{TEXT}}', () => raw), dir, []);
+    const none = answer.match(/<kein-artikel>([\s\S]*?)<\/kein-artikel>/);
+    if (none) {
+      log(`kein Artikel im Rohtext: ${none[1].trim().slice(0, 200)}`);
+      return { text: '', language: null, note: none[1].trim().slice(0, 200) || 'Kein Artikel gefunden' };
+    }
+    const m = answer.match(/<artikel(?:\s+sprache="([a-z-]{2,5})")?\s*>([\s\S]*?)<\/artikel>/i);
+    const text = (m ? m[2] : '').trim();
+    if (!text) throw new Error('Kein Artikel in der Antwort');
+    log(`geputzt: ${raw.length} → ${text.length} Zeichen, Sprache ${m[1] ?? '?'}`);
+    return { text, language: m[1] ?? null, note: null };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -87,22 +126,36 @@ export async function translate(text) {
 
 export async function extract(url) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
+  log(`Text holen: ${url}`);
   try {
     const answer = lastJson(await runClaude(PROMPT.replaceAll('{{URL}}', url), dir, ALLOWED));
     const status = ['ok', 'partial', 'failed'].includes(answer.status) ? answer.status : 'failed';
+    // Was Claude selbst meldet, bevor wir den Text zusammensetzen: Das trennt „Seite nicht
+    // geladen“ von „Absätze nicht gefunden“ von „Nummern passen nicht zur Seite“.
+    log(
+      `claude meldet: status=${answer.status ?? 'fehlt'}, sprache=${answer.language ?? '?'}, ` +
+        `datei=${answer.file ?? 'fehlt'}, bloecke=${answer.blocks ? `"${answer.blocks}"` : 'keine'}` +
+        `${answer.note ? `, hinweis="${String(answer.note).slice(0, 200)}"` : ''}`,
+    );
     let text = '';
     if (status !== 'failed') {
       const file = resolve(dir, String(answer.file ?? 'page.html'));
       if (!file.startsWith(dir + '/') || !existsSync(file)) throw new Error('Seite nicht gespeichert');
       text = cut(readFileSync(file, 'utf8'), answer.blocks ?? '');
+      log(`Text zusammengesetzt: ${text.length} Zeichen aus "${answer.blocks ?? ''}"`);
     }
-    return {
+    const result = {
       status: text || status === 'failed' ? status : 'failed',
       text,
       language: answer.language ?? null,
       title: answer.title ?? null,
       note: answer.note ?? (text || status === 'failed' ? null : 'Kein Text ausgewählt'),
     };
+    log(
+      `Antwort an Questlog: status=${result.status}, ${result.text.length} Zeichen` +
+        `${result.note ? `, hinweis="${String(result.note).slice(0, 200)}"` : ''}`,
+    );
+    return result;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -120,7 +173,7 @@ function enqueue(res, work) {
   job.then(
     (result) => reply(res, 200, result),
     (e) => {
-      console.error(`Auftrag fehlgeschlagen: ${e.message}`);
+      console.error(`${new Date().toISOString()} Auftrag fehlgeschlagen: ${e.message}`);
       reply(res, e.unavailable ? 503 : 502, { error: e.message.slice(0, 300) });
     },
   );
@@ -128,7 +181,7 @@ function enqueue(res, work) {
 
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
-  if (req.method !== 'POST' || !['/extract', '/translate'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
+  if (req.method !== 'POST' || !['/extract', '/translate', '/clean'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
   let body = '';
   req.on('data', (d) => (body += d));
   req.on('end', () => {
@@ -137,6 +190,11 @@ export const server = createServer((req, res) => {
       input = JSON.parse(body);
     } catch {
       return reply(res, 400, { error: 'JSON erwartet' });
+    }
+    if (req.url === '/clean') {
+      const raw = typeof input.text === 'string' ? input.text.trim() : '';
+      if (!raw || raw.length > MAX_RAW) return reply(res, 400, { error: `Text mit 1 bis ${MAX_RAW} Zeichen erwartet` });
+      return enqueue(res, () => clean(raw));
     }
     if (req.url === '/translate') {
       const text = typeof input.text === 'string' ? input.text.trim() : '';

@@ -133,6 +133,31 @@
         <th:block th:with="tileItem=${it.itemId}, hnUrl=${it.hnUrl}">
           <div th:replace="~{readlater/fragments :: tiles}"></div>
         </th:block>
+        <!-- Rettungsweg, wenn sich der Artikel nicht holen lässt: Rohtext rein, die KI putzt ihn.
+             Eigenes x-data, weil die Player-Komponente hier „open“ schon belegt. -->
+        <div th:unless="${it.video}" x-data="{ paste: false }" @keydown.escape.window="paste = false">
+          <button type="button" class="rl-paste mt-3"
+                  @click="paste = true; $nextTick(() => document.querySelector('[data-sheet=paste] textarea')?.focus())">
+            <svg th:replace="~{fragments/icons :: doc('')}"></svg>
+            <span th:text="${voice.hasText()} ? 'Text ersetzen' : 'Text selbst einfügen'">Text selbst einfügen</span>
+          </button>
+          <template x-teleport="body">
+            <div x-show="paste" x-cloak data-sheet="paste">
+              <div class="rl-shade" @click="paste = false"></div>
+              <form class="rl-sheet" method="post" role="dialog" aria-label="Text einfügen"
+                    th:action="@{/read-later/{id}/text(id=${it.itemId})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <span class="rl-grab"></span>
+                <h3>Text einfügen</h3>
+                <p class="rl-q15">Alles von der Seite kopieren und hier einsetzen. Die KI wirft Menüs, Werbung und Bildunterschriften raus und lässt den Artikel stehen.</p>
+                <textarea class="rl-raw" name="text" required maxlength="200000" rows="8"
+                          aria-label="Rohtext" placeholder="Hier den kopierten Text einsetzen …"></textarea>
+                <button type="submit" class="rl-btn rl-primary">Übernehmen</button>
+              </form>
+            </div>
+          </template>
+        </div>
+
         <div class="rl-empty mt-4">Zusammenfassung kommt später.</div>
 
         <div x-data="tagEditor" th:data-item="${it.itemId}" th:data-tags="${#strings.listJoin(it.tags, '&#10;')}">

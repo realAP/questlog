@@ -71,4 +71,7 @@ interface ReadLaterItemRepository
           """,
       nativeQuery = true)
   Optional<ReadLaterItem> nextWithoutText(@Param("before") Instant before);
+
+  /** Der älteste Eintrag, in den jemand Text eingefügt hat und der noch geputzt werden muss. */
+  Optional<ReadLaterItem> findFirstByPastedTextIsNotNullAndDeletedAtIsNullOrderByItemIdAsc();
 }

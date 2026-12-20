@@ -32,4 +32,13 @@
     <Class name="de.realap.questlog.speech.SpeechJob"/>
     <Bug pattern="URF_UNREAD_FIELD"/>
   </Match>
+  <!-- Log-Zeilen bestehen aus Nummern und Aufzählungen; freier Text (Adresse, Hinweis, Sprache)
+       geht vorher durch LogText.oneLine und kann keinen Zeilenumbruch mehr enthalten. -->
+  <Match>
+    <Or>
+      <Package name="de.realap.questlog.readlater"/>
+      <Package name="de.realap.questlog.speech"/>
+    </Or>
+    <Bug pattern="CRLF_INJECTION_LOGS"/>
+  </Match>
 </FindBugsFilter>

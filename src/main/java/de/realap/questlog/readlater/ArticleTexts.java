@@ -23,10 +23,14 @@ class ArticleTexts {
   /** Gemütliches Lesetempo in Wörtern pro Minute. */
   static final int WORDS_PER_MINUTE = 200;
 
+  /** Längster Rohtext, den wir annehmen; darüber wird abgeschnitten statt abgelehnt. */
+  static final int MAX_PASTED = 200_000;
+
   private static final Logger LOG = LoggerFactory.getLogger(ArticleTexts.class);
 
   private final ReadLaterItemRepository items;
   private final ArticleSource source;
+  private final TextCleaner cleaner;
   private final KiProperties properties;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -34,11 +38,13 @@ class ArticleTexts {
   ArticleTexts(
       ReadLaterItemRepository items,
       ArticleSource source,
+      TextCleaner cleaner,
       KiProperties properties,
       TransactionTemplate transaction,
       Clock clock) {
     this.items = items;
     this.source = source;
+    this.cleaner = cleaner;
     this.properties = properties;
     this.transaction = transaction;
     this.clock = clock;
@@ -56,11 +62,36 @@ class ArticleTexts {
   }
 
   /**
+   * Nimmt Text, den der User selbst eingefügt hat. Geputzt wird er im nächsten Durchlauf.
+   *
+   * @throws IllegalArgumentException wenn gar kein Text kommt
+   */
+  void paste(long itemId, String raw) {
+    String text = raw == null ? "" : raw.strip();
+    if (text.isBlank()) {
+      throw new IllegalArgumentException("Kein Text eingefügt");
+    }
+    String capped = text.length() > MAX_PASTED ? text.substring(0, MAX_PASTED) : text;
+    transaction.executeWithoutResult(status ->
+        items
+            .findById(itemId)
+            .orElseThrow(() -> new NotFound("Eintrag " + itemId))
+            .pasteText(capped));
+    LOG.info(
+        "Eintrag {}: Text eingefügt, {} Zeichen, kommt gleich zum Putzen", itemId, capped.length());
+  }
+
+  /**
    * Bearbeitet den nächsten offenen Eintrag.
    *
    * @return ob es lohnt, gleich weiterzumachen
    */
   boolean next() {
+    Optional<ReadLaterItem> pasted =
+        items.findFirstByPastedTextIsNotNullAndDeletedAtIsNullOrderByItemIdAsc();
+    if (pasted.isPresent()) {
+      return cleanPasted(pasted.get());
+    }
     Instant before = Instant.now(clock).minus(properties.delay());
     Optional<ReadLaterItem> open = items.nextWithoutText(before);
     if (open.isEmpty()) {
@@ -68,16 +99,79 @@ class ArticleTexts {
     }
     ReadLaterItem item = open.get();
     if (item.getKind() == ItemKind.VIDEO || HackerNews.isThread(item.getOpenUrl())) {
+      LOG.info("Eintrag {}: kein Text nötig ({})", item.getId(), kindOf(item));
       store(item.getId(), new ArticleSource.Article(TextStatus.SKIPPED, null, null, null));
       return true;
     }
+    LOG.info("Eintrag {}: Text holen von {}", item.getId(), LogText.oneLine(item.getOpenUrl()));
+    long start = System.nanoTime();
     try {
-      store(item.getId(), source.extract(item.getOpenUrl()));
+      ArticleSource.Article article = source.extract(item.getOpenUrl());
+      report(item, article, start);
+      store(item.getId(), article);
       return true;
     } catch (ArticleSource.Unavailable e) {
       LOG.info("KI-Container nicht erreichbar, später noch einmal");
       return false;
     }
+  }
+
+  /** Putzt eingefügten Rohtext. Er wird nur einmal versucht; danach ist die Spalte leer. */
+  private boolean cleanPasted(ReadLaterItem item) {
+    String raw = item.getPastedText();
+    LOG.info("Eintrag {}: eingefügten Text putzen, {} Zeichen roh", item.getId(), raw.length());
+    long start = System.nanoTime();
+    ArticleSource.Article article;
+    try {
+      article = cleaner.clean(raw);
+    } catch (ArticleSource.Unavailable e) {
+      LOG.info("KI-Container nicht erreichbar, Putzen später");
+      return false;
+    }
+    report(item, article, start);
+    transaction.executeWithoutResult(status ->
+        items
+            .findById(item.getId())
+            .ifPresent(fresh -> {
+              fresh.pastedHandled();
+              if (article.status() == TextStatus.FAILED) {
+                fresh.storeText(TextStatus.FAILED, null, null, article.note(), null);
+              } else {
+                fresh.storeText(
+                    article.status(),
+                    article.text(),
+                    article.language(),
+                    article.note(),
+                    minutes(article.text()));
+              }
+            }));
+    return true;
+  }
+
+  private static String kindOf(ReadLaterItem item) {
+    return item.getKind() == ItemKind.VIDEO ? "Video" : "Hacker-News-Diskussion";
+  }
+
+  /** Eine Zeile pro Artikel: was der Container geliefert hat und wie lange er gebraucht hat. */
+  private void report(ReadLaterItem item, ArticleSource.Article article, long start) {
+    long seconds = (System.nanoTime() - start) / 1_000_000_000L;
+    if (article.status() == TextStatus.FAILED) {
+      LOG.warn(
+          "Eintrag {}: kein Text nach {} s ({})",
+          item.getId(),
+          seconds,
+          LogText.oneLine(article.note() == null ? "ohne Grund" : article.note()));
+      return;
+    }
+    String text = article.text() == null ? "" : article.text();
+    LOG.info(
+        "Eintrag {}: Text da nach {} s, {} Zeichen, {} Min Lesezeit, Sprache {}{}",
+        item.getId(),
+        seconds,
+        text.length(),
+        minutes(text),
+        LogText.oneLine(article.language() == null ? "unbekannt" : article.language()),
+        article.status() == TextStatus.PARTIAL ? ", nur teilweise" : "");
   }
 
   private void store(long itemId, ArticleSource.Article article) {
@@ -86,7 +180,17 @@ class ArticleTexts {
             .findById(itemId)
             .ifPresent(item -> {
               if (article.status() == TextStatus.FAILED && item.failedText(properties.attempts())) {
+                LOG.warn(
+                    "Eintrag {}: nach {} Versuchen aufgegeben, es gibt keinen Text",
+                    itemId,
+                    properties.attempts());
                 item.storeText(article.status(), null, null, article.note(), null);
+              } else if (article.status() == TextStatus.FAILED) {
+                LOG.info(
+                    "Eintrag {}: Versuch {} von {}, später noch einmal",
+                    itemId,
+                    item.getTextAttempts(),
+                    properties.attempts());
               } else if (article.status() != TextStatus.FAILED) {
                 item.storeText(
                     article.status(),

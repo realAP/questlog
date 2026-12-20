@@ -25,6 +25,7 @@ class ItemController {
   private static final String ITEM = ReadLaterRoutes.LIST + "/{itemId:\\d+}";
   private static final String REDIRECT = "redirect:";
 
+  private final ArticleTexts texts;
   private final ReadingList list;
   private final SavedLinks links;
   private final ItemTagging tagging;
@@ -32,7 +33,13 @@ class ItemController {
   private final Clock clock;
 
   ItemController(
-      ReadingList list, SavedLinks links, ItemTagging tagging, Trash trash, Clock clock) {
+      ArticleTexts texts,
+      ReadingList list,
+      SavedLinks links,
+      ItemTagging tagging,
+      Trash trash,
+      Clock clock) {
+    this.texts = texts;
     this.list = list;
     this.links = links;
     this.tagging = tagging;
@@ -111,6 +118,19 @@ class ItemController {
   String restore(@PathVariable long itemId, @RequestParam(defaultValue = "") String back) {
     trash.restore(itemId);
     return REDIRECT + (back.startsWith(ReadLaterRoutes.LIST + "/") ? back : ReadLaterRoutes.LIST);
+  }
+
+  /** Rohtext von Hand einfügen, wenn sich der Artikel nicht holen lässt. */
+  @PostMapping(ITEM + "/text")
+  String pasteText(
+      @PathVariable long itemId, @RequestParam String text, RedirectAttributes redirect) {
+    try {
+      texts.paste(itemId, text);
+      redirect.addFlashAttribute(TOAST, Toast.plain("Text übernommen, die KI putzt ihn gerade"));
+    } catch (IllegalArgumentException e) {
+      redirect.addFlashAttribute(TOAST, Toast.plain("Da war kein Text dabei"));
+    }
+    return REDIRECT + ReadLaterRoutes.item(itemId);
   }
 
   @PostMapping(ITEM + "/tags")

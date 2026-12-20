@@ -116,6 +116,8 @@ Einmalig, von Hand.
    | `QUESTLOG_READLATER_TOKEN`   | Read Later: Token für den Apple-Kurzbefehl, `openssl rand -base64 32`. Ohne nimmt `/api/readlater` nichts an. |
    | `QUESTLOG_MOSS_API_KEY`      | Vorlesen: API-Schlüssel von MOSS (platform.moss.cn). Ohne bleibt Vorlesen aus; Aufträge warten. |
    | `CLAUDE_CODE_OAUTH_TOKEN`    | KI-Container (Prototyp): Token aus `claude setup-token` (einmal lokal ausführen). Ohne bekommt kein Eintrag Artikeltext und Lesezeit. |
+   | `QUESTLOG_LOG_LEVEL`         | Wie viel die App ins Log schreibt, Standard `INFO` (eine Zeile je Schritt). Für die Fehlersuche `DEBUG`. |
+   | `KI_DEBUG`                   | Nur am KI-Container: `1` schreibt zusätzlich Claudes Antwort ins Log. |
 
    Ändert sich das Passwort oder der Remember-me-Schlüssel, müssen sich alle Geräte neu anmelden.
    Ohne die drei VAPID-Variablen läuft die App, nur ohne Mitteilungen. Das Schlüsselpaar einmal

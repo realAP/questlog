@@ -12,6 +12,10 @@
     <!-- Fachliche Integrationstests prüfen einen Ablauf mit mehreren Erwartungen. -->
     <exclude name="UnitTestContainsTooManyAsserts"/>
     <exclude name="UnitTestShouldIncludeAssert"/>
+    <!-- SLF4J mit {} setzt die Argumente erst zusammen, wenn die Stufe an ist. Ein if davor
+         bringt nichts und zerlegt jede Log-Zeile in drei; teure Ausdrücke im Argument bleiben
+         ein Fall für den Kopf, nicht für die Regel. -->
+    <exclude name="GuardLogStatement"/>
   </rule>
   <rule ref="category/java/bestpractices.xml/UnitTestShouldIncludeAssert">
     <properties><property name="extraAssertMethodNames" value="andExpect"/></properties>

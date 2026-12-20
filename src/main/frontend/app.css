@@ -265,6 +265,13 @@
   .rl-meta > span::before { content: "·"; width: 16px; margin-right: -4px; text-align: center; color: var(--rl-qu); }
   .rl-meta svg { width: 15px; height: 15px; }
   .rl-meta .rl-dim { opacity: .7; }
+  /* Rettungsweg: Rohtext von Hand einfügen, wenn sich der Artikel nicht holen lässt */
+  .rl-paste { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 8px 14px; border-radius: 999px; border: 1.5px dashed var(--color-base-300); font-size: 15px; font-weight: 600; color: var(--rl-mu); transition: background-color .2s var(--rl-soft); }
+  .rl-paste svg { width: 17px; height: 17px; }
+  .rl-paste:active { background: var(--color-base-200); }
+  .rl-raw { width: 100%; min-height: 160px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--color-base-300); background: var(--color-base-200); color: var(--color-base-content); font-size: 15px; line-height: 1.5; resize: vertical; outline: none; transition: border-color .15s; }
+  .rl-raw:focus { border-color: var(--color-primary); }
+  .rl-raw::placeholder { color: var(--rl-mu); }
   .rl-leaving { overflow: hidden; animation: rl-leave .4s var(--rl-soft) forwards; }
   .rl-feet { display: flex; flex-wrap: wrap; gap: 18px; }
   .rl-foot { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 15px; color: var(--rl-mu); }

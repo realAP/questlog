@@ -71,13 +71,33 @@ class Translations {
       save(version.getId(), null);
       return true;
     }
+    int done = version.getSectionsDone();
+    String section = sections.get(done);
+    if (done == 0) {
+      LOG.info(
+          "Eintrag {}: übersetzen nach Deutsch, {} Abschnitte",
+          version.getItemId(),
+          sections.size());
+    }
+    long start = System.nanoTime();
     try {
-      save(version.getId(), translator.translate(sections.get(version.getSectionsDone())));
+      save(version.getId(), translator.translate(section));
+      LOG.info(
+          "Eintrag {}: Abschnitt {} von {} übersetzt, {} Zeichen in {} s",
+          version.getItemId(),
+          done + 1,
+          sections.size(),
+          section.length(),
+          (System.nanoTime() - start) / 1_000_000_000L);
     } catch (ArticleSource.Unavailable e) {
       LOG.info("KI-Container nicht erreichbar, Übersetzen später");
       return false;
     } catch (Translator.Failed e) {
-      LOG.warn("Abschnitt ließ sich nicht übersetzen");
+      LOG.warn(
+          "Eintrag {}: Abschnitt {} von {} ließ sich nicht übersetzen",
+          version.getItemId(),
+          done + 1,
+          sections.size());
       transaction.executeWithoutResult(status ->
           versions
               .findById(version.getId())
@@ -96,7 +116,13 @@ class Translations {
                 version.translated(section);
               }
               if (version.fullyTranslated()) {
-                version.speaking(speech.request(version.getText(), Language.GERMAN));
+                long jobId = speech.request(version.getText(), Language.GERMAN);
+                version.speaking(jobId);
+                LOG.info(
+                    "Eintrag {}: Übersetzung fertig, {} Zeichen, Vorlese-Auftrag {}",
+                    version.getItemId(),
+                    version.getText().length(),
+                    jobId);
               }
             }));
   }

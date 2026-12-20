@@ -30,7 +30,8 @@ import org.hibernate.annotations.SQLRestriction;
  * SQLRestriction} blendet sie überall aus, wo JPA lädt.
  */
 // Eine Zeile der Tabelle; die Spalten für den Artikeltext gehören dazu.
-@SuppressWarnings("PMD.TooManyFields")
+// Viele Spalten und viele kleine Zustände (gelesen, archiviert, Text, Lesezeit); je eine Methode.
+@SuppressWarnings({"PMD.TooManyFields", "PMD.TooManyMethods"})
 @Entity
 @DynamicUpdate
 @SQLRestriction("deleted_at is null")
@@ -82,6 +83,9 @@ class ReadLaterItem {
 
   @Column(name = "text_attempts")
   private int textAttempts;
+
+  @Column(columnDefinition = "text")
+  private String pastedText;
 
   private String language;
 
@@ -243,5 +247,29 @@ class ReadLaterItem {
   boolean failedText(int maxAttempts) {
     textAttempts++;
     return textAttempts >= maxAttempts;
+  }
+
+  int getTextAttempts() {
+    return textAttempts;
+  }
+
+  String getPastedText() {
+    return pastedText;
+  }
+
+  /** Der User hat Text eingefügt: Der wird geputzt und ersetzt, was bisher da war. */
+  // Zurück auf Anfang heißt hier wirklich: nichts da, nicht „leer“.
+  @SuppressWarnings("PMD.NullAssignment")
+  void pasteText(String raw) {
+    this.pastedText = raw;
+    this.textStatus = null;
+    this.textNote = null;
+    this.textAttempts = 0;
+  }
+
+  /** Der eingefügte Text ist verarbeitet, egal wie es ausging. */
+  @SuppressWarnings("PMD.NullAssignment")
+  void pastedHandled() {
+    this.pastedText = null;
   }
 }
