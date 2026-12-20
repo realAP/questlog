@@ -12,10 +12,11 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Adapter zum KI-Container (Prototyp, #86): Claude Code lädt die Seite selbst, wählt die Absätze
- * des Artikels aus, und der Container setzt den Text wörtlich aus der Seite zusammen.
+ * des Artikels aus, und der Container setzt den Text wörtlich aus der Seite zusammen. Übersetzen
+ * (#91) geht über denselben Container.
  */
 @Component
-class ClaudeContainer implements ArticleSource {
+class ClaudeContainer implements ArticleSource, Translator {
 
   private static final Duration CONNECT = Duration.ofSeconds(5);
 
@@ -41,6 +42,35 @@ class ClaudeContainer implements ArticleSource {
    * @param note Hinweis
    */
   record Answer(String status, String text, String language, String note) {}
+
+  /**
+   * Übersetzung vom Container.
+   *
+   * @param text der deutsche Text
+   */
+  record Translation(String text) {}
+
+  @Override
+  public String translate(String text) {
+    Translation answer;
+    try {
+      answer =
+          client
+              .post()
+              .uri("/translate")
+              .body(Map.of("text", text))
+              .retrieve()
+              .body(Translation.class);
+    } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
+      throw new Unavailable("KI-Container nicht erreichbar", e);
+    } catch (RestClientException e) {
+      throw new Failed("Übersetzen fehlgeschlagen", e);
+    }
+    if (answer == null || answer.text() == null || answer.text().isBlank()) {
+      throw new Failed("Leere Übersetzung", null);
+    }
+    return answer.text().strip();
+  }
 
   @Override
   public Article extract(String url) {

@@ -52,6 +52,16 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     });
     delete process.env.FAKE_LOGGED_OUT;
     assert.equal(out.status, 503);
+    const de = await fetch(`http://localhost:${port}/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ text: 'First paragraph.\n\nSecond paragraph.' }),
+    });
+    assert.equal(de.status, 200);
+    assert.deepEqual(await de.json(), { text: 'DE: First paragraph.\n\nDE: Second paragraph.' });
+
+    const empty = await fetch(`http://localhost:${port}/translate`, { method: 'POST', body: '{"text":"  "}' });
+    assert.equal(empty.status, 400);
+
     const bad = await fetch(`http://localhost:${port}/extract`, { method: 'POST', body: '{"url":"file:///etc/passwd"}' });
     assert.equal(bad.status, 400);
   } finally {

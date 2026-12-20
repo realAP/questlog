@@ -1,5 +1,7 @@
 package de.realap.questlog.readlater;
 
+import java.util.List;
+
 /**
  * Die Kachel „Vorlesen“ im Detail. Sie heißt immer so; wo es steht, zeigen Symbol, Farbe und die
  * Zeile darunter. Alles, was die Vorlage braucht, steht fertig darin.
@@ -16,6 +18,7 @@ package de.realap.questlog.readlater;
  * @param poll ob die Seite nachfragen soll, weil sich gleich etwas ändert
  * @param seconds Länge des Audios, sobald bekannt
  * @param position wo man beim Hören stand, in Sekunden
+ * @param versions welche Fassungen es gibt und welche gerade gilt
  */
 record Voice(
     String css,
@@ -29,7 +32,33 @@ record Voice(
     boolean ready,
     boolean poll,
     Integer seconds,
-    int position) {
+    int position,
+    Versions versions) {
+
+  /**
+   * Die Fassungen eines Artikels: Original und Deutsch (#91).
+   *
+   * @param current die gerade gewählte Fassung, sonst leer
+   * @param choose ob vor dem ersten Vorlesen gefragt wird (Artikel nicht auf Deutsch)
+   * @param original ob das Original vorgelesen werden kann (Deutsch oder Englisch)
+   * @param originalName Sprache des Originals in Worten, etwa „Englisch“
+   * @param options Knöpfe im Player, leer wenn es nur eine Fassung geben kann
+   */
+  record Versions(
+      String current, boolean choose, boolean original, String originalName, List<Option> options) {
+
+    static final Versions NONE = new Versions("", false, false, "", List.of());
+  }
+
+  /**
+   * Ein Knopf im Player, etwa „DE“ oder „EN +“.
+   *
+   * @param kind {@link VersionKind} als Name
+   * @param label Kürzel
+   * @param exists ob es die Fassung schon gibt; sonst wird sie beim Tippen erzeugt
+   * @param active ob sie gerade läuft
+   */
+  record Option(String kind, String label, boolean exists, boolean active) {}
 
   /** Die Zustände der Kachel. */
   enum State {
@@ -39,10 +68,10 @@ record Voice(
     WAITING("wait", "wartet auf den Text"),
     /** Kein Artikeltext zu bekommen. */
     NO_TEXT("off", "kein Text gefunden"),
-    /** Text in einer Sprache, die nicht vorgelesen wird. */
-    OTHER_LANGUAGE("off", "nur Deutsch und Englisch"),
     /** Text da, Audio noch nicht erzeugt. */
     NEW("new", "erst erzeugen"),
+    /** Wird übersetzt. */
+    TRANSLATING("prep", "Übersetzen"),
     /** Audio wird erzeugt. */
     PREPARING("prep", "Audio erzeugen"),
     /** Audio wartet, weil kein API-Schlüssel gesetzt ist. */
@@ -64,10 +93,20 @@ record Voice(
   }
 
   static Voice from(State state, Integer seconds, int position) {
-    boolean busy = state == State.PREPARING || state == State.NO_KEY;
+    return from(state, seconds, position, null, Versions.NONE);
+  }
+
+  /**
+   * Die Kachel mit Fassungen.
+   *
+   * @param progress Zeile statt der üblichen, etwa „Übersetzen 2 von 5“; sonst {@code null}
+   */
+  static Voice from(
+      State state, Integer seconds, int position, String progress, Versions versions) {
+    boolean busy = state == State.PREPARING || state == State.NO_KEY || state == State.TRANSLATING;
     return new Voice(
         state.css,
-        line(state, seconds, position),
+        progress == null ? line(state, seconds, position) : progress,
         state != State.NONE,
         state != State.NONE && state != State.WAITING && state != State.NO_TEXT,
         state == State.WAITING,
@@ -77,7 +116,8 @@ record Voice(
         state == State.READY,
         busy || state == State.WAITING,
         seconds,
-        position);
+        position,
+        versions);
   }
 
   private static String line(State state, Integer seconds, int position) {

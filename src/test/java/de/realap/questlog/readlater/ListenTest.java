@@ -16,7 +16,7 @@ import de.realap.questlog.speech.JobStatus;
 import de.realap.questlog.speech.Language;
 import de.realap.questlog.speech.Speech;
 import java.nio.file.Files;
-import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,13 +28,16 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Vorlesen im Detail: Kachel je Zustand, Anstoßen, Audio und gemerkte Position. */
+/** Vorlesen: Kachel je Zustand, Wahl der Fassung, Audio mit Range, gemerkte Position je Fassung. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({PostgresContainerConfig.class, ReadLaterTestData.class})
 @WithMockUser
+// Ein Ablauf von der Wahl bis zum fertigen Audio; die Tests teilen Aufbau und Helfer.
+@SuppressWarnings("PMD.TooManyMethods")
 class ListenTest {
 
   private static final String ARTICLE = "Erster Absatz.\n\nZweiter Absatz mit mehr Wörtern.";
@@ -43,6 +46,7 @@ class ListenTest {
   @Autowired private MockMvc mvc;
   @Autowired private SavedLinks links;
   @Autowired private ReadLaterItemRepository items;
+  @Autowired private ListeningVersionRepository versions;
   @Autowired private TransactionTemplate transaction;
   @Autowired private ReadLaterTestData data;
   @MockitoBean private Speech speech;
@@ -70,54 +74,109 @@ class ListenTest {
   }
 
   @Test
-  void startsReadingAloudFromTheStoredText() throws Exception {
-    giveText(TextStatus.COMPLETE, "en", null);
-    when(speech.request(ARTICLE, Language.ENGLISH)).thenReturn(JOB_ID);
-    when(speech.job(JOB_ID)).thenReturn(Optional.of(jobIn(JobStatus.QUEUED, null)));
+  void germanArticlesStartRightAway() throws Exception {
+    giveText("de");
+    when(speech.request(ARTICLE, Language.GERMAN)).thenReturn(JOB_ID);
+    when(speech.job(JOB_ID))
+        .thenReturn(Optional.of(new Speech.Job(JOB_ID, JobStatus.QUEUED, null, null, null)));
 
     mvc.perform(get(detail))
         .andExpect(content().string(containsString("erst erzeugen")))
-        .andExpect(content().string(not(containsString("every 4s"))));
-    mvc.perform(post(detail + "/vorlesen").header("HX-Request", "true").with(csrf()))
+        .andExpect(content().string(not(containsString("data-sheet=\"voice\""))));
+    vorlesen(null)
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Audio erzeugen")))
         .andExpect(content().string(containsString("every 4s")));
 
-    assertThat(items.findById(itemId).orElseThrow().getSpeechJobId()).isEqualTo(JOB_ID);
+    assertThat(
+            versions
+                .findByItemIdAndKind(itemId, VersionKind.ORIGINAL)
+                .orElseThrow()
+                .getSpeechJobId())
+        .isEqualTo(JOB_ID);
   }
 
   @Test
-  void otherLanguagesAreNotSent() throws Exception {
-    giveText(TextStatus.COMPLETE, "fr", null);
+  void englishArticlesAskFirst() throws Exception {
+    giveText("en");
 
-    mvc.perform(post(detail + "/vorlesen").header("HX-Request", "true").with(csrf()))
-        .andExpect(content().string(containsString("nur Deutsch und Englisch")));
-    assertThat(items.findById(itemId).orElseThrow().getSpeechJobId()).isNull();
+    mvc.perform(get(detail))
+        .andExpect(content().string(containsString("@click=\"ask = true\"")))
+        .andExpect(content().string(containsString(">Auf Deutsch</button>")))
+        .andExpect(content().string(containsString(">Im Original (Englisch)</button>")));
+    vorlesen(null).andExpect(content().string(containsString("erst erzeugen")));
+    assertThat(versions.findByItemIdOrderByChosenAtDesc(itemId)).isEmpty();
   }
 
   @Test
-  void readyShowsTheLengthAndRemembersThePosition() throws Exception {
-    giveText(TextStatus.COMPLETE, "de", null);
+  void originalOfAnEnglishArticleIsReadInEnglish() throws Exception {
+    giveText("en");
+    when(speech.request(ARTICLE, Language.ENGLISH)).thenReturn(JOB_ID);
+    when(speech.job(JOB_ID))
+        .thenReturn(Optional.of(new Speech.Job(JOB_ID, JobStatus.QUEUED, null, null, null)));
+
+    vorlesen(VersionKind.ORIGINAL).andExpect(content().string(containsString("Audio erzeugen")));
+    assertThat(
+            versions
+                .findByItemIdAndKind(itemId, VersionKind.ORIGINAL)
+                .orElseThrow()
+                .getSpeechJobId())
+        .isEqualTo(JOB_ID);
+  }
+
+  @Test
+  void germanOfAnEnglishArticleIsTranslatedFirst() throws Exception {
+    giveText("en");
+
+    vorlesen(VersionKind.GERMAN)
+        .andExpect(content().string(containsString(">Übersetzen</small>")))
+        .andExpect(content().string(containsString("every 4s")))
+        .andExpect(content().string(containsString("hx-swap-oob=\"true\"")));
+    assertThat(versions.findByItemIdAndKind(itemId, VersionKind.GERMAN).orElseThrow().getStatus())
+        .isEqualTo(VersionStatus.TRANSLATING);
+  }
+
+  @Test
+  void otherLanguagesCanOnlyBeTranslated() throws Exception {
+    giveText("fr");
+
+    mvc.perform(get(detail))
+        .andExpect(content().string(containsString(">Auf Deutsch</button>")))
+        .andExpect(content().string(not(containsString("Im Original"))));
+    vorlesen(VersionKind.ORIGINAL);
+    assertThat(versions.findByItemIdOrderByChosenAtDesc(itemId)).isEmpty();
+  }
+
+  @Test
+  void readyShowsTheLengthAndRemembersThePositionPerVersion() throws Exception {
+    giveText("en");
     started();
     when(speech.job(JOB_ID)).thenReturn(Optional.of(jobIn(JobStatus.READY, 940)));
 
     mvc.perform(get(detail))
         .andExpect(content().string(containsString(">15:40</small>")))
-        .andExpect(content().string(containsString("class=\"rl-dock\"")));
-    mvc.perform(post(detail + "/position").param("seconds", "130").with(csrf()))
+        .andExpect(content().string(containsString("class=\"rl-dock\"")))
+        .andExpect(content().string(containsString("data-kind=\"GERMAN\"")))
+        .andExpect(content().string(containsString("class=\"rl-new\"")))
+        .andExpect(content().string(containsString("class=\"rl-on\"")));
+    mvc.perform(
+            post(detail + "/position")
+                .param("seconds", "130")
+                .param("fassung", "ORIGINAL")
+                .with(csrf()))
         .andExpect(status().isNoContent());
     mvc.perform(get(detail)).andExpect(content().string(containsString(">noch 13:30</small>")));
   }
 
   @Test
   void servesTheAudioInRanges() throws Exception {
-    giveText(TextStatus.COMPLETE, "de", null);
+    giveText("de");
     started();
-    Path file = Files.createTempFile("audio", ".mp3");
+    var file = Files.createTempFile("audio", ".mp3");
     Files.write(file, new byte[] {1, 2, 3, 4, 5, 6, 7, 8});
     when(speech.audio(JOB_ID)).thenReturn(Optional.of(file));
 
-    mvc.perform(get(detail + "/audio").header("Range", "bytes=2-4"))
+    mvc.perform(get(detail + "/audio").param("fassung", "ORIGINAL").header("Range", "bytes=2-4"))
         .andExpect(status().isPartialContent())
         .andExpect(header().string("Content-Type", "audio/mpeg"))
         .andExpect(header().string("Content-Range", "bytes 2-4/8"));
@@ -125,27 +184,48 @@ class ListenTest {
 
   @Test
   void failedJobsCanBeStartedAgain() throws Exception {
-    giveText(TextStatus.COMPLETE, "de", null);
+    giveText("de");
     started();
     when(speech.job(JOB_ID)).thenReturn(Optional.of(jobIn(JobStatus.FAILED, null)));
+    when(speech.request(ARTICLE, Language.GERMAN)).thenReturn(JOB_ID + 1);
 
     mvc.perform(get(detail))
         .andExpect(content().string(containsString("nochmal versuchen")))
         .andExpect(
-            content().string(containsString("hx-post=\"/read-later/" + itemId + "/vorlesen\"")));
-  }
-
-  private void giveText(TextStatus status, String language, String note) {
-    transaction.executeWithoutResult(
-        tx -> items.findById(itemId).orElseThrow().storeText(status, ARTICLE, language, note, 1));
+            content()
+                .string(
+                    containsString(
+                        "hx-post=\"/read-later/" + itemId + "/vorlesen?fassung=ORIGINAL\"")));
+    vorlesen(VersionKind.ORIGINAL);
+    assertThat(version(VersionKind.ORIGINAL).getSpeechJobId()).isEqualTo(JOB_ID + 1);
   }
 
   private void started() {
-    transaction.executeWithoutResult(
-        tx -> items.findById(itemId).orElseThrow().startSpeech(JOB_ID));
+    versions.save(ListeningVersion.original(itemId, JOB_ID, Instant.now()));
+  }
+
+  private ListeningVersion version(VersionKind kind) {
+    return versions.findByItemIdAndKind(itemId, kind).orElseThrow();
   }
 
   private static Speech.Job jobIn(JobStatus status, Integer seconds) {
     return new Speech.Job(JOB_ID, status, null, null, seconds);
+  }
+
+  @SuppressWarnings("PMD.SignatureDeclareThrowsException") // wie MockMvc.perform
+  private ResultActions vorlesen(VersionKind kind) throws Exception {
+    var request = post(detail + "/vorlesen").header("HX-Request", "true").with(csrf());
+    if (kind != null) {
+      request.param("fassung", kind.name());
+    }
+    return mvc.perform(request);
+  }
+
+  private void giveText(String language) {
+    transaction.executeWithoutResult(tx ->
+        items
+            .findById(itemId)
+            .orElseThrow()
+            .storeText(TextStatus.COMPLETE, ARTICLE, language, null, 1));
   }
 }

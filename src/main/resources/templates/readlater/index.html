@@ -158,7 +158,7 @@
       </div>
       <!-- Player unten: kommt erst, wenn man auf „Vorlesen“ tippt; ⌄ oder die Kachel blendet ihn aus -->
       <div th:if="${voice.shown()}" class="rl-dock" x-show="open" x-cloak>
-        <audio x-ref="audio" preload="none" th:data-src="@{/read-later/{id}/audio(id=${it.itemId})}"></audio>
+        <audio x-ref="audio" preload="none"></audio>
         <div class="rl-dhead">
           <div class="rl-mq" x-ref="marquee"><span th:text="${it.title}">Titel</span></div>
           <button type="button" class="rl-cb rl-dx" @click="hide()" aria-label="Player ausblenden">
@@ -180,9 +180,25 @@
           </button>
           <button type="button" class="rl-cb" @click="skip(15)" aria-label="15 Sekunden vor">
             <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
-          <span></span>
+          <div th:replace="~{readlater/fragments :: langs}"></div>
         </div>
       </div>
+      <!-- Erstes Vorlesen eines Artikels, der nicht auf Deutsch ist: auf Deutsch oder im Original? -->
+      <template th:if="${voice.versions().choose()}" x-teleport="body">
+        <div x-show="ask" x-cloak data-sheet="voice">
+          <div class="rl-shade" @click="ask = false"></div>
+          <div class="rl-sheet" role="dialog" aria-label="Vorlesen">
+            <span class="rl-grab"></span>
+            <h3>Vorlesen</h3>
+            <p class="rl-q15" th:text="${voice.versions().original()}
+                ? |Der Artikel ist auf ${voice.versions().originalName()}. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.|
+                : 'Die Sprache des Artikels kann nicht vorgelesen werden. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.'">Hinweis</p>
+            <button type="button" class="rl-btn rl-primary" @click="choose('GERMAN')">Auf Deutsch</button>
+            <button th:if="${voice.versions().original()}" type="button" class="rl-btn rl-soft" @click="choose('ORIGINAL')"
+                    th:text="|Im Original (${voice.versions().originalName()})|">Im Original</button>
+          </div>
+        </div>
+      </template>
       <form th:unless="${it.read}" method="post" th:action="@{/read-later/{id}/gelesen(id=${it.itemId})}" class="mt-3">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">

@@ -30,7 +30,7 @@ import org.hibernate.annotations.SQLRestriction;
  * SQLRestriction} blendet sie überall aus, wo JPA lädt.
  */
 // Eine Zeile der Tabelle; die Spalten für den Artikeltext gehören dazu.
-@SuppressWarnings({"PMD.TooManyFields", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.TooManyFields")
 @Entity
 @DynamicUpdate
 @SQLRestriction("deleted_at is null")
@@ -84,12 +84,6 @@ class ReadLaterItem {
   private int textAttempts;
 
   private String language;
-
-  @Column(name = "speech_job_id")
-  private Long speechJobId;
-
-  @Column(name = "listen_seconds")
-  private int listenSeconds;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
   @SuppressWarnings("PMD.ImmutableField")
@@ -230,24 +224,6 @@ class ReadLaterItem {
   /** Sprache des Artikels als ISO-Code, falls erkannt. */
   String getLanguage() {
     return language;
-  }
-
-  /** Der Vorlese-Auftrag, falls schon angestoßen. */
-  Long getSpeechJobId() {
-    return speechJobId;
-  }
-
-  void startSpeech(long jobId) {
-    this.speechJobId = jobId;
-  }
-
-  /** Wo man beim Hören stand, in Sekunden. */
-  int getListenSeconds() {
-    return listenSeconds;
-  }
-
-  void listenedTo(int seconds) {
-    this.listenSeconds = Math.max(0, seconds);
   }
 
   /** Merkt sich das Ergebnis. */

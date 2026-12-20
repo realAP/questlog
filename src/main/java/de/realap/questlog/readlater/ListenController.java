@@ -22,6 +22,7 @@ class ListenController {
 
   private static final String ITEM = ReadLaterRoutes.LIST + "/{itemId:\\d+}";
   private static final String VOICE = ITEM + "/vorlesen";
+  private static final String FASSUNG = "fassung";
   private static final String FRAGMENT = "readlater/fragments :: tiles";
 
   private final Listening listening;
@@ -40,15 +41,18 @@ class ListenController {
   @PostMapping(VOICE)
   String start(
       @PathVariable long itemId,
+      @RequestParam(name = FASSUNG, required = false) VersionKind kind,
       @RequestHeader(name = "HX-Request", required = false) String htmx,
       Model model) {
-    Voice voice = listening.start(itemId);
+    Voice voice = listening.select(itemId, kind);
     return htmx == null ? "redirect:" + ReadLaterRoutes.item(itemId) : render(itemId, voice, model);
   }
 
   @GetMapping(ITEM + "/audio")
-  ResponseEntity<Resource> audio(@PathVariable long itemId) {
-    Path file = listening.audio(itemId).orElseThrow(() -> new NotFound("Audio " + itemId));
+  ResponseEntity<Resource> audio(
+      @PathVariable long itemId,
+      @RequestParam(name = FASSUNG, defaultValue = "ORIGINAL") VersionKind kind) {
+    Path file = listening.audio(itemId, kind).orElseThrow(() -> new NotFound("Audio " + itemId));
     MediaType type =
         String.valueOf(file.getFileName()).endsWith(".wav")
             ? MediaType.parseMediaType("audio/wav")
@@ -57,8 +61,11 @@ class ListenController {
   }
 
   @PostMapping(ITEM + "/position")
-  ResponseEntity<Void> position(@PathVariable long itemId, @RequestParam int seconds) {
-    listening.position(itemId, seconds);
+  ResponseEntity<Void> position(
+      @PathVariable long itemId,
+      @RequestParam(name = FASSUNG, defaultValue = "ORIGINAL") VersionKind kind,
+      @RequestParam int seconds) {
+    listening.position(itemId, kind, seconds);
     return ResponseEntity.noContent().build();
   }
 
@@ -66,6 +73,7 @@ class ListenController {
     model.addAttribute("tileItem", itemId);
     model.addAttribute("hnUrl", list.get(itemId).getHnUrl());
     model.addAttribute("voice", voice);
+    model.addAttribute("oob", true);
     return FRAGMENT;
   }
 }

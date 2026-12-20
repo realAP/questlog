@@ -1,6 +1,15 @@
 #!/bin/sh
 if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 0; fi
-# Nur für Tests: tut so, als wäre es Claude Code. Speichert eine Beispielseite und antwortet mit JSON.
+# Nur für Tests: tut so, als wäre es Claude Code.
+task=$(cat)
+# Übersetzen: jeder Absatz bekommt „DE:“ davor.
+case "$task" in
+  *'<artikel>'*)
+    body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | sed 's/^\(..*\)$/DE: \1/')
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"Hier:\n<uebersetzung>\n"+process.argv[1]+"\n</uebersetzung>"}))' "$body"
+    exit 0;;
+esac
+# Herausziehen: speichert eine Beispielseite und antwortet mit JSON.
 cat > page.html <<'HTML'
 <html><body><nav><a>Start</a></nav><h1>Titel</h1><p>Erster   Absatz.</p>
 <div class="ad"><p>Werbung</p></div><p>Zweiter Absatz mit »Zitat«.</p><footer><p>Impressum</p></footer></body></html>

@@ -176,7 +176,11 @@
     };
     Alpine.data('listen', () => ({
       open: false,
+      ask: false,
       playing: false,
+      kind: '',
+      src: '',
+      autoplay: false,
       pos: 0,
       total: 0,
       speed: Number(localStorage.getItem('rl-speed')) || 1,
@@ -202,9 +206,39 @@
         this.$watch('open', (value) => { if (value) this.$nextTick(() => this.marquee()); });
       },
       // Die Kachel ist da (beim Laden oder nachdem htmx sie getauscht hat)
+      // Die Kachel ist fertig (beim Laden oder nachdem htmx sie getauscht hat).
+      // Eine andere Fassung bringt eigene Datei, Länge und Position mit.
       arrive(data) {
+        if (data.kind !== this.kind) {
+          this.$refs.audio.pause();
+          this.$refs.audio.removeAttribute('src');
+          this.kind = data.kind;
+          this.src = data.src;
+          this.total = Number(data.seconds) || 0;
+          this.pos = Number(data.position) || 0;
+          this.saved = Math.floor(this.pos);
+          if (this.autoplay) { this.autoplay = false; this.open = true; this.play(); }
+          return;
+        }
         if (data.seconds && !this.total) this.total = Number(data.seconds);
         if (!this.playing && data.position) this.pos = Number(data.position);
+      },
+      // Kachel noch nicht fertig, etwa nach dem Wechsel auf eine neue Fassung: Player zu.
+      away() {
+        if (this.open) this.hide();
+        this.kind = '';
+        this.autoplay = false;
+      },
+      // Fassung wählen (Sheet oder Player); die Kachel kommt frisch vom Server
+      choose(kind) {
+        this.ask = false;
+        window.htmx.ajax('POST', `/read-later/${this.item}/vorlesen?fassung=${kind}`, { target: '#rl-tiles', swap: 'outerHTML' });
+      },
+      switchTo(kind) {
+        if (kind === this.kind) return;
+        this.save();
+        this.autoplay = true;
+        this.choose(kind);
       },
       line() {
         if (this.open) return `${clock(this.pos)} / ${clock(this.total)}`;
@@ -227,8 +261,8 @@
       },
       play() {
         const audio = this.$refs.audio;
-        if (!audio.src) {
-          audio.src = audio.dataset.src;
+        if (!audio.getAttribute('src')) {
+          audio.src = this.src;
           this.media();
         }
         audio.playbackRate = this.speed;
@@ -245,7 +279,7 @@
         const audio = this.$refs.audio;
         const to = Math.max(0, Math.min(this.total || 0, seconds));
         this.pos = to;
-        if (audio.src && audio.readyState > 0) audio.currentTime = to;
+        if (audio.getAttribute('src') && audio.readyState > 0) audio.currentTime = to;
         this.save();
       },
       grab(event) {
@@ -267,13 +301,13 @@
       },
       save(leaving = false) {
         const seconds = Math.floor(this.pos);
-        if (!this.item || seconds === this.saved) return;
+        if (!this.item || !this.kind || seconds === this.saved) return;
         this.saved = seconds;
         fetch(`/read-later/${this.item}/position`, {
           method: 'POST',
           keepalive: leaving,
           headers: { ...csrf(), 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ seconds }),
+          body: new URLSearchParams({ seconds, fassung: this.kind }),
         }).catch(() => { this.saved = -1; });
       },
       // Langer Titel läuft langsam hin und her, statt abgeschnitten zu werden
