@@ -8,9 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Was Read Later kostet. Zwei Dienste schicken Rechnungen: Claude holt, putzt und übersetzt den
- * Text (Dollar je Durchlauf), MOSS liest vor (je Eingabezeichen). Ein Guthaben kann keiner von
- * beiden abfragen, darum steht hier nur, was ausgegeben wurde.
+ * Was Read Later kostet. Bezahlt wird nur das Vorlesen: MOSS rechnet je Eingabezeichen ab. Claude
+ * läuft über das Abo, da wird kein Durchlauf einzeln berechnet; was der Container als {@code
+ * total_cost_usd} meldet, ist der Listenpreis einer API-Abrechnung und steht hier nur zum
+ * Vergleich. Ein Guthaben kann keiner der beiden Dienste abfragen, darum geht es hier um
+ * Ausgegebenes, nicht um Übriges.
  */
 @Service
 class Spending {
@@ -38,9 +40,9 @@ class Spending {
   /**
    * Die ganze Übersicht.
    *
-   * @param total alles zusammen
+   * @param total was wirklich bezahlt wurde
    * @param lines die beiden Dienste
-   * @param articles die teuersten Artikel
+   * @param articles die rechenintensivsten Artikel
    */
   record Overview(String total, List<Line> lines, List<Line> articles) {}
 
@@ -51,9 +53,12 @@ class Spending {
     BigDecimal tts = speech.price(characters);
     List<Line> lines =
         List.of(
-            new Line("Text holen, putzen, übersetzen", "Claude, je Durchlauf", euro(claude)),
-            new Line("Vorlesen", chars(characters) + " Zeichen bei MOSS", euro(tts)));
-    return new Overview(euro(claude.add(tts)), lines, articles());
+            new Line("Vorlesen", chars(characters) + " Zeichen bei MOSS", euro(tts)),
+            new Line(
+                "Text holen, putzen, übersetzen, zusammenfassen",
+                "Claude, zu Listenpreisen " + euro(claude),
+                "im Abo"));
+    return new Overview(euro(tts), lines, articles());
   }
 
   private List<Line> articles() {

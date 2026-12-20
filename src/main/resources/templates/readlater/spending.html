@@ -12,7 +12,7 @@
       </div>
       <div class="rl-scroll flex flex-col">
         <h1 class="rl-h1">Verbrauch</h1>
-        <p class="rl-count" th:text="|zusammen ${overview.total()}|">zusammen 42,0 ct</p>
+        <p class="rl-count" th:text="|${overview.total()} bezahlt|">42,0 ct bezahlt</p>
 
         <div class="rl-card mt-3">
           <div th:each="l : ${overview.lines()}" class="rl-sum">
@@ -24,11 +24,13 @@
           </div>
         </div>
 
-        <p class="rl-q15 mt-3">Wie viel Guthaben noch da ist, verrät keiner der beiden Dienste über
-          seine Schnittstelle. Das steht in deren Konsole. Hier steht, was ausgegeben wurde.</p>
+        <p class="rl-q15 mt-3">Geld kostet nur das Vorlesen. Claude läuft über dein Abo: Der
+          Container meldet zwar je Durchlauf einen Betrag, das ist aber der Listenpreis einer
+          API-Abrechnung, nicht deine Rechnung. Wie viel Guthaben übrig ist, verrät keiner der
+          beiden Dienste über seine Schnittstelle; das steht in deren Konsole.</p>
 
-        <h2 class="rl-dtitle mt-4">Teuerste Artikel</h2>
-        <div th:if="${#lists.isEmpty(overview.articles())}" class="rl-empty">Noch nichts verbraucht.</div>
+        <h2 class="rl-dtitle mt-4">Was die KI am meisten beschäftigt hat</h2>
+        <div th:if="${#lists.isEmpty(overview.articles())}" class="rl-empty">Noch nichts gelaufen.</div>
         <div th:unless="${#lists.isEmpty(overview.articles())}" class="rl-card mt-2">
           <div th:each="a : ${overview.articles()}" class="rl-sum">
             <span>
