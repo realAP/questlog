@@ -92,12 +92,13 @@ function runClaude(task, dir, tools) {
             `${(wrapper.total_cost_usd ?? 0).toFixed(4)} USD`,
         );
         if (DEBUG) log(`claude sagt: ${String(wrapper.result).slice(0, 2000)}`);
+        const cost = Number(wrapper.total_cost_usd ?? 0);
         if (wrapper.is_error) {
           const e = new Error(`claude: ${String(wrapper.result).slice(0, 300)}`);
           e.unavailable = AUTH.test(String(wrapper.result));
           return fail(e);
         }
-        done(String(wrapper.result));
+        done({ text: String(wrapper.result), cost });
       } catch (e) {
         fail(e);
       }
@@ -110,12 +111,12 @@ export async function translate(text) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
   log(`übersetzen: ${text.length} Zeichen`);
   try {
-    const answer = await runClaude(TRANSLATE.replace('{{TEXT}}', () => text), dir, []);
+    const { text: answer, cost } = await runClaude(TRANSLATE.replace('{{TEXT}}', () => text), dir, []);
     const m = answer.match(/<uebersetzung>([\s\S]*?)<\/uebersetzung>/);
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Übersetzung in der Antwort');
-    log(`übersetzt: ${text.length} → ${result.length} Zeichen`);
-    return { text: result };
+    log(`übersetzt: ${text.length} → ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
+    return { text: result, cost };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -126,17 +127,17 @@ export async function clean(raw) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
   log(`putzen: ${raw.length} Zeichen roh`);
   try {
-    const answer = await runClaude(CLEAN.replace('{{TEXT}}', () => raw), dir, []);
+    const { text: answer, cost } = await runClaude(CLEAN.replace('{{TEXT}}', () => raw), dir, []);
     const none = answer.match(/<kein-artikel>([\s\S]*?)<\/kein-artikel>/);
     if (none) {
       log(`kein Artikel im Rohtext: ${none[1].trim().slice(0, 200)}`);
-      return { text: '', language: null, note: none[1].trim().slice(0, 200) || 'Kein Artikel gefunden' };
+      return { text: '', language: null, note: none[1].trim().slice(0, 200) || 'Kein Artikel gefunden', cost };
     }
     const m = answer.match(/<artikel(?:\s+sprache="([a-z-]{2,5})")?\s*>([\s\S]*?)<\/artikel>/i);
     const text = (m ? m[2] : '').trim();
     if (!text) throw new Error('Kein Artikel in der Antwort');
-    log(`geputzt: ${raw.length} → ${text.length} Zeichen, Sprache ${m[1] ?? '?'}`);
-    return { text, language: m[1] ?? null, note: null };
+    log(`geputzt: ${raw.length} → ${text.length} Zeichen, Sprache ${m[1] ?? '?'}, ${cost.toFixed(4)} USD`);
+    return { text, language: m[1] ?? null, note: null, cost };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -146,7 +147,9 @@ export async function extract(url) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
   log(`Text holen: ${url}`);
   try {
-    const answer = lastJson(await runClaude(PROMPT.replaceAll('{{URL}}', url), dir, ALLOWED));
+    const said = await runClaude(PROMPT.replaceAll('{{URL}}', url), dir, ALLOWED);
+    const cost = said.cost;
+    const answer = lastJson(said.text);
     const status = ['ok', 'partial', 'failed'].includes(answer.status) ? answer.status : 'failed';
     // Was Claude selbst meldet, bevor wir den Text zusammensetzen: Das trennt „Seite nicht
     // geladen“ von „Absätze nicht gefunden“ von „Nummern passen nicht zur Seite“.
@@ -168,9 +171,11 @@ export async function extract(url) {
       language: answer.language ?? null,
       title: answer.title ?? null,
       note: answer.note ?? (text || status === 'failed' ? null : 'Kein Text ausgewählt'),
+      cost,
     };
     log(
-      `Antwort an Questlog: status=${result.status}, ${result.text.length} Zeichen` +
+      `Antwort an Questlog: status=${result.status}, ${result.text.length} Zeichen, ` +
+        `${cost.toFixed(4)} USD` +
         `${result.note ? `, hinweis="${String(result.note).slice(0, 200)}"` : ''}`,
     );
     return result;

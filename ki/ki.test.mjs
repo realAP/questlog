@@ -40,6 +40,7 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
+      cost: 0,
       status: 'ok',
       text: 'Titel\n\nErster Absatz.\n\nZweiter Absatz mit »Zitat«.',
       language: 'de',
@@ -58,7 +59,7 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
       body: JSON.stringify({ text: 'First paragraph.\n\nSecond paragraph.' }),
     });
     assert.equal(de.status, 200);
-    assert.deepEqual(await de.json(), { text: 'DE: First paragraph.\n\nDE: Second paragraph.' });
+    assert.deepEqual(await de.json(), { cost: 0, text: 'DE: First paragraph.\n\nDE: Second paragraph.' });
 
     const empty = await fetch(`http://localhost:${port}/translate`, { method: 'POST', body: '{"text":"  "}' });
     assert.equal(empty.status, 400);
@@ -76,6 +77,7 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     assert.match(cleaned.text, /Zweiter Absatz\./);
     assert.doesNotMatch(cleaned.text, /Werbung/);
     assert.equal(cleaned.language, 'de');
+    assert.equal(typeof cleaned.cost, 'number');
 
     const noRaw = await fetch(`http://localhost:${port}/clean`, { method: 'POST', body: '{"text":"  "}' });
     assert.equal(noRaw.status, 400);
