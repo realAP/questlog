@@ -2,6 +2,8 @@
 |===
 |Base package
 |`de.realap.questlog.readlater`
+|Bean references
+|* `d.r.q.s.Speech` (in Vorlesen)
 |Events listened to
 |* `d.r.q.r.ItemSaved` (async) 
 * `d.r.q.r.ItemSaved` (async) 

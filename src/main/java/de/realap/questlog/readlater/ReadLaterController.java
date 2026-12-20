@@ -19,11 +19,13 @@ class ReadLaterController {
 
   private final ReadingList list;
   private final TagCatalog catalog;
+  private final Listening listening;
   private final Clock clock;
 
-  ReadLaterController(ReadingList list, TagCatalog catalog, Clock clock) {
+  ReadLaterController(ReadingList list, TagCatalog catalog, Listening listening, Clock clock) {
     this.list = list;
     this.catalog = catalog;
+    this.listening = listening;
     this.clock = clock;
   }
 
@@ -60,10 +62,25 @@ class ReadLaterController {
       @RequestParam(required = false) String tag,
       @RequestParam(name = "in", required = false) String shelf,
       Model model) {
-    var item = ItemView.from(list.get(itemId), clock, ReadLaterRoutes.item(itemId));
+    ReadLaterItem entry = list.get(itemId);
+    var item = ItemView.from(entry, clock, ReadLaterRoutes.item(itemId));
     model.addAttribute("selected", item);
+    model.addAttribute("voice", listening.voice(entry));
     model.addAttribute(PANEL, "detail");
     return page(Place.from(query, tag, shelf), model);
+  }
+
+  /** Der herausgezogene Artikeltext zum Lesen, so wie er vorgelesen wird. */
+  @GetMapping(ReadLaterRoutes.LIST + "/{itemId:\\d+}/text")
+  String text(@PathVariable long itemId, Model model) {
+    ReadLaterItem entry = list.get(itemId);
+    if (entry.getArticleText() == null || entry.getArticleText().isBlank()) {
+      throw new NotFound("Text zu " + itemId);
+    }
+    model.addAttribute("selected", ItemView.from(entry, clock, ReadLaterRoutes.item(itemId)));
+    model.addAttribute("article", ArticleView.from(entry));
+    model.addAttribute(PANEL, "text");
+    return page(Place.from(null, null, null), model);
   }
 
   @GetMapping(ReadLaterRoutes.TAGS)

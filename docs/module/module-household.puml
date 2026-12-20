@@ -17,8 +17,8 @@ top to bottom direction
 
 System_Boundary("QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
   Container_Boundary("QuestlogApplication.QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
-    Component(QuestlogApplication.QuestlogApplication.Hub, "Hub", $techn="Module", $descr="", $tags="", $link="")
     Component(QuestlogApplication.QuestlogApplication.Haushalt, "Haushalt", $techn="Module", $descr="", $tags="", $link="")
+    Component(QuestlogApplication.QuestlogApplication.Hub, "Hub", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }

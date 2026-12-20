@@ -1,5 +1,6 @@
 package de.realap.questlog.speech;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,8 +38,10 @@ public class Speech {
    * @param status wo er steht
    * @param billedCharacters abgerechnete Zeichen, sobald fertig
    * @param error was zuletzt schiefging, sonst leer
+   * @param seconds Spieldauer, sobald die Datei da ist
    */
-  public record Job(long jobId, JobStatus status, Integer billedCharacters, String error) {}
+  public record Job(
+      long jobId, JobStatus status, Integer billedCharacters, String error, Integer seconds) {}
 
   /** Ob ein API-Schlüssel gesetzt ist. Ohne bleiben Aufträge in der Warteschlange. */
   public boolean enabled() {
@@ -71,7 +75,25 @@ public class Speech {
   public Optional<Job> job(long jobId) {
     return jobs.findById(jobId)
         .map(job ->
-            new Job(job.getId(), job.getStatus(), job.getBilledCharacters(), job.getError()));
+            new Job(
+                job.getId(),
+                job.getStatus(),
+                job.getBilledCharacters(),
+                job.getError(),
+                seconds(job)));
+  }
+
+  private Integer seconds(SpeechJob job) {
+    if (job.getStatus() != JobStatus.READY || job.getAudioFile() == null) {
+      return null;
+    }
+    Path file = properties.audioDir().resolve(job.getAudioFile());
+    try {
+      OptionalInt seconds = AudioFile.seconds(file);
+      return seconds.isPresent() ? seconds.getAsInt() : null;
+    } catch (IOException e) {
+      return null;
+    }
   }
 
   /** Die fertige Audiodatei, sobald es sie gibt. */

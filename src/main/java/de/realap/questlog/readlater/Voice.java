@@ -1,0 +1,101 @@
+package de.realap.questlog.readlater;
+
+/**
+ * Die Kachel „Vorlesen“ im Detail. Sie heißt immer so; wo es steht, zeigen Symbol, Farbe und die
+ * Zeile darunter. Alles, was die Vorlage braucht, steht fertig darin.
+ *
+ * @param css Zustand als CSS-Klasse
+ * @param line Zeile unter „Vorlesen“: Zustand, bei fertigem Audio die Länge oder Restzeit
+ * @param shown ob es die Kachel gibt (bei Videos nicht)
+ * @param hasText ob es Artikeltext zum Ansehen gibt
+ * @param waiting ob der Artikeltext noch geholt wird
+ * @param fresh ob das Audio erst erzeugt werden muss
+ * @param busy ob das Audio gerade erzeugt wird
+ * @param startable ob ein Tipp das Erzeugen anstößt
+ * @param ready ob das Audio bereitliegt
+ * @param poll ob die Seite nachfragen soll, weil sich gleich etwas ändert
+ * @param seconds Länge des Audios, sobald bekannt
+ * @param position wo man beim Hören stand, in Sekunden
+ */
+record Voice(
+    String css,
+    String line,
+    boolean shown,
+    boolean hasText,
+    boolean waiting,
+    boolean fresh,
+    boolean busy,
+    boolean startable,
+    boolean ready,
+    boolean poll,
+    Integer seconds,
+    int position) {
+
+  /** Die Zustände der Kachel. */
+  enum State {
+    /** Keine Kachel, etwa bei Videos. */
+    NONE("", ""),
+    /** Der Artikeltext wird noch geholt. */
+    WAITING("wait", "wartet auf den Text"),
+    /** Kein Artikeltext zu bekommen. */
+    NO_TEXT("off", "kein Text gefunden"),
+    /** Text in einer Sprache, die nicht vorgelesen wird. */
+    OTHER_LANGUAGE("off", "nur Deutsch und Englisch"),
+    /** Text da, Audio noch nicht erzeugt. */
+    NEW("new", "erst erzeugen"),
+    /** Audio wird erzeugt. */
+    PREPARING("prep", "Audio erzeugen"),
+    /** Audio wartet, weil kein API-Schlüssel gesetzt ist. */
+    NO_KEY("prep", "wartet auf MOSS-Schlüssel"),
+    /** Audio liegt bereit. */
+    READY("ready", "bereit"),
+    /** Fehlgeschlagen, kann neu angestoßen werden. */
+    FAILED("bad", "nochmal versuchen"),
+    /** Womöglich bezahlt, aber ohne Ergebnis; wird nicht von selbst wiederholt. */
+    STUCK("bad", "hängt fest");
+
+    private final String css;
+    private final String line;
+
+    State(String css, String line) {
+      this.css = css;
+      this.line = line;
+    }
+  }
+
+  static Voice from(State state, Integer seconds, int position) {
+    boolean busy = state == State.PREPARING || state == State.NO_KEY;
+    return new Voice(
+        state.css,
+        line(state, seconds, position),
+        state != State.NONE,
+        state != State.NONE && state != State.WAITING && state != State.NO_TEXT,
+        state == State.WAITING,
+        state == State.NEW,
+        busy,
+        state == State.NEW || state == State.FAILED,
+        state == State.READY,
+        busy || state == State.WAITING,
+        seconds,
+        position);
+  }
+
+  private static String line(State state, Integer seconds, int position) {
+    if (state != State.READY || seconds == null) {
+      return state.line;
+    }
+    return position > 0 && position < seconds
+        ? "noch " + clock(seconds - position)
+        : clock(seconds);
+  }
+
+  /** Sekunden als {@code 15:40} oder {@code 1:02:05}. */
+  static String clock(int total) {
+    int hours = total / 3600;
+    int minutes = total / 60 % 60;
+    int rest = total % 60;
+    return hours > 0
+        ? "%d:%02d:%02d".formatted(hours, minutes, rest)
+        : "%d:%02d".formatted(minutes, rest);
+  }
+}

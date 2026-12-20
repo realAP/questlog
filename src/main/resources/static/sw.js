@@ -1,6 +1,6 @@
 // Service Worker: macht die App installierbar und hält statische Dateien vor.
 // Seiten kommen immer frisch vom Server, damit Anmeldung und Quest-Zustand stimmen.
-const CACHE = "questlog-static-v2";
+const CACHE = "questlog-static-v3";
 const STATIC = /^\/(css|js|icons)\//;
 
 self.addEventListener("install", () => self.skipWaiting());

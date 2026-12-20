@@ -19,11 +19,13 @@ System_Boundary("QuestlogApplication_boundary", "QuestlogApplication", $tags="")
   Container_Boundary("QuestlogApplication.QuestlogApplication_boundary", "QuestlogApplication", $tags="") {
     Component(QuestlogApplication.QuestlogApplication.ReadLater, "Read Later", $techn="Module", $descr="", $tags="", $link="")
     Component(QuestlogApplication.QuestlogApplication.Hub, "Hub", $techn="Module", $descr="", $tags="", $link="")
+    Component(QuestlogApplication.QuestlogApplication.Vorlesen, "Vorlesen", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
 Rel(QuestlogApplication.QuestlogApplication.ReadLater, QuestlogApplication.QuestlogApplication.Hub, "depends on", $techn="", $tags="", $link="")
+Rel(QuestlogApplication.QuestlogApplication.ReadLater, QuestlogApplication.QuestlogApplication.Vorlesen, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

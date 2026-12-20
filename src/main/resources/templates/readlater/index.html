@@ -110,7 +110,8 @@
     </div>
 
     <!-- Detail (B): Karte mit Öffnen, HN-Pille, Platz für die Zusammenfassung, Tags, unten Gelesen -->
-    <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail">
+    <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail"
+         x-data="listen" th:data-item="${it.itemId}" th:data-title="${it.title}">
       <div class="rl-bar rl-phone-only">
         <a class="rl-nav" th:href="${listUrl}">
           <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</th:block></a>
@@ -127,10 +128,9 @@
             <svg th:replace="~{fragments/icons :: external('')}"></svg>Öffnen</a>
         </div>
         <p th:if="${it.read}" class="rl-readnote"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</p>
-        <a th:if="${it.hnUrl}" class="rl-pill" th:href="${it.hnUrl}" target="_blank" rel="noopener noreferrer">
-          <span class="rl-dot"><svg th:replace="~{fragments/icons :: chat('')}"></svg></span>
-          Diskussion auf Hacker News
-        </a>
+        <th:block th:with="tileItem=${it.itemId}, hnUrl=${it.hnUrl}">
+          <div th:replace="~{readlater/fragments :: tiles}"></div>
+        </th:block>
         <div class="rl-empty mt-4">Zusammenfassung kommt später.</div>
 
         <div x-data="tagEditor" th:data-item="${it.itemId}" th:data-tags="${#strings.listJoin(it.tags, '&#10;')}">
@@ -156,6 +156,33 @@
           </template>
         </div>
       </div>
+      <!-- Player unten: kommt erst, wenn man auf „Vorlesen“ tippt; ⌄ oder die Kachel blendet ihn aus -->
+      <div th:if="${voice.shown()}" class="rl-dock" x-show="open" x-cloak>
+        <audio x-ref="audio" preload="none" th:data-src="@{/read-later/{id}/audio(id=${it.itemId})}"></audio>
+        <div class="rl-dhead">
+          <div class="rl-mq" x-ref="marquee"><span th:text="${it.title}">Titel</span></div>
+          <button type="button" class="rl-cb rl-dx" @click="hide()" aria-label="Player ausblenden">
+            <svg th:replace="~{fragments/icons :: down('')}"></svg></button>
+        </div>
+        <div class="rl-scrub" x-ref="scrub" @pointerdown="grab($event)" role="slider" aria-label="Position"
+             :aria-valuenow="Math.round(pos)" aria-valuemin="0" :aria-valuemax="Math.round(total)" tabindex="0"
+             @keydown.left.prevent="skip(-15)" @keydown.right.prevent="skip(15)">
+          <div class="rl-track"><i :style="`width:${percent()}%`"></i><b :style="`left:${percent()}%`"></b></div>
+        </div>
+        <div class="rl-times"><span x-text="clock(pos)">0:00</span><span x-text="'−' + clock(total - pos)">−0:00</span></div>
+        <div class="rl-ctl">
+          <button type="button" class="rl-cb rl-speed" @click="faster()" x-text="speedText()" aria-label="Tempo">1×</button>
+          <button type="button" class="rl-cb" @click="skip(-15)" aria-label="15 Sekunden zurück">
+            <svg th:replace="~{fragments/icons :: back15('')}"></svg></button>
+          <button type="button" class="rl-pp" @click="playPause()" :aria-label="playing ? 'Pause' : 'Abspielen'">
+            <span class="rl-ico" x-show="!playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+            <span class="rl-ico" x-show="playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+          </button>
+          <button type="button" class="rl-cb" @click="skip(15)" aria-label="15 Sekunden vor">
+            <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
+          <span></span>
+        </div>
+      </div>
       <form th:unless="${it.read}" method="post" th:action="@{/read-later/{id}/gelesen(id=${it.itemId})}" class="mt-3">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
@@ -172,6 +199,23 @@
           <svg th:replace="~{fragments/icons :: trash('')}"></svg>Löschen
         </button>
       </form>
+    </div>
+
+    <!-- Leseansicht: der herausgezogene Text, so wie er vorgelesen wird -->
+    <div th:if="${panel == 'text'}" th:with="it=${selected}, a=${article}" class="rl-panel" data-label="Text">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="@{/read-later/{id}(id=${it.itemId})}"><svg th:replace="~{fragments/icons :: back('')}"></svg>Zurück</a>
+      </div>
+      <div class="rl-scroll rl-reader">
+        <p class="rl-kind"><svg th:replace="~{fragments/icons :: doc('')}"></svg>
+          <th:block th:text="${it.host} + ${a.partial ? ' · gekürzt' : (a.minutes != null ? ' · ' + a.minutes + ' Min Lesezeit' : '')} + ${a.language != null ? ' · ' + a.language : ''}">blog.dev · 8 Min Lesezeit</th:block></p>
+        <h2 class="rl-dtitle" th:text="${it.title}">Titel</h2>
+        <p th:if="${a.partial or a.note != null}" class="rl-paywall">
+          <svg th:replace="~{fragments/icons :: lock('')}"></svg>
+          <span th:text="${a.note != null ? a.note : 'Nur ein Teil des Artikels ist frei zugänglich. Vorgelesen wird nur dieser Teil.'}">Bezahlschranke</span></p>
+        <div class="rl-rtext"><p th:each="p : ${a.paragraphs}" th:text="${p}">Absatz</p></div>
+        <p class="rl-rfoot" th:text="|Wörtlich aus der Seite, ohne Werbung und Navigation. ${a.wordsText()} Wörter.|">Wörtlich …</p>
+      </div>
     </div>
 
     <!-- Tags verwalten -->

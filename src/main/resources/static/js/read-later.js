@@ -163,6 +163,142 @@
     }));
 
     // Tags vergeben: im Detail sofort gespeichert, beim Einfügen als Formularfelder
+    // Vorlesen im Detail: Kachel „Vorlesen“ blendet den Player unten ein und aus.
+    // Die Position geht an den Server (beim Pausieren, alle 10 s, beim Verlassen),
+    // damit es auf jedem Gerät dort weitergeht.
+    const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75];
+    const clock = (value) => {
+      const all = Math.max(0, Math.floor(value || 0));
+      const h = Math.floor(all / 3600);
+      const m = Math.floor(all / 60) % 60;
+      const sec = String(all % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+    };
+    Alpine.data('listen', () => ({
+      open: false,
+      playing: false,
+      pos: 0,
+      total: 0,
+      speed: Number(localStorage.getItem('rl-speed')) || 1,
+      saved: -1,
+      clock,
+      init() {
+        this.item = this.$el.dataset.item;
+        this.title = this.$el.dataset.title;
+        const audio = this.$refs.audio;
+        if (!audio) return;
+        audio.addEventListener('loadedmetadata', () => {
+          if (Number.isFinite(audio.duration)) this.total = audio.duration;
+          if (this.pos > 0 && this.pos < this.total - 1) audio.currentTime = this.pos;
+        });
+        audio.addEventListener('timeupdate', () => {
+          this.pos = audio.currentTime;
+          if (Math.abs(this.pos - this.saved) >= 10) this.save();
+        });
+        audio.addEventListener('play', () => { this.playing = true; });
+        audio.addEventListener('pause', () => { this.playing = false; this.save(); });
+        audio.addEventListener('ended', () => { this.playing = false; this.pos = 0; this.save(); });
+        window.addEventListener('pagehide', () => this.save(true));
+        this.$watch('open', (value) => { if (value) this.$nextTick(() => this.marquee()); });
+      },
+      // Die Kachel ist da (beim Laden oder nachdem htmx sie getauscht hat)
+      arrive(data) {
+        if (data.seconds && !this.total) this.total = Number(data.seconds);
+        if (!this.playing && data.position) this.pos = Number(data.position);
+      },
+      line() {
+        if (this.open) return `${clock(this.pos)} / ${clock(this.total)}`;
+        if (this.pos > 0 && this.pos < this.total) return `noch ${clock(this.total - this.pos)}`;
+        return this.total ? clock(this.total) : 'bereit';
+      },
+      percent() {
+        return this.total ? Math.min(100, (this.pos / this.total) * 100) : 0;
+      },
+      speedText() {
+        return `${String(this.speed).replace('.', ',')}×`;
+      },
+      toggle() {
+        if (this.open) this.hide();
+        else { this.open = true; this.play(); }
+      },
+      hide() {
+        this.$refs.audio.pause();
+        this.open = false;
+      },
+      play() {
+        const audio = this.$refs.audio;
+        if (!audio.src) {
+          audio.src = audio.dataset.src;
+          this.media();
+        }
+        audio.playbackRate = this.speed;
+        audio.play().catch(() => { this.playing = false; });
+      },
+      playPause() {
+        if (this.$refs.audio.paused) this.play();
+        else this.$refs.audio.pause();
+      },
+      skip(seconds) {
+        this.seek(this.pos + seconds);
+      },
+      seek(seconds) {
+        const audio = this.$refs.audio;
+        const to = Math.max(0, Math.min(this.total || 0, seconds));
+        this.pos = to;
+        if (audio.src && audio.readyState > 0) audio.currentTime = to;
+        this.save();
+      },
+      grab(event) {
+        const bar = this.$refs.scrub.getBoundingClientRect();
+        const at = (x) => this.seek(((x - bar.left) / bar.width) * this.total);
+        at(event.clientX);
+        const move = (e) => at(e.clientX);
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+      },
+      faster() {
+        this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length];
+        localStorage.setItem('rl-speed', this.speed);
+        this.$refs.audio.playbackRate = this.speed;
+      },
+      save(leaving = false) {
+        const seconds = Math.floor(this.pos);
+        if (!this.item || seconds === this.saved) return;
+        this.saved = seconds;
+        fetch(`/read-later/${this.item}/position`, {
+          method: 'POST',
+          keepalive: leaving,
+          headers: { ...csrf(), 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ seconds }),
+        }).catch(() => { this.saved = -1; });
+      },
+      // Langer Titel läuft langsam hin und her, statt abgeschnitten zu werden
+      marquee() {
+        const box = this.$refs.marquee;
+        const text = box && box.firstElementChild;
+        if (!text) return;
+        const over = text.scrollWidth - box.clientWidth;
+        box.classList.toggle('rl-run', over > 0);
+        if (over > 0) {
+          box.style.setProperty('--x', `${-over - 18}px`);
+          box.style.setProperty('--d', `${Math.max(6, over / 18)}s`);
+        }
+      },
+      // Sperrbildschirm und Kopfhörertasten
+      media() {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.metadata = new window.MediaMetadata({ title: this.title, artist: 'Questlog · Vorlesen' });
+        navigator.mediaSession.setActionHandler('play', () => this.play());
+        navigator.mediaSession.setActionHandler('pause', () => this.$refs.audio.pause());
+        navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
+        navigator.mediaSession.setActionHandler('seekforward', () => this.skip(15));
+      },
+    }));
+
     Alpine.data('tagEditor', () => ({
       tags: [],
       names: [],
