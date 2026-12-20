@@ -23,6 +23,7 @@ class Summaries {
   private static final Logger LOG = LoggerFactory.getLogger(Summaries.class);
 
   private final ReadLaterItemRepository items;
+  private final java.time.Clock clock;
   private final Summarizer summarizer;
   private final KiProperties properties;
   private final TransactionTemplate transaction;
@@ -31,8 +32,10 @@ class Summaries {
       ReadLaterItemRepository items,
       Summarizer summarizer,
       KiProperties properties,
-      TransactionTemplate transaction) {
+      TransactionTemplate transaction,
+      java.time.Clock clock) {
     this.items = items;
+    this.clock = clock;
     this.summarizer = summarizer;
     this.properties = properties;
     this.transaction = transaction;
@@ -47,6 +50,19 @@ class Summaries {
     while (more) {
       more = next();
     }
+  }
+
+  /**
+   * Rückmeldung zur Kurzfassung: Daumen und ein Satz dazu. Derselbe Daumen noch einmal nimmt die
+   * Bewertung zurück.
+   */
+  void rate(long itemId, String vote, String comment) {
+    transaction.executeWithoutResult(status ->
+        items
+            .findById(itemId)
+            .orElseThrow(() -> new NotFound("Eintrag " + itemId))
+            .rateSummary(vote, comment, java.time.Instant.now(clock)));
+    LOG.info("Eintrag {}: Kurzfassung bewertet ({})", itemId, vote == null ? "Anmerkung" : vote);
   }
 
   /**
@@ -87,7 +103,7 @@ class Summaries {
         items
             .findById(itemId)
             .ifPresent(fresh -> {
-              fresh.summarized(summary.text());
+              fresh.summarized(summary.text(), summary.version());
               fresh.spentOnKi(summary.cost());
             }));
   }

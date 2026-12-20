@@ -80,6 +80,8 @@
           <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
         <a class="rl-foot" th:href="@{/read-later/verbrauch}">
           <svg th:replace="~{fragments/icons :: coin('')}"></svg>Verbrauch</a>
+        <a class="rl-foot" th:href="@{/read-later/mappe}">
+          <svg th:replace="~{fragments/icons :: pencil('')}"></svg>Mappe für die KI</a>
         <a class="rl-foot" th:href="@{/read-later/teilen}">
           <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
       </div>
@@ -170,8 +172,36 @@
           </template>
         </div>
 
-        <p th:if="${!#strings.isEmpty(it.summary)}" class="rl-summary mt-4" th:text="${it.summary}">
-          Worum es im Artikel geht, in drei Sätzen.</p>
+        <div th:if="${!#strings.isEmpty(it.summary)}" class="mt-4"
+             x-data="{ note: false }" th:data-comment="${it.summaryComment}">
+          <p class="rl-summary" th:text="${it.summary}">Worum es im Artikel geht, in drei Sätzen.</p>
+          <div class="rl-rate">
+            <form method="post" th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+              <input type="hidden" name="vote" value="GOOD"/>
+              <button type="submit" class="rl-thumb" th:classappend="${it.summaryVote == 'GOOD'} ? 'rl-on'"
+                      aria-label="Gute Zusammenfassung">
+                <svg th:replace="~{fragments/icons :: thumbUp('')}"></svg></button>
+            </form>
+            <form method="post" th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+              <input type="hidden" name="vote" value="BAD"/>
+              <button type="submit" class="rl-thumb" th:classappend="${it.summaryVote == 'BAD'} ? 'rl-on'"
+                      aria-label="Schlechte Zusammenfassung">
+                <svg th:replace="~{fragments/icons :: thumbDown('')}"></svg></button>
+            </form>
+            <button type="button" class="rl-thumb rl-note" @click="note = !note"
+                    th:classappend="${!#strings.isEmpty(it.summaryComment)} ? 'rl-on'"
+                    aria-label="Anmerkung">
+              <svg th:replace="~{fragments/icons :: pencil('')}"></svg></button>
+          </div>
+          <p th:if="${!#strings.isEmpty(it.summaryComment)}" x-show="!note" class="rl-note-text"
+             th:text="${it.summaryComment}">Deine Anmerkung</p>
+          <form x-show="note" x-cloak method="post" class="rl-note-form" @submit="note = false"
+                th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+            <textarea name="comment" rows="2" maxlength="500" class="rl-raw"
+                      placeholder="Was stört dich daran?" th:text="${it.summaryComment}"></textarea>
+            <button type="submit" class="rl-btn rl-primary">Merken</button>
+          </form>
+        </div>
         <div th:if="${#strings.isEmpty(it.summary)}" class="rl-empty mt-4">Zusammenfassung kommt später.</div>
 
         <div x-data="tagEditor" th:data-item="${it.itemId}" th:data-tags="${#strings.listJoin(it.tags, '&#10;')}">

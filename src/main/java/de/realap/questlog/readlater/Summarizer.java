@@ -13,9 +13,10 @@ interface Summarizer {
    * Was herauskam.
    *
    * @param text die Zusammenfassung, ein Absatz
+   * @param version Kennung dessen, was sie geschrieben hat (Prompt, Modell); für Rückmeldungen
    * @param cost was der Durchlauf gekostet hat, in Dollar
    */
-  record Summary(String text, double cost) {}
+  record Summary(String text, String version, double cost) {}
 
   /**
    * Fasst den Artikeltext zusammen.

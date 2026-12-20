@@ -2,6 +2,7 @@
 // POST /translate {"text": "..."} → deutscher Text, POST /summarize {"text": "..."} → Kurzfassung.
 // Nur im internen Netz erreichbar. Ein Auftrag nach dem anderen.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -15,6 +16,8 @@ const PROMPT = readFileSync(new URL('./prompt.md', import.meta.url), 'utf8');
 const TRANSLATE = readFileSync(new URL('./translate.md', import.meta.url), 'utf8');
 const CLEAN = readFileSync(new URL('./clean.md', import.meta.url), 'utf8');
 const SUMMARIZE = readFileSync(new URL('./summarize.md', import.meta.url), 'utf8');
+// Kennzeichen des Prompts: So lässt sich später sagen, welche Fassung eine Zusammenfassung schrieb.
+const SUMMARIZE_ID = createHash('sha256').update(SUMMARIZE).digest('hex').slice(0, 8);
 const MAX_TEXT = 40_000;
 const MAX_RAW = 200_000;
 // Mit KI_DEBUG=1 landet Claudes Antwort selbst im Log, für die Fehlersuche an einem Artikel.
@@ -136,8 +139,11 @@ export async function summarize(text) {
     const m = answer.match(/<zusammenfassung>([\s\S]*?)<\/zusammenfassung>/);
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Zusammenfassung in der Antwort');
-    log(`zusammengefasst: ${text.length} → ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
-    return { text: result, cost };
+    log(
+      `zusammengefasst: ${text.length} → ${result.length} Zeichen, ` +
+        `Prompt ${SUMMARIZE_ID}, ${cost.toFixed(4)} USD`,
+    );
+    return { text: result, version: SUMMARIZE_ID, cost };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

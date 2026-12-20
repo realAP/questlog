@@ -20,6 +20,8 @@ import java.util.List;
  * @param age Alter in Worten
  * @param ageShort Alter kurz für die Liste, etwa „3T“
  * @param summary Kurzfassung der KI; leer, solange es keine gibt
+ * @param summaryVote „GOOD“, „BAD“ oder leer
+ * @param summaryComment Anmerkung dazu, leer wenn keine
  * @param tags Namen der Tags
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
@@ -38,6 +40,8 @@ record ItemView(
     String age,
     String ageShort,
     String summary,
+    String summaryVote,
+    String summaryComment,
     List<String> tags,
     String hnUrl,
     boolean read,
@@ -64,6 +68,8 @@ record ItemView(
         TimeAgo.since(item.getSavedAt(), clock),
         TimeAgo.shortSince(item.getSavedAt(), clock),
         item.getSummary() == null ? "" : item.getSummary(),
+        item.getSummaryVote() == null ? "" : item.getSummaryVote(),
+        item.getSummaryComment() == null ? "" : item.getSummaryComment(),
         item.getTagNames(),
         item.getHnUrl(),
         item.isRead(),

@@ -31,7 +31,8 @@ import org.hibernate.annotations.SQLRestriction;
  */
 // Eine Zeile der Tabelle; die Spalten für den Artikeltext gehören dazu.
 // Viele Spalten und viele kleine Zustände (gelesen, archiviert, Text, Lesezeit); je eine Methode.
-@SuppressWarnings({"PMD.TooManyFields", "PMD.TooManyMethods"})
+// Null heißt in dieser Tabelle überall dasselbe: nichts da, nicht „leer“.
+@SuppressWarnings({"PMD.TooManyFields", "PMD.TooManyMethods", "PMD.NullAssignment"})
 @Entity
 @DynamicUpdate
 @SQLRestriction("deleted_at is null")
@@ -96,6 +97,18 @@ class ReadLaterItem {
 
   /** Wie oft das Zusammenfassen schon scheiterte. */
   private int summaryAttempts;
+
+  /** Welche Fassung des Prompts die Kurzfassung geschrieben hat. */
+  private String summaryVersion;
+
+  /** Was der Leser von der Kurzfassung hält: GOOD, BAD oder nichts. */
+  private String summaryVote;
+
+  /** Was ihn daran stört oder gefällt, in eigenen Worten. */
+  @Column(columnDefinition = "text")
+  private String summaryComment;
+
+  private Instant summaryRatedAt;
 
   private String language;
 
@@ -162,7 +175,6 @@ class ReadLaterItem {
   }
 
   // Ungelesen heißt: kein Zeitpunkt. Genau so steht es in der Tabelle.
-  @SuppressWarnings("PMD.NullAssignment")
   void markUnread() {
     this.readAt = null;
   }
@@ -280,8 +292,43 @@ class ReadLaterItem {
   }
 
   /** Die Kurzfassung ist da. */
-  void summarized(String text) {
+  void summarized(String text, String version) {
     this.summary = text;
+    this.summaryVersion = version;
+  }
+
+  String getSummaryVersion() {
+    return summaryVersion;
+  }
+
+  String getSummaryVote() {
+    return summaryVote;
+  }
+
+  String getSummaryComment() {
+    return summaryComment;
+  }
+
+  Instant getSummaryRatedAt() {
+    return summaryRatedAt;
+  }
+
+  /**
+   * Rückmeldung zur Kurzfassung. Derselbe Daumen noch einmal nimmt ihn zurück, damit ein Fehlgriff
+   * kein Drama ist. Was nicht mitkommt, bleibt stehen: Ein Daumen löscht keine Anmerkung und
+   * umgekehrt.
+   *
+   * @param vote „GOOD“ oder „BAD“ zum Umschalten; {@code null} lässt den Daumen, wie er ist
+   * @param comment die Anmerkung; {@code null} lässt sie stehen, leer löscht sie
+   */
+  void rateSummary(String vote, String comment, Instant now) {
+    if (vote != null) {
+      this.summaryVote = vote.equals(summaryVote) ? null : vote;
+    }
+    if (comment != null) {
+      this.summaryComment = comment.isBlank() ? null : comment.strip();
+    }
+    this.summaryRatedAt = summaryVote == null && summaryComment == null ? null : now;
   }
 
   /** Es hat nicht geklappt; nach genug Versuchen bleibt der Eintrag ohne Kurzfassung. */
@@ -301,8 +348,6 @@ class ReadLaterItem {
   }
 
   /** Von vorn: Der nächste Durchlauf holt den Text neu, als wäre nie etwas versucht worden. */
-  // Zurück auf Anfang heißt hier wirklich: nichts da, nicht „leer“.
-  @SuppressWarnings("PMD.NullAssignment")
   void retryText() {
     this.textStatus = null;
     this.textNote = null;
@@ -310,7 +355,6 @@ class ReadLaterItem {
   }
 
   /** Der eingefügte Text ist verarbeitet, egal wie es ausging. */
-  @SuppressWarnings("PMD.NullAssignment")
   void pastedHandled() {
     this.pastedText = null;
   }

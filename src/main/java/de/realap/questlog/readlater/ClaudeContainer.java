@@ -59,7 +59,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
    * @param text die Zusammenfassung
    * @param cost was der Durchlauf gekostet hat
    */
-  record Shortened(String text, Double cost) {}
+  record Shortened(String text, String version, Double cost) {}
 
   /**
    * Geputzter Rohtext.
@@ -139,7 +139,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
     if (answer == null || answer.text() == null || answer.text().isBlank()) {
       throw new Summarizer.Failed("Leere Zusammenfassung", null);
     }
-    return new Summary(answer.text().strip(), dollars(answer.cost()));
+    return new Summary(answer.text().strip(), answer.version(), dollars(answer.cost()));
   }
 
   @Override

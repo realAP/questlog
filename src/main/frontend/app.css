@@ -382,6 +382,22 @@
   /* Die Kurzfassung der KI: ruhig lesbar, nicht so laut wie der Titel. */
   .rl-summary { font-size: 15px; line-height: 1.55; color: var(--rl-mu); }
 
+  /* Daumen und Anmerkung zur Kurzfassung */
+  .rl-rate { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .rl-thumb { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; color: var(--rl-mu); }
+  .rl-thumb svg { width: 19px; height: 19px; }
+  .rl-thumb.rl-on { background: var(--color-primary); color: var(--color-primary-content); }
+  .rl-note-text { margin-top: 6px; font-size: 14px; font-style: italic; color: var(--rl-mu); }
+  .rl-note-form { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+
+  /* Zwei Knöpfe nebeneinander, jeder halb so breit. */
+  .rl-pair { display: flex; gap: 8px; }
+  .rl-pair > * { flex: 1 1 0; min-width: 0; }
+  .rl-pair .rl-btn { width: auto; }
+
+  /* Die Mappe: JSON zum Kopieren, klein und mit Scrollbalken statt Umbruch. */
+  .rl-json { max-height: 50vh; overflow: auto; padding: 10px 12px; border-radius: 12px; background: var(--color-base-200); font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.45; white-space: pre; }
+
   /* Verbrauch: was die Dienste gekostet haben */
   .rl-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-base-300); }
   .rl-sum:last-child { border-bottom: 0; }

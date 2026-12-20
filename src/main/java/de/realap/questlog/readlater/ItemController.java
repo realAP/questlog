@@ -26,6 +26,7 @@ class ItemController {
   private static final String REDIRECT = "redirect:";
 
   private final ArticleTexts texts;
+  private final Summaries summaries;
   private final ReadingList list;
   private final SavedLinks links;
   private final ItemTagging tagging;
@@ -38,13 +39,15 @@ class ItemController {
       SavedLinks links,
       ItemTagging tagging,
       Trash trash,
-      Clock clock) {
+      Clock clock,
+      Summaries summaries) {
     this.texts = texts;
     this.list = list;
     this.links = links;
     this.tagging = tagging;
     this.trash = trash;
     this.clock = clock;
+    this.summaries = summaries;
   }
 
   @PostMapping(ReadLaterRoutes.LIST)
@@ -137,6 +140,18 @@ class ItemController {
   String retryText(@PathVariable long itemId, RedirectAttributes redirect) {
     texts.retry(itemId);
     redirect.addFlashAttribute(TOAST, Toast.plain("Wird noch einmal versucht"));
+    return REDIRECT + ReadLaterRoutes.item(itemId);
+  }
+
+  /** Daumen und Anmerkung zur Kurzfassung. */
+  @PostMapping(ITEM + "/zusammenfassung/bewerten")
+  String rateSummary(
+      @PathVariable long itemId,
+      @RequestParam(required = false) String vote,
+      @RequestParam(required = false) String comment,
+      RedirectAttributes redirect) {
+    summaries.rate(itemId, vote, comment);
+    redirect.addFlashAttribute(TOAST, Toast.plain("Danke, notiert"));
     return REDIRECT + ReadLaterRoutes.item(itemId);
   }
 

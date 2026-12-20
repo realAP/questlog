@@ -87,6 +87,8 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     const summary = await kurz.json();
     assert.equal(summary.text, 'Queues gehören in die Datenbank.');
     assert.equal(typeof summary.cost, 'number');
+    // Die Kennung des Prompts kommt mit, damit Rückmeldungen zuzuordnen sind.
+    assert.match(summary.version, /^[0-9a-f]{8}$/);
 
     const nothing = await fetch(`http://localhost:${port}/summarize`, { method: 'POST', body: '{"text":" "}' });
     assert.equal(nothing.status, 400);

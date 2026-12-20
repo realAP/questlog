@@ -97,4 +97,7 @@ interface ReadLaterItemRepository
           """,
       nativeQuery = true)
   Optional<ReadLaterItem> nextWithoutSummary(@Param("attempts") int attempts);
+
+  /** Alles, was nicht gelöscht ist, das Neueste zuerst: für den Export an eine KI. */
+  List<ReadLaterItem> findByDeletedAtIsNullOrderBySavedAtDesc();
 }
