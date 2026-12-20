@@ -197,6 +197,42 @@ function enqueue(res, work) {
   );
 }
 
+/**
+ * Prüft beim Start, ob die Zugangsdaten gelten: ein Aufruf von /v1/models, der nichts kostet, weil
+ * er kein Modell befragt. So steht im Log, ob der Container arbeiten kann – nicht erst beim ersten
+ * Artikel. Ohne Schlüssel gar nicht erst fragen.
+ */
+export async function checkLogin(fetchJson = fetch) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  const token = process.env.CLAUDE_CODE_OAUTH_TOKEN;
+  if (!key && !token) {
+    log('keine Zugangsdaten gesetzt: ANTHROPIC_API_KEY oder CLAUDE_CODE_OAUTH_TOKEN fehlt, jeder Auftrag wird scheitern');
+    return false;
+  }
+  if (key && token) {
+    log('Achtung: ANTHROPIC_API_KEY und CLAUDE_CODE_OAUTH_TOKEN sind beide gesetzt; Claude nimmt den Schlüssel');
+  }
+  const headers = key
+    ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+    : { authorization: `Bearer ${token}`, 'anthropic-version': '2023-06-01' };
+  try {
+    const res = await fetchJson('https://api.anthropic.com/v1/models?limit=1', { headers });
+    if (res.ok) {
+      log(`angemeldet, Zugangsdaten gelten (${key ? 'ANTHROPIC_API_KEY' : 'CLAUDE_CODE_OAUTH_TOKEN'})`);
+      return true;
+    }
+    const body = await res.text().catch(() => '');
+    log(`Zugangsdaten abgelehnt: HTTP ${res.status} ${body.slice(0, 200)}`);
+    if (res.status === 401 && token && !key) {
+      log('ein Token aus einer Sandbox gilt draußen nicht: Schlüssel aus der Console nehmen und als ANTHROPIC_API_KEY setzen');
+    }
+    return false;
+  } catch (e) {
+    log(`Anmeldung nicht prüfbar: ${e.message}`);
+    return false;
+  }
+}
+
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
   if (req.method !== 'POST' || !['/extract', '/translate', '/clean'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
@@ -227,5 +263,6 @@ export const server = createServer((req, res) => {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   server.requestTimeout = 0;
-  server.listen(PORT, () => console.log(`ki hört auf ${PORT}`));
+  server.listen(PORT, () => log(`ki hört auf ${PORT}`));
+  checkLogin();
 }
