@@ -38,6 +38,10 @@ class SpeechJob {
   private String taskId;
   private String audioFile;
   private Integer billedCharacters;
+
+  /** Welches Stück des Textes als Nächstes an MOSS geht; 0, solange der Text am Stück passt. */
+  private int partIndex;
+
   private String error;
   private Instant nextAttemptAt;
   private Instant createdAt;
@@ -85,6 +89,10 @@ class SpeechJob {
     return billedCharacters;
   }
 
+  int getPartIndex() {
+    return partIndex;
+  }
+
   String getError() {
     return error;
   }
@@ -106,9 +114,28 @@ class SpeechJob {
   @SuppressWarnings("PMD.NullAssignment") // Fertig heißt: kein Fehler mehr.
   void ready(String file, Integer billed, Instant now) {
     this.audioFile = file;
-    this.billedCharacters = billed;
+    this.billedCharacters = add(billed);
     this.error = null;
     move(JobStatus.READY, now, now);
+  }
+
+  /**
+   * Ein Stück ist geladen, das nächste kann abgeschickt werden. Die abgerechneten Zeichen zählen
+   * sich auf, die Auftragsnummer gilt nur fürs erledigte Stück.
+   */
+  @SuppressWarnings("PMD.NullAssignment") // Das nächste Stück hat noch keine Nummer.
+  void partDone(Integer billed, Instant now) {
+    this.partIndex++;
+    this.billedCharacters = add(billed);
+    this.taskId = null;
+    move(JobStatus.QUEUED, now, now);
+  }
+
+  private Integer add(Integer billed) {
+    if (billed == null) {
+      return billedCharacters;
+    }
+    return billedCharacters == null ? billed : billedCharacters + billed;
   }
 
   void stop(JobStatus end, String reason, Instant now) {
@@ -121,6 +148,8 @@ class SpeechJob {
   void requeue(Instant now) {
     this.taskId = null;
     this.error = null;
+    this.partIndex = 0;
+    this.billedCharacters = null;
     move(JobStatus.QUEUED, now, now);
   }
 

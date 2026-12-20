@@ -8,7 +8,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,12 +26,16 @@ import org.springframework.stereotype.Component;
  * Arbeitet die Vorlese-Aufträge ab: abschicken, abfragen, laden, umwandeln. Läuft auf einem eigenen
  * Thread, weil ein Download Minuten dauern kann und der gemeinsame Takt sonst blockiert wäre.
  */
-// Eigener Thread für lange Downloads, siehe oben.
-@SuppressWarnings("PMD.DoNotUseThreads")
+// Eigener Thread für lange Downloads, siehe oben; und jeder Schritt bekommt seine eigene Methode.
+@SuppressWarnings({"PMD.DoNotUseThreads", "PMD.TooManyMethods"})
 @Component
 class SpeechWorker implements DisposableBean {
 
   private static final Logger LOG = LoggerFactory.getLogger(SpeechWorker.class);
+
+  /** Ein Text, der am Stück an MOSS geht. */
+  private static final int ONE_PIECE = 1;
+
   private static final Duration NO_CONNECTION_WAIT = Duration.ofMinutes(1);
   private static final Duration DEFAULT_POLL = Duration.ofSeconds(5);
 
@@ -108,15 +114,27 @@ class SpeechWorker implements DisposableBean {
   }
 
   private void send(SpeechJob job) throws InterruptedException {
+    List<String> parts = parts(job);
+    String piece = parts.get(job.getPartIndex());
     job.sending(now());
     jobs.saveAndFlush(job);
-    LOG.info(
-        "Vorlese-Auftrag {} geht an MOSS: {} Zeichen {}",
-        job.getId(),
-        job.getText().length(),
-        job.getLanguage());
+    if (parts.size() == ONE_PIECE) {
+      LOG.info(
+          "Vorlese-Auftrag {} geht an MOSS: {} Zeichen {}",
+          job.getId(),
+          piece.length(),
+          job.getLanguage());
+    } else {
+      LOG.info(
+          "Vorlese-Auftrag {} geht an MOSS: Teil {} von {}, {} Zeichen {}",
+          job.getId(),
+          job.getPartIndex() + 1,
+          parts.size(),
+          piece.length(),
+          job.getLanguage());
+    }
     try {
-      MossClient.Task task = moss.submit(job.getText(), job.getLanguage());
+      MossClient.Task task = moss.submit(piece, job.getLanguage());
       if (task.number() != null) {
         job.submitted(task.number(), now());
         jobs.save(job);
@@ -137,7 +155,12 @@ class SpeechWorker implements DisposableBean {
       if (task.succeeded()) {
         finish(job, task);
       } else if (task.failed()) {
-        job.stop(JobStatus.FAILED, "MOSS meldet FAILED", now());
+        LOG.warn(
+            "Vorlese-Auftrag {} ist bei MOSS fehlgeschlagen, {} Zeichen abgeschickt: {}",
+            job.getId(),
+            parts(job).get(job.getPartIndex()).length(),
+            task.reason());
+        job.stop(JobStatus.FAILED, task.reason(), now());
         jobs.save(job);
       } else {
         later(job, task);
@@ -184,19 +207,28 @@ class SpeechWorker implements DisposableBean {
     try {
       Path dir = Files.createDirectories(properties.audioDir());
       Path part = dir.resolve(job.getId() + ".part");
+      int total = parts(job).size();
       LOG.info("Vorlese-Auftrag {}: MOSS ist fertig, Audio wird geladen", job.getId());
       download.fetch(URI.create(task.url()), part);
       Optional<Path> file = store(job, dir, part);
       if (file.isEmpty()) {
         job.retryAt(
             JobStatus.SUBMITTED, now().plus(properties.pause()), "WAV unvollständig", now());
+      } else if (job.getPartIndex() + 1 < total) {
+        LOG.info(
+            "Vorlese-Auftrag {}: Teil {} von {} liegt bereit",
+            job.getId(),
+            job.getPartIndex() + 1,
+            total);
+        job.partDone(task.billedCharacters(), now());
       } else {
-        job.ready(String.valueOf(file.get().getFileName()), task.billedCharacters(), now());
+        Path whole = total == ONE_PIECE ? file.get() : joined(job, dir, total);
+        job.ready(String.valueOf(whole.getFileName()), task.billedCharacters(), now());
         LOG.info(
             "Vorlese-Auftrag {} fertig: {}, {} berechnete Zeichen",
             job.getId(),
-            file.get().getFileName(),
-            task.billedCharacters());
+            whole.getFileName(),
+            job.getBilledCharacters());
       }
       jobs.save(job);
     } catch (MossException failure) {
@@ -219,18 +251,54 @@ class SpeechWorker implements DisposableBean {
       Files.delete(part);
       return Optional.empty();
     }
+    String name = job.getId() + piece(job);
     Path file =
-        Files.move(
-            part, dir.resolve(job.getId() + "." + extension), StandardCopyOption.REPLACE_EXISTING);
+        Files.move(part, dir.resolve(name + "." + extension), StandardCopyOption.REPLACE_EXISTING);
     if (!wav) {
       return Optional.of(file);
     }
-    Optional<Path> mp3 = encoder.encode(file, dir.resolve(job.getId() + ".mp3"));
+    Optional<Path> mp3 = encoder.encode(file, dir.resolve(name + ".mp3"));
     if (mp3.isPresent()) {
       Files.delete(file);
       return mp3;
     }
     return Optional.of(file);
+  }
+
+  /** Bei einem Text am Stück heißt die Datei wie der Auftrag, sonst bekommt sie die Teilnummer. */
+  private String piece(SpeechJob job) {
+    return parts(job).size() == ONE_PIECE ? "" : "-" + (job.getPartIndex() + 1);
+  }
+
+  /**
+   * Hängt die Teile in ihrer Reihenfolge zu einer Datei zusammen. Geht das nicht, bleibt der erste
+   * Teil als Ergebnis: besser der Anfang des Artikels als nichts.
+   */
+  private Path joined(SpeechJob job, Path dir, int total) throws IOException, InterruptedException {
+    List<Path> pieces = new ArrayList<>(total);
+    for (int number = 1; number <= total; number++) {
+      Path piece = dir.resolve(job.getId() + "-" + number + ".mp3");
+      if (!Files.exists(piece)) {
+        LOG.warn(
+            "Vorlese-Auftrag {}: Teil {} fehlt, es bleibt bei den Teilen", job.getId(), number);
+        return pieces.isEmpty() ? dir.resolve(job.getId() + "-1.mp3") : pieces.getFirst();
+      }
+      pieces.add(piece);
+    }
+    Optional<Path> whole = encoder.concat(pieces, dir.resolve(job.getId() + ".mp3"));
+    if (whole.isEmpty()) {
+      return pieces.getFirst();
+    }
+    for (Path piece : pieces) {
+      Files.deleteIfExists(piece);
+    }
+    LOG.info("Vorlese-Auftrag {}: {} Teile zu einer Datei zusammengefügt", job.getId(), total);
+    return whole.get();
+  }
+
+  /** Der Text in Stücken, wie MOSS sie annimmt; kurze Texte bleiben ein einziges Stück. */
+  private List<String> parts(SpeechJob job) {
+    return TextParts.split(job.getText(), properties.maxCharacters());
   }
 
   private Instant now() {

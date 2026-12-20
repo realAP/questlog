@@ -48,6 +48,8 @@ questlog:
     api-key: ${QUESTLOG_MOSS_API_KEY:}
       # Was 10.000 Eingabezeichen kosten, in Euro: MOSS rechnet CNY 0,20 ab.
     price-per10k: ${QUESTLOG_MOSS_PREIS:0.024}
+      # MOSS nimmt rund 10.000 Zeichen je Anfrage. Längere Artikel gehen stückweise hin.
+    max-characters: ${QUESTLOG_MOSS_MAX_ZEICHEN:8000}
     audio-dir: ${QUESTLOG_AUDIO_DIR:data/audio}
 
 management:

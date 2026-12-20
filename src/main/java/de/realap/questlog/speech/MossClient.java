@@ -1,5 +1,6 @@
 package de.realap.questlog.speech;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLHandshakeException;
@@ -39,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MossClient {
 
   private static final Logger LOG = LoggerFactory.getLogger(MossClient.class);
+  private static final int REASON_MAX = 300;
   private static final int STATUS_OK = 200;
   private static final int SUCCESS_END = 300;
   private static final int NOT_FOUND = 404;
@@ -65,6 +68,7 @@ class MossClient {
    * @param url Download-Adresse, sobald fertig; nur kurz gültig
    * @param usage abgerechnete Menge
    * @param retryAfter Sekunden bis zur nächsten sinnvollen Abfrage
+   * @param body die rohe Antwort; bei FAILED steht die Begründung nur dort
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   record Task(
@@ -73,7 +77,8 @@ class MossClient {
       String status,
       String url,
       Usage usage,
-      @JsonProperty("retry_after") Integer retryAfter) {
+      @JsonProperty("retry_after") Integer retryAfter,
+      @JsonIgnore String body) {
 
     String number() {
       return mainNumber != null ? mainNumber : altNumber;
@@ -85,6 +90,22 @@ class MossClient {
 
     boolean failed() {
       return "FAILED".equals(status);
+    }
+
+    /**
+     * Was MOSS zu einem gescheiterten Auftrag sagt. Welches Feld die Begründung trägt, ist nicht
+     * dokumentiert, darum steht hier die ganze Antwort, gekürzt.
+     */
+    String reason() {
+      if (body == null || body.isBlank()) {
+        return "MOSS meldet FAILED, ohne Begründung";
+      }
+      String kurz = body.strip().replaceAll("\\s+", " ");
+      return kurz.length() <= REASON_MAX ? kurz : kurz.substring(0, REASON_MAX) + " …";
+    }
+
+    Task withBody(String raw) {
+      return new Task(mainNumber, altNumber, status, url, usage, retryAfter, raw);
     }
 
     Integer billedCharacters() {
@@ -209,7 +230,7 @@ class MossClient {
 
   private Task read(byte[] body) {
     try {
-      return json.readValue(body, Task.class);
+      return json.readValue(body, Task.class).withBody(new String(body, StandardCharsets.UTF_8));
     } catch (JacksonException e) {
       throw new MossException(MossException.Kind.RETRY, "Antwort nicht lesbar", e);
     }

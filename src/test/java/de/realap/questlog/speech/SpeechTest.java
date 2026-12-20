@@ -4,6 +4,7 @@ import static de.realap.questlog.speech.MossStub.file;
 import static de.realap.questlog.speech.MossStub.hangUp;
 import static de.realap.questlog.speech.MossStub.json;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import de.realap.questlog.PostgresContainerConfig;
 import java.io.IOException;
@@ -22,6 +23,7 @@ import org.springframework.test.context.DynamicPropertySource;
 /** Aufträge von der Abgabe bis zur fertigen Datei, gegen einen MOSS-Stub und echte PostgreSQL. */
 @SpringBootTest
 @Import(PostgresContainerConfig.class)
+@SuppressWarnings("PMD.AvoidDuplicateLiterals") // Jeder Test schreibt seine Stub-Antwort selbst.
 class SpeechTest {
 
   private static final byte[] MP3 = {'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0, 1, 2, 3};
@@ -40,6 +42,8 @@ class SpeechTest {
     registry.add("questlog.speech.audio-dir", audio::toString);
     registry.add("questlog.speech.tick", () -> "PT1H");
     registry.add("questlog.speech.pause", () -> "1ms");
+    // Klein, damit ein kurzer Text im Test schon gestückelt wird.
+    registry.add("questlog.speech.max-characters", () -> "200");
   }
 
   @AfterAll
@@ -126,5 +130,82 @@ class SpeechTest {
 
     assertThat(speech.job(jobId).orElseThrow().status()).isEqualTo(JobStatus.UNCLEAR);
     assertThat(stub.posts()).isEqualTo(before);
+  }
+
+  @Test
+  void longTextGoesToMossInPiecesAndBecomesOneFile() throws IOException, InterruptedException {
+    byte[] first = tone(1);
+    byte[] second = tone(2);
+    stub.answer(
+            "/v1/audio/speech",
+            json(200, "{\"id\":\"t1\",\"status\":\"PENDING\",\"retry_after\":0}"),
+            json(200, "{\"id\":\"t2\",\"status\":\"PENDING\",\"retry_after\":0}"))
+        .answer(
+            "/v1/audio/tasks/t1",
+            json(
+                200,
+                "{\"id\":\"t1\",\"status\":\"SUCCESS\",\"usage\":{\"input_characters\":120},"
+                    + "\"url\":\""
+                    + stub.url("/files/t1")
+                    + "\"}"))
+        .answer(
+            "/v1/audio/tasks/t2",
+            json(
+                200,
+                "{\"id\":\"t2\",\"status\":\"SUCCESS\",\"usage\":{\"input_characters\":80},"
+                    + "\"url\":\""
+                    + stub.url("/files/t2")
+                    + "\"}"))
+        .answer("/files/t1", file(first, Integer.MAX_VALUE))
+        .answer("/files/t2", file(second, Integer.MAX_VALUE));
+    String text =
+        "Ein Satz mit etlichen Wörtern darin. ".repeat(4).strip()
+            + "\n\n"
+            + "Noch ein Absatz mit etlichen Wörtern. ".repeat(4).strip();
+    long before = stub.posts();
+
+    long jobId = speech.request(text, Language.GERMAN);
+    for (int round = 0; round < 6; round++) {
+      worker.advance();
+    }
+
+    Speech.Job job = speech.job(jobId).orElseThrow();
+    assertThat(stub.posts() - before).isEqualTo(2);
+    assertThat(job.status()).isEqualTo(JobStatus.READY);
+    assertThat(job.billedCharacters()).isEqualTo(200);
+    Path audio = speech.audio(jobId).orElseThrow();
+    assertThat(audio.getFileName().toString()).isEqualTo(jobId + ".mp3");
+    assertThat(Files.size(audio)).isGreaterThan(Math.max(first.length, second.length));
+    assertThat(
+            Files.list(audio.getParent()).map(file -> String.valueOf(file.getFileName())).toList())
+        .doesNotContain(jobId + "-1.mp3", jobId + "-2.mp3");
+  }
+
+  /** Eine echte kleine MP3, damit ffmpeg sie auch zusammenfügen kann. */
+  private static byte[] tone(int seconds) throws IOException, InterruptedException {
+    Path mp3 = Files.createTempFile("ton", ".mp3");
+    Process ffmpeg =
+        new ProcessBuilder(
+                "ffmpeg",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=" + seconds,
+                "-ac",
+                "1",
+                "-b:a",
+                "64k",
+                mp3.toString())
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .start();
+    assumeTrue(ffmpeg.waitFor() == 0, "ohne ffmpeg lässt sich das Zusammenfügen nicht prüfen");
+    byte[] bytes = Files.readAllBytes(mp3);
+    Files.delete(mp3);
+    return bytes;
   }
 }

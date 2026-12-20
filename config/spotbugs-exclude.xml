@@ -27,6 +27,12 @@
     <Class name="de.realap.questlog.speech.Mp3Encoder"/>
     <Bug pattern="COMMAND_INJECTION"/>
   </Match>
+  <!-- Der Test erzeugt sich mit festen Argumenten einen kurzen Ton, damit das Zusammenfügen
+       echter MP3-Teile geprüft werden kann. -->
+  <Match>
+    <Class name="de.realap.questlog.speech.SpeechTest"/>
+    <Bug pattern="COMMAND_INJECTION"/>
+  </Match>
   <!-- Spalten, die nur die Datenbank liest (Abfragen, Eindeutigkeit, Nachvollziehbarkeit). -->
   <Match>
     <Class name="de.realap.questlog.speech.SpeechJob"/>

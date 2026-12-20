@@ -35,6 +35,7 @@ class MossClientTest {
         audio,
         "64k",
         new java.math.BigDecimal("0.024"),
+        8000,
         Duration.ofMillis(500),
         Duration.ofSeconds(5),
         Duration.ofMillis(300),
