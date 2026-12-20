@@ -273,7 +273,8 @@
   .rl-raw:focus { border-color: var(--color-primary); }
   .rl-raw::placeholder { color: var(--rl-mu); }
   .rl-leaving { overflow: hidden; animation: rl-leave .4s var(--rl-soft) forwards; }
-  .rl-feet { display: flex; flex-wrap: wrap; gap: 18px; }
+  /* Umbruch bei vier Punkten: senkrecht reicht der Innenabstand der Zeilen. */
+  .rl-feet { display: flex; flex-wrap: wrap; column-gap: 18px; row-gap: 0; }
   .rl-foot { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 15px; color: var(--rl-mu); }
   .rl-foot svg { width: 18px; height: 18px; }
   .rl-empty { margin-top: 14px; padding: 16px; border-radius: 16px; border: 1.5px dashed var(--color-base-300); font-size: 15px; color: var(--rl-mu); }
