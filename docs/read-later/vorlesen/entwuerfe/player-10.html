@@ -371,6 +371,7 @@ h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; 
 <body>
 <div class="wrap">
   <aside class="ctl">
+    <a class="newer" href="player-11.html">Ältere Runde 10. Neu: Runde 11 (25–27) →</a>
     <h1>Vorlesen, Runde 10: Kachel immer „Vorlesen“</h1>
     <p>Wie 22, aber die Kachel heißt in jedem Zustand „Vorlesen“. Was gerade ist, zeigen Symbol, Farbe und die Zeile darunter: „erst erzeugen“, der Schritt, die Dauer, die laufende Zeit. Probier „Implementing …“ (neu) und „Terminal colours“ (fertig, angefangen). Vorher: <a href="player-9.html">Runde 9</a>.</p>
     <div class="vars" id="vars"></div>
@@ -471,7 +472,7 @@ items[3].text = { status: 'ok', words: 2150, paras: [
   'There is no single right answer here, because every terminal decides for itself what “blue” means. A program only asks for colour number 4; how that looks is up to the theme.',
 ] };
 
-const STATUS = { V24: ['neu', ''], V22: ['alt', 'Gewählt, Beschriftung in 24 geändert'], V23: ['alt', 'Verworfen: 22 gewählt'], V20: ['alt', 'Grundlage für 22 und 23 (Player unten)'], V21: ['alt', 'Gefüllte Kachel in 22 und 23 übernommen'], V17: ['alt', 'Knöpfe nicht klar genug'], V18: ['alt', 'Kacheln (19) gefallen besser'], V19: ['alt', 'Gefällt, Grundlage für 20 und 21'] };
+const STATUS = { V24: ['app', ''], V22: ['alt', 'Gewählt, Beschriftung in 24 geändert'], V23: ['alt', 'Verworfen: 22 gewählt'], V20: ['alt', 'Grundlage für 22 und 23 (Player unten)'], V21: ['alt', 'Gefüllte Kachel in 22 und 23 übernommen'], V17: ['alt', 'Knöpfe nicht klar genug'], V18: ['alt', 'Kacheln (19) gefallen besser'], V19: ['alt', 'Gefällt, Grundlage für 20 und 21'] };
 const ORDER = ['V24', 'V22', 'V23', 'V20', 'V21'];
 const LISTV = ['V18'];
 const STATEV = ['V22', 'V23', 'V24'];
@@ -813,7 +814,7 @@ function render() {
   runMarquees();
   $('vars').innerHTML = ORDER.map((k, i) => {
     const v = VARIANTS[k], [kind, why] = STATUS[k];
-    return (i === 0 ? '<div class="vhead">Neu: Runde 10</div>' : i === 1 ? '<div class="vhead">Runde 9</div>' : i === 3 ? '<div class="vhead">Runde 8</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
+    return (i === 0 ? '<div class="vhead">Runde 10</div>' : i === 1 ? '<div class="vhead">Runde 9</div>' : i === 3 ? '<div class="vhead">Runde 8</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('');
   $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
   $('phone').classList.toggle('hits', hits);
