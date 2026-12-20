@@ -9,7 +9,8 @@ RUN apt-get update \
 WORKDIR /opt/ki
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.mjs prompt.md translate.md ./
+# Alle Prompts mitnehmen; ein vergessener kostet den Start (clean.md fehlte schon einmal).
+COPY server.mjs *.md ./
 COPY tools tools
 USER ki
 ENV PORT=8090 DISABLE_AUTOUPDATER=1 CHROMIUM_PATH=/usr/bin/chromium

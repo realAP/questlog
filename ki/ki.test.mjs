@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks, cut, list, parseRanges } from './tools/blocks.mjs';
 
@@ -80,5 +81,18 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     assert.equal(noRaw.status, 400);
   } finally {
     server.close();
+  }
+});
+
+test('das Image nimmt jeden Prompt mit, den der Server lädt', () => {
+  const dir = new URL('.', import.meta.url);
+  const server = readFileSync(new URL('server.mjs', dir), 'utf8');
+  const docker = readFileSync(new URL('Dockerfile', dir), 'utf8');
+  const copied = docker.match(/^COPY ([^\n]*\.md[^\n]*) \.\/$/m)[1].split(' ');
+  for (const [, file] of server.matchAll(/new URL\('\.\/([^']+\.md)'/g)) {
+    assert.ok(
+      copied.includes(file) || copied.includes('*.md'),
+      `${file} fehlt im Dockerfile, der Container startet damit nicht`,
+    );
   }
 });
