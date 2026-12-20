@@ -19,6 +19,7 @@ import java.util.List;
  * @param timePending ob die Lesezeit gerade erst ermittelt wird
  * @param age Alter in Worten
  * @param ageShort Alter kurz für die Liste, etwa „3T“
+ * @param summary Kurzfassung der KI; leer, solange es keine gibt
  * @param tags Namen der Tags
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
@@ -36,6 +37,7 @@ record ItemView(
     boolean timePending,
     String age,
     String ageShort,
+    String summary,
     List<String> tags,
     String hnUrl,
     boolean read,
@@ -61,6 +63,7 @@ record ItemView(
         pending(item),
         TimeAgo.since(item.getSavedAt(), clock),
         TimeAgo.shortSince(item.getSavedAt(), clock),
+        item.getSummary() == null ? "" : item.getSummary(),
         item.getTagNames(),
         item.getHnUrl(),
         item.isRead(),

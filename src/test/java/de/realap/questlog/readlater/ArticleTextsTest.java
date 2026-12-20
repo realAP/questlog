@@ -15,7 +15,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** Artikeltext und Lesezeit über den KI-Container, hier ein Stub; auch von Hand eingefügt. */
+/**
+ * Artikeltext, Lesezeit und Kurzfassung über den KI-Container, hier ein Stub; Text auch von Hand
+ * eingefügt.
+ */
 // Ein Aufbau, viele Fälle: Trennen würde nur denselben Stub noch einmal hochziehen.
 @SuppressWarnings("PMD.TooManyMethods")
 @SpringBootTest
@@ -25,11 +28,13 @@ class ArticleTextsTest {
   private static final String JSON = "application/json";
   private static final String EXTRACT = "/extract";
   private static final String CLEAN = "/clean";
+  private static final String SUMMARIZE = "/summarize";
   private static final String ABO = "https://zeitung.dev/abo";
   private static final String RAW = "Menü Start\nErster Absatz.\n\nWerbung\nZweiter Absatz.";
   private static StubServer container;
 
   @Autowired private ArticleTexts texts;
+  @Autowired private Summaries summaries;
   @Autowired private SavedLinks links;
   @Autowired private ReadLaterItemRepository items;
   @Autowired private ReadLaterTestData data;
@@ -249,5 +254,41 @@ class ArticleTextsTest {
 
     assertThatThrownBy(() -> texts.paste(itemId, "   "))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void writesTheSummaryOnceTheTextIsThere() {
+    container.answer(
+        EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Queues in der Datenbank.\"}");
+    container.answer(
+        SUMMARIZE,
+        200,
+        JSON,
+        "{\"text\":\"Eine eigene Queue kostet mehr, als sie bringt.\",\"cost\":0.004}");
+    long itemId = save("https://blog.dev/queue");
+    texts.next();
+
+    assertThat(summaries.next()).isTrue();
+
+    ReadLaterItem item = items.findById(itemId).orElseThrow();
+    assertThat(item.getSummary()).isEqualTo("Eine eigene Queue kostet mehr, als sie bringt.");
+    assertThat(item.getKiCostMicros()).isEqualTo(4000);
+    // Ein zweites Mal gibt es nichts zu tun: Dieselbe Kurzfassung wird nicht noch einmal bezahlt.
+    assertThat(summaries.next()).isFalse();
+  }
+
+  @Test
+  void stopsSummarizingAfterTooManyFailures() {
+    container.answer(EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Irgendein Text.\"}");
+    container.answer(SUMMARIZE, 500, JSON, "{\"error\":\"kaputt\"}");
+    long itemId = save("https://blog.dev/kaputt");
+    texts.next();
+
+    for (int round = 0; round < 5; round++) {
+      summaries.next();
+    }
+
+    assertThat(items.findById(itemId).orElseThrow().getSummary()).isNull();
+    assertThat(summaries.next()).isFalse();
   }
 }

@@ -13,12 +13,15 @@ import org.springframework.web.client.RestClientException;
 /**
  * Adapter zum KI-Container (Prototyp, #86): Claude Code lädt die Seite selbst, wählt die Absätze
  * des Artikels aus, und der Container setzt den Text wörtlich aus der Seite zusammen. Übersetzen
- * (#91) geht über denselben Container.
+ * (#91) und Zusammenfassen gehen über denselben Container.
  */
 @Component
-class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
+class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summarizer {
 
   private static final Duration CONNECT = Duration.ofSeconds(5);
+
+  /** Dieselbe Meldung für jeden Endpunkt: Der Container ist aus oder antwortet nicht. */
+  private static final String OFFLINE = "KI-Container nicht erreichbar";
 
   private final RestClient client;
 
@@ -51,6 +54,14 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
   record Translation(String text, Double cost) {}
 
   /**
+   * Kurzfassung vom Container.
+   *
+   * @param text die Zusammenfassung
+   * @param cost was der Durchlauf gekostet hat
+   */
+  record Shortened(String text, Double cost) {}
+
+  /**
    * Geputzter Rohtext.
    *
    * @param text der Artikel ohne Beiwerk
@@ -70,7 +81,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
     try {
       answer = client.post().uri("/clean").body(Map.of("text", raw)).retrieve().body(Cleaned.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
-      throw new Unavailable("KI-Container nicht erreichbar", e);
+      throw new Unavailable(OFFLINE, e);
     } catch (RestClientException e) {
       return Article.free(TextStatus.FAILED, "", null, "Putzen fehlgeschlagen");
     }
@@ -99,14 +110,36 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
               .retrieve()
               .body(Translation.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
-      throw new Unavailable("KI-Container nicht erreichbar", e);
+      throw new Unavailable(OFFLINE, e);
     } catch (RestClientException e) {
-      throw new Failed("Übersetzen fehlgeschlagen", e);
+      throw new Translator.Failed("Übersetzen fehlgeschlagen", e);
     }
     if (answer == null || answer.text() == null || answer.text().isBlank()) {
-      throw new Failed("Leere Übersetzung", null);
+      throw new Translator.Failed("Leere Übersetzung", null);
     }
     return new Translated(answer.text().strip(), dollars(answer.cost()));
+  }
+
+  @Override
+  public Summary summarize(String text) {
+    Shortened answer;
+    try {
+      answer =
+          client
+              .post()
+              .uri("/summarize")
+              .body(Map.of("text", text))
+              .retrieve()
+              .body(Shortened.class);
+    } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
+      throw new Unavailable(OFFLINE, e);
+    } catch (RestClientException e) {
+      throw new Summarizer.Failed("Zusammenfassen fehlgeschlagen", e);
+    }
+    if (answer == null || answer.text() == null || answer.text().isBlank()) {
+      throw new Summarizer.Failed("Leere Zusammenfassung", null);
+    }
+    return new Summary(answer.text().strip(), dollars(answer.cost()));
   }
 
   @Override
@@ -116,7 +149,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
       answer = client.post().uri("/extract").body(Map.of("url", url)).retrieve().body(Answer.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
       // Container aus, Claude nicht angemeldet oder am Limit: liegt nicht am Artikel.
-      throw new Unavailable("KI-Container nicht erreichbar", e);
+      throw new Unavailable(OFFLINE, e);
     } catch (RestClientException e) {
       return Article.free(TextStatus.FAILED, "", null, "Auftrag fehlgeschlagen");
     }

@@ -84,4 +84,17 @@ interface ReadLaterItemRepository
   /** Die teuersten Einträge zuerst; billiger als ein Cent interessiert niemanden. */
   List<ReadLaterItem> findTop20ByDeletedAtIsNullAndKiCostMicrosGreaterThanOrderByKiCostMicrosDesc(
       long micros);
+
+  /** Der neueste Eintrag mit Text, aber ohne Kurzfassung, der noch Versuche übrig hat. */
+  @Query(
+      value =
+          """
+          select * from read_later_item
+          where summary is null and content_snapshot is not null and deleted_at is null
+            and summary_attempts < :attempts
+          order by saved_at desc
+          limit 1
+          """,
+      nativeQuery = true)
+  Optional<ReadLaterItem> nextWithoutSummary(@Param("attempts") int attempts);
 }

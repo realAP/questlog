@@ -79,6 +79,18 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     assert.equal(cleaned.language, 'de');
     assert.equal(typeof cleaned.cost, 'number');
 
+    const kurz = await fetch(`http://localhost:${port}/summarize`, {
+      method: 'POST',
+      body: JSON.stringify({ text: 'Queues gehören in die Datenbank.\n\nZweiter Absatz.' }),
+    });
+    assert.equal(kurz.status, 200);
+    const summary = await kurz.json();
+    assert.equal(summary.text, 'Queues gehören in die Datenbank.');
+    assert.equal(typeof summary.cost, 'number');
+
+    const nothing = await fetch(`http://localhost:${port}/summarize`, { method: 'POST', body: '{"text":" "}' });
+    assert.equal(nothing.status, 400);
+
     const noRaw = await fetch(`http://localhost:${port}/clean`, { method: 'POST', body: '{"text":"  "}' });
     assert.equal(noRaw.status, 400);
   } finally {

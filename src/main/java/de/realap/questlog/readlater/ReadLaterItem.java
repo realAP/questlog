@@ -90,6 +90,13 @@ class ReadLaterItem {
   /** Was Claude für diesen Eintrag gekostet hat, in Mikro-Dollar. */
   private long kiCostMicros;
 
+  /** Kurzfassung des Artikels, von der KI; null heißt: steht noch aus. */
+  @Column(columnDefinition = "text")
+  private String summary;
+
+  /** Wie oft das Zusammenfassen schon scheiterte. */
+  private int summaryAttempts;
+
   private String language;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
@@ -262,6 +269,24 @@ class ReadLaterItem {
 
   long getKiCostMicros() {
     return kiCostMicros;
+  }
+
+  String getSummary() {
+    return summary;
+  }
+
+  int getSummaryAttempts() {
+    return summaryAttempts;
+  }
+
+  /** Die Kurzfassung ist da. */
+  void summarized(String text) {
+    this.summary = text;
+  }
+
+  /** Es hat nicht geklappt; nach genug Versuchen bleibt der Eintrag ohne Kurzfassung. */
+  void failedSummary() {
+    this.summaryAttempts++;
   }
 
   /** Jeder Claude-Durchlauf kommt dazu: holen, putzen, jeder übersetzte Abschnitt. */

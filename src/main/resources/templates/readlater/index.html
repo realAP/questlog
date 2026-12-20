@@ -170,7 +170,9 @@
           </template>
         </div>
 
-        <div class="rl-empty mt-4">Zusammenfassung kommt später.</div>
+        <p th:if="${!#strings.isEmpty(it.summary)}" class="rl-summary mt-4" th:text="${it.summary}">
+          Worum es im Artikel geht, in drei Sätzen.</p>
+        <div th:if="${#strings.isEmpty(it.summary)}" class="rl-empty mt-4">Zusammenfassung kommt später.</div>
 
         <div x-data="tagEditor" th:data-item="${it.itemId}" th:data-tags="${#strings.listJoin(it.tags, '&#10;')}">
           <div class="rl-chips mt-4">

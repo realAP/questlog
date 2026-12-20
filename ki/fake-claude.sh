@@ -4,6 +4,11 @@ if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true
 task=$(cat)
 # Übersetzen: jeder Absatz bekommt „DE:“ davor.
 case "$task" in
+  *'Fasse den Artikel'*)
+    # Zusammenfassen: der erste Satz des Artikels muss reichen.
+    body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | grep -v '^$' | head -1)
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<zusammenfassung>\n"+process.argv[1]+"\n</zusammenfassung>"}))' "$body"
+    exit 0;;
   *'<rohtext>'*)
     # Putzen: Zeilen mit „Werbung“ oder „Menü“ fliegen raus, der Rest bleibt.
     body=$(printf '%s' "$task" | sed -n '/<rohtext>/,/<\/rohtext>/p' | sed '1d;$d' | grep -v -e 'Werbung' -e 'Menü')

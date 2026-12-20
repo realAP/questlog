@@ -1,5 +1,5 @@
 // Kleiner Auftragsdienst für Questlog: POST /extract {"url": "..."} → Artikeltext,
-// POST /translate {"text": "..."} → deutscher Text.
+// POST /translate {"text": "..."} → deutscher Text, POST /summarize {"text": "..."} → Kurzfassung.
 // Nur im internen Netz erreichbar. Ein Auftrag nach dem anderen.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -14,6 +14,7 @@ const TIMEOUT_MS = Number(process.env.KI_TIMEOUT_MS ?? 240_000);
 const PROMPT = readFileSync(new URL('./prompt.md', import.meta.url), 'utf8');
 const TRANSLATE = readFileSync(new URL('./translate.md', import.meta.url), 'utf8');
 const CLEAN = readFileSync(new URL('./clean.md', import.meta.url), 'utf8');
+const SUMMARIZE = readFileSync(new URL('./summarize.md', import.meta.url), 'utf8');
 const MAX_TEXT = 40_000;
 const MAX_RAW = 200_000;
 // Mit KI_DEBUG=1 landet Claudes Antwort selbst im Log, für die Fehlersuche an einem Artikel.
@@ -116,6 +117,26 @@ export async function translate(text) {
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Übersetzung in der Antwort');
     log(`übersetzt: ${text.length} → ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
+    return { text: result, cost };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Fasst einen Artikel in wenigen Sätzen zusammen, immer auf Deutsch. */
+export async function summarize(text) {
+  const dir = mkdtempSync(join(tmpdir(), 'ki-'));
+  log(`zusammenfassen: ${text.length} Zeichen`);
+  try {
+    const { text: answer, cost } = await runClaude(
+      SUMMARIZE.replace('{{TEXT}}', () => text),
+      dir,
+      [],
+    );
+    const m = answer.match(/<zusammenfassung>([\s\S]*?)<\/zusammenfassung>/);
+    const result = (m ? m[1] : '').trim();
+    if (!result) throw new Error('Keine Zusammenfassung in der Antwort');
+    log(`zusammengefasst: ${text.length} → ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
     return { text: result, cost };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -240,7 +261,7 @@ export async function checkLogin(fetchJson = fetch) {
 
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
-  if (req.method !== 'POST' || !['/extract', '/translate', '/clean'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
+  if (req.method !== 'POST' || !['/extract', '/translate', '/clean', '/summarize'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
   let body = '';
   req.on('data', (d) => (body += d));
   req.on('end', () => {
@@ -254,6 +275,11 @@ export const server = createServer((req, res) => {
       const raw = typeof input.text === 'string' ? input.text.trim() : '';
       if (!raw || raw.length > MAX_RAW) return reply(res, 400, { error: `Text mit 1 bis ${MAX_RAW} Zeichen erwartet` });
       return enqueue(res, () => clean(raw));
+    }
+    if (req.url === '/summarize') {
+      const text = typeof input.text === 'string' ? input.text.trim() : '';
+      if (!text || text.length > MAX_TEXT) return reply(res, 400, { error: `Text mit 1 bis ${MAX_TEXT} Zeichen erwartet` });
+      return enqueue(res, () => summarize(text));
     }
     if (req.url === '/translate') {
       const text = typeof input.text === 'string' ? input.text.trim() : '';
