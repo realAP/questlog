@@ -264,6 +264,7 @@
   .rl-meta > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .rl-meta > span::before { content: "·"; width: 16px; margin-right: -4px; text-align: center; color: var(--rl-qu); }
   .rl-meta svg { width: 15px; height: 15px; }
+  .rl-meta .rl-dim { opacity: .7; }
   .rl-leaving { overflow: hidden; animation: rl-leave .4s var(--rl-soft) forwards; }
   .rl-feet { display: flex; flex-wrap: wrap; gap: 18px; }
   .rl-foot { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 15px; color: var(--rl-mu); }

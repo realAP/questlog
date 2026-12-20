@@ -221,11 +221,31 @@ Aus Entwurf 61, [Runde 11](docs/read-later/mvp/entwuerfe/zeile-11.html).
 
 - Die Liste liegt auf einer hellen Fläche (hell weiß, dunkel `oklch(27% 0.01 70)`, eine Stufe über dem Grund), Radius 16, Rahmen 1 px `base-300`. Zeilen sind durch 1 px `base-300` getrennt; die Linie beginnt erst beim Text (44 px vom Rand), nicht unter dem Symbol.
 - Von links nach rechts: Typ-Symbol (Artikel oder Video, 18 px `/55`, mittig zur Zeile), Titel (17 px, semibold, höchstens zwei Zeilen), Alter kurz in 13 px `/55` („heute“, „3T“, „2W“, „4M“; ausgeschrieben im Detail), Pfeil ins Detail (48 px breite Trefferfläche über die ganze Zeilenhöhe). Keine Quelle, keine Gruppen, keine Farbe.
-- Unter dem Titel nur dann eine Zeile in 13 px `/55`, wenn es etwas zu sagen gibt: Tag-Symbol und Tags, in Suchergebnissen „Gelesen“ oder „Archiv“.
+- Unter dem Titel nur dann eine Zeile in 13 px `/55`, wenn es etwas zu sagen gibt: zuerst die Lesezeit („14 Min“), dann Tag-Symbol und Tags, in Suchergebnissen „Gelesen“ oder „Archiv“. Teile sind durch `·` getrennt. Läuft das Vorlesen, steht stattdessen „7:39 übrig“ mit dem Kopfhörer-Symbol.
 - Antippen des Textes öffnet den Artikel in einem neuen Tab, der Pfeil das Detail. Dort liegen „Öffnen“, die Diskussion auf Hacker News, die Tags, „Gelesen“ und „Löschen“.
 - Nach rechts wischen markiert als gelesen: Die Zeile folgt dem Finger, darunter erscheint `primary` mit Haken und „Gelesen“. Ab 30 % der Breite fliegt sie hinaus und klappt weg (0,4 s, Soft), danach Toast mit „Rückgängig“. Kürzer gewischt springt sie zurück. Wie „Gelesen“ beim Wischen in Mail; nach links bleibt frei.
 - Am Desktop (Maus, ab 900 px) erscheint beim Darüberfahren ein Haken (34 px, `/55`, bei Hover `primary`) vor dem Pfeil; er hakt ab wie das Wischen. Der gewählte Eintrag ist `base-200` hinterlegt.
 - Unter der Liste eine leise Fußzeile (15 px `/55`): „Archiv · 2“ und „Tags verwalten“.
+
+### Lesezeit
+
+Aus Entwurf 25, [Runde 11](docs/read-later/vorlesen/entwuerfe/player-11.html).
+
+- Die Lesezeit ist Wörter geteilt durch 200, gerundet, und steht als „14 Min“ da. Keine Stunden, keine Sekunden, keine Spanne.
+- **In der Zeile** steht sie vorn in der grauen Zeile unter dem Titel, vor den Tags. Keine eigene Spalte, kein Symbol: Die Zeile bleibt so breit wie vorher.
+- **Im Detail** hängt sie hinten an der Kopfzeile der Karte: „Artikel · brandur.org · gestern · 14 Min“.
+- Solange der Text noch geholt wird, steht „Lesezeit kommt“ in `/40`. Kommt kein Text zustande, bleibt die Lesezeit einfach weg; es gibt keine Fehlermeldung und keinen Platzhalter. Videos haben keine Lesezeit.
+
+### Vorlesen
+
+Aus Entwurf 11 (Player), 22 (Kacheln) und 24 (Zustand), [Runde 10](docs/read-later/vorlesen/entwuerfe/player-10.html).
+
+- **Kacheln** stehen im Detail nebeneinander statt als Pillen: „Vorlesen“, „Text“ und, wenn es sie gibt, „Diskussion“. Jede ist 86 px hoch, Radius 16, `base-200`, darin Symbol, Name in 15 px semibold und darunter eine Zeile in 13 px `/55`.
+- Die Kachel heißt **immer „Vorlesen“**. Den Zustand zeigen nur Symbol, Farbe und die Zeile darunter: gestrichelt mit Kopfhörer und ⊕ und „erst erzeugen“, grau mit Punkten und „Übersetzen 2 von 5“ oder „Audio erzeugen“, voll `primary` mit Play und „15:40“, bei Pause mit „2:10 / 15:40“. Wörter wie „Läuft“ oder „Pausiert“ kommen nicht vor.
+- **Der Player kommt nicht von selbst.** Er fährt erst unten herein, wenn die Kachel angetippt wird, und mit dem Pfeil nach unten wieder weg. Das Vorlesen läuft dabei weiter.
+- Im Player von oben nach unten: Titel als Laufschrift, wenn er nicht passt, darunter ein Scrubber mit gespielter Zeit links und Restzeit rechts, darunter in einer Reihe Tempo (`1×`), −15 s, Play als 64-px-Kreis in `primary`, +15 s und rechts die Fassungen.
+- **Fassungen** (nur bei Artikeln, die nicht deutsch sind): zwei kleine Knöpfe „DE“ und „EN“. Die gehörte ist `primary` gefüllt, eine, die es noch nicht gibt, ist gestrichelt mit `+`. Jede Fassung merkt sich ihre eigene Stelle.
+- **Leseansicht** („Text“): nur Kopfzeile mit Quelle, Lesezeit und Sprache, Titel und Absätze in 19 px mit 1,7 Zeilenabstand, höchstens 680 px breit. Kein Bild, keine Werbung, keine Seitenleiste.
 
 ### Chip und Filter-Pille
 
@@ -289,7 +309,7 @@ Links „‹ Übersicht“ in `primary`, 17 px. Rechts der Quest-Name in 15 px `
 
 Eigene Linien-Symbole in [`fragments/icons.html`](src/main/resources/templates/fragments/icons.html), in derselben Strichart wie die Szenen: `check`, `key`, `detergent`, `clock`, `washer`, `hanger`, `basket`, `stairs`, `clothesline`, `plus`, `minus`, `back`, `person`, `lock`, `eye`, `eyeOff`, `flask`, `appLogo`. Größe per Klasse, Farbe über `currentColor`.
 
-Für Read Later kommen dazu (Entwurf in [`docs/read-later/mvp/entwuerfe/mock.js`](docs/read-later/mvp/entwuerfe/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`.
+Für Read Later kommen dazu (Entwurf in [`docs/read-later/mvp/entwuerfe/mock.js`](docs/read-later/mvp/entwuerfe/mock.js) und `prototyp.js`): `book`, `doc` (Artikel), `play` (Video), `link`, `chat` (Diskussion auf Hacker News), `search`, `external` (Öffnen), `archive`, `tag`, `trash`, `x`. Fürs Vorlesen dazu: `head` (Kopfhörer), `pause`, `back15`, `fwd15`, `chevronDown`.
 
 ### App-Logo
 
@@ -313,6 +333,8 @@ Dunkles abgerundetes Quadrat, darin ein grüner Fortschrittsring mit einem helle
 | **Wartung** | eigene Seite für Coolify, siehe unten | – |
 | **Hub** | Datum, „Questlog“, darunter die Unter-Apps als gruppierte Zeilen (Haushalt, Read Later) mit Zahl | [hell](docs/design/hub/hub-hell.png) · [dunkel](docs/design/hub/hub-dunkel.png) |
 | **Read Later: Liste** | „‹ Questlog“, „Read Later“, „9 ungelesen“, Suchfeld mit Tag-Knopf, ggf. Filter-Pille, Liste, Fußzeile (Archiv, Tags verwalten), unten „+ Link einfügen“ | [hell](docs/design/read-later/liste-hell.png) · [dunkel](docs/design/read-later/liste-dunkel.png)<br>mit Filter: [hell](docs/design/read-later/liste-filter-hell.png) · [dunkel](docs/design/read-later/liste-filter-dunkel.png)<br>Desktop: [hell](docs/design/read-later/desktop-hell.png) · [dunkel](docs/design/read-later/desktop-dunkel.png) |
+| **Read Later: Vorlesen** | Kachel „Vorlesen“ im Detail, Player unten mit Scrubber und DE \| EN, Leseansicht | Kachel: [hell](docs/design/read-later/vorlesen-kachel-hell.png) · [dunkel](docs/design/read-later/vorlesen-kachel-dunkel.png)<br>Player: [hell](docs/design/read-later/vorlesen-player-hell.png) · [dunkel](docs/design/read-later/vorlesen-player-dunkel.png)<br>Leseansicht: [hell](docs/design/read-later/vorlesen-text-hell.png) · [dunkel](docs/design/read-later/vorlesen-text-dunkel.png) |
+| **Read Later: Lesezeit** | „14 Min“ in der grauen Zeile vor den Tags, „Lesezeit kommt“, solange der Text geholt wird | [hell](docs/design/read-later/lesezeit-liste-hell.png) · [dunkel](docs/design/read-later/lesezeit-liste-dunkel.png) |
 | **Read Later: Detail** | „‹ Read Later“, Karte mit Typ und Domain, Titel und „Öffnen“, ggf. Pille „Diskussion auf Hacker News“, Platz „Zusammenfassung kommt später.“, Tags als Chips mit „+ Tag“, unten „Gelesen“ und darunter leise in Rot „Löschen“ (danach zurück zur Liste mit „Rückgängig“) | [hell](docs/design/read-later/detail-hell.png) · [dunkel](docs/design/read-later/detail-dunkel.png) |
 | **Read Later: Archiv** | wie die Liste, Titel „Archiv“, „2 archiviert, lange nicht gelesen“. Ungelesenes wandert nach 45 Tagen hierher. | [hell](docs/design/read-later/archiv-hell.png) · [dunkel](docs/design/read-later/archiv-dunkel.png) |
 | **Tags verwalten** | „‹ Read Later“, „Tags“, Anzahl, kurzer Hinweis, gruppierte Zeilen mit Name, Anzahl und Papierkorb | [hell](docs/design/read-later/tags-hell.png) · [dunkel](docs/design/read-later/tags-dunkel.png) |

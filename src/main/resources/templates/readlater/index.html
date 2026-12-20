@@ -50,7 +50,9 @@
             <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false">
               <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
                  th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
-              <span th:if="${!#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
+              <span th:if="${!#strings.isEmpty(r.readingTime) or r.timePending or !#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
+                <span th:if="${!#strings.isEmpty(r.readingTime)}" th:text="${r.readingTime}">14 Min</span>
+                <span th:if="${r.timePending}" class="rl-dim">Lesezeit kommt</span>
                 <span th:if="${searching and r.read}"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</span>
                 <span th:if="${searching and !r.read and r.archived}"><svg th:replace="~{fragments/icons :: archive('')}"></svg>Archiv</span>
                 <span th:unless="${#lists.isEmpty(r.tags)}"><svg th:replace="~{fragments/icons :: tag('')}"></svg><th:block th:text="${#strings.listJoin(r.tags, ', ')}">Postgres</th:block></span>
@@ -120,7 +122,7 @@
         <div class="rl-card">
           <p class="rl-kind">
             <svg th:replace="~{fragments/icons :: ${it.video ? 'play' : 'doc'}('')}"></svg>
-            <th:block th:text="|${it.video ? 'Video' : 'Artikel'} · ${it.host} · ${it.age}${it.archived ? ' · archiviert' : ''}|">Artikel · blog.dev</th:block>
+            <th:block th:text="|${it.video ? 'Video' : 'Artikel'} · ${it.host} · ${it.age}${#strings.isEmpty(it.readingTime) ? '' : ' · ' + it.readingTime}${it.archived ? ' · archiviert' : ''}|">Artikel · blog.dev · 14 Min</th:block>
           </p>
           <h2 class="rl-dtitle" th:classappend="${it.loading} ? 'rl-loading'"
               th:text="${it.loading} ? 'Titel wird geladen …' : ${it.title}">Titel</h2>
