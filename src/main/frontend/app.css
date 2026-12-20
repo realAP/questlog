@@ -378,6 +378,13 @@
   .rl-vt.rl-bad { background: color-mix(in oklch, var(--color-error) 14%, var(--color-base-200)); }
   .rl-vt.rl-bad .rl-vi { color: var(--color-error); }
 
+  /* Verbrauch: was die Dienste gekostet haben */
+  .rl-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-base-300); }
+  .rl-sum:last-child { border-bottom: 0; }
+  .rl-sum b { display: block; font-size: 15px; font-weight: 600; }
+  .rl-sum small { display: block; font-size: 13px; color: var(--rl-mu); }
+  .rl-amount { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+
   /* Vorlesen: kleine Leiste, wenn das Laufende woanders hingehört (Entwurf 24) */
   .rl-mini { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px;
     padding: 8px 10px 10px 14px; border-radius: 16px; background: var(--color-base-100);

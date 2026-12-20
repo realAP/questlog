@@ -60,7 +60,7 @@ class TranslationsTest {
     Translations translations =
         translations(text -> {
           asked.add(text);
-          return "DE " + text;
+          return new Translator.Translated("DE " + text, 0.01);
         });
 
     assertThat(translations.next()).isTrue();

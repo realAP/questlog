@@ -115,6 +115,7 @@ Einmalig, von Hand.
    | `QUESTLOG_VAPID_SUBJECT`     | Web Push, Kontakt: die eigene Domain, z. B. `https://questlog.example.de` |
    | `QUESTLOG_READLATER_TOKEN`   | Read Later: Token für den Apple-Kurzbefehl, `openssl rand -base64 32`. Ohne nimmt `/api/readlater` nichts an. |
    | `QUESTLOG_MOSS_API_KEY`      | Vorlesen: API-Schlüssel von MOSS (platform.moss.cn). Ohne bleibt Vorlesen aus; Aufträge warten. |
+   | `QUESTLOG_MOSS_PREIS`        | Vorlesen: was 10.000 Eingabezeichen kosten, in Euro. Standard `0.024` (MOSS: CNY 0,20). Nur fürs Anzeigen unter „Verbrauch“. |
    | `ANTHROPIC_API_KEY`          | KI-Container (Prototyp): Schlüssel aus der Anthropic-Console. Ohne ihn oder das Token unten bekommt kein Eintrag Artikeltext und Lesezeit. |
    | `CLAUDE_CODE_OAUTH_TOKEN`    | Statt des Schlüssels: Token aus `claude setup-token`, ausgeführt auf einem Rechner ohne Sandbox-Proxy – aus einer Sandbox heraus entsteht kein gültiges Token. |
    | `QUESTLOG_LOG_LEVEL`         | Wie viel die App ins Log schreibt, Standard `INFO` (eine Zeile je Schritt). Für die Fehlersuche `DEBUG`. |

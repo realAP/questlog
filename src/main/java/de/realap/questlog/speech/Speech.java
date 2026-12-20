@@ -1,6 +1,8 @@
 package de.realap.questlog.speech;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +52,27 @@ public class Speech {
   /** Ob ein API-Schlüssel gesetzt ist. Ohne bleiben Aufträge in der Warteschlange. */
   public boolean enabled() {
     return properties.enabled();
+  }
+
+  /**
+   * Was MOSS für so viele Zeichen berechnet. Abgerechnet wird je Eingabezeichen, der Preis steht in
+   * den Einstellungen.
+   *
+   * @return Preis in Cent, aufgerundet auf Zehntel
+   */
+  public BigDecimal price(long characters) {
+    return properties
+        .pricePer10k()
+        .multiply(BigDecimal.valueOf(characters))
+        .divide(BigDecimal.valueOf(10_000), 4, RoundingMode.HALF_UP)
+        .multiply(BigDecimal.valueOf(100))
+        .setScale(1, RoundingMode.HALF_UP);
+  }
+
+  /** Was bisher insgesamt vorgelesen wurde, in berechneten Zeichen. */
+  @Transactional(readOnly = true)
+  public long billedCharacters() {
+    return jobs.billedCharacters();
   }
 
   /**

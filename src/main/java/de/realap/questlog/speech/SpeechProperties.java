@@ -1,5 +1,6 @@
 package de.realap.questlog.speech;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -15,6 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param voiceId Stimme
  * @param audioDir hier liegen die fertigen Dateien
  * @param mp3Bitrate Bitrate, mit der WAV in MP3 (mono) umgewandelt wird
+ * @param pricePer10k was 10.000 Eingabezeichen kosten, in Euro; MOSS rechnet CNY 0,20 ab
  * @param connectTimeout Zeitlimit für den Verbindungsaufbau
  * @param requestTimeout Zeitlimit bis zur Antwort auf einen API-Aufruf
  * @param stallTimeout so lange darf ein Download ohne neue Daten hängen
@@ -30,6 +32,7 @@ record SpeechProperties(
     @DefaultValue("94aa4989-c7e9-5007-ae42-ab401823e6c9") String voiceId,
     @DefaultValue("data/audio") Path audioDir,
     @DefaultValue("64k") String mp3Bitrate,
+    @DefaultValue("0.024") BigDecimal pricePer10k,
     @DefaultValue("15s") Duration connectTimeout,
     @DefaultValue("60s") Duration requestTimeout,
     @DefaultValue("30s") Duration stallTimeout,

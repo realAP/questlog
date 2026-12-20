@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Vorlesen eines Eintrags (#88, #89, #91): Fassung wählen (Original oder Deutsch), Audio anstoßen,
  * den Stand für die Kachel lesen, die Datei holen und merken, wo man beim Hören war.
  */
+// Vorlesen hat viele kleine Zustände; jede Frage bekommt ihre eigene Methode.
+@SuppressWarnings("PMD.TooManyMethods")
 @Service
 class Listening {
 
@@ -83,9 +85,18 @@ class Listening {
     List<ListeningVersion> all = versions.findByItemIdOrderByChosenAtDesc(item.getId());
     Voice.Versions choice = VersionRules.choice(item, all);
     if (all.isEmpty()) {
-      return Voice.from(Voice.State.NEW, null, 0, null, choice);
+      return Voice.from(Voice.State.NEW, null, 0, null, price(item), choice);
     }
     return state(all.getFirst(), choice);
+  }
+
+  /** Was das Vorlesen dieses Artikels kosten wird; MOSS rechnet je Eingabezeichen ab. */
+  private String price(ReadLaterItem item) {
+    String text = item.getArticleText();
+    if (text == null || text.isBlank()) {
+      return "";
+    }
+    return speech.price(text.length()).toPlainString().replace('.', ',') + "\u00a0ct";
   }
 
   /** Die fertige Audiodatei einer Fassung. */
@@ -106,7 +117,7 @@ class Listening {
   private Voice state(ListeningVersion version, Voice.Versions choice) {
     int position = version.getListenSeconds();
     if (version.getStatus() == VersionStatus.FAILED) {
-      return Voice.from(Voice.State.FAILED, null, position, null, choice);
+      return Voice.from(Voice.State.FAILED, null, position, null, "", choice);
     }
     if (version.getStatus() == VersionStatus.TRANSLATING) {
       String step =
@@ -114,12 +125,12 @@ class Listening {
               ? "Übersetzen %d von %d"
                   .formatted(version.getSectionsDone() + 1, version.getSectionsTotal())
               : null;
-      return Voice.from(Voice.State.TRANSLATING, null, position, step, choice);
+      return Voice.from(Voice.State.TRANSLATING, null, position, step, "", choice);
     }
     return Optional.ofNullable(version.getSpeechJobId())
         .flatMap(speech::job)
         .map(job -> audioState(job, position, choice))
-        .orElseGet(() -> Voice.from(Voice.State.FAILED, null, position, null, choice));
+        .orElseGet(() -> Voice.from(Voice.State.FAILED, null, position, null, "", choice));
   }
 
   private Voice audioState(Speech.Job job, int position, Voice.Versions choice) {
@@ -131,7 +142,7 @@ class Listening {
           case QUEUED, SENDING, SUBMITTED ->
               speech.enabled() ? Voice.State.PREPARING : Voice.State.NO_KEY;
         };
-    return Voice.from(state, job.seconds(), position, null, choice);
+    return Voice.from(state, job.seconds(), position, null, "", choice);
   }
 
   private ListeningVersion create(ReadLaterItem item, VersionKind kind, Instant now) {

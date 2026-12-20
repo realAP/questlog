@@ -7,6 +7,7 @@ final class ReadLaterRoutes {
   static final String ARCHIVE = LIST + "/archiv";
   static final String TAGS = LIST + "/tags";
   static final String SHARE = LIST + "/teilen";
+  static final String SPENDING = LIST + "/verbrauch";
 
   private ReadLaterRoutes() {}
 

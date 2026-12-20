@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Verbrauch', '/js/read-later.js')}"></head>
+<body class="bg-base-100 text-base-content">
+
+<div class="rl" x-data="readLater">
+  <section class="rl-col rl-right">
+    <div class="rl-panel" data-label="Verbrauch">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="@{/read-later}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      </div>
+      <div class="rl-scroll flex flex-col">
+        <h1 class="rl-h1">Verbrauch</h1>
+        <p class="rl-count" th:text="|zusammen ${overview.total()}|">zusammen 42,0 ct</p>
+
+        <div class="rl-card mt-3">
+          <div th:each="l : ${overview.lines()}" class="rl-sum">
+            <span>
+              <b th:text="${l.title()}">Vorlesen</b>
+              <small th:text="${l.detail()}">14.200 Zeichen bei MOSS</small>
+            </span>
+            <span class="rl-amount" th:text="${l.amount()}">3,4 ct</span>
+          </div>
+        </div>
+
+        <p class="rl-q15 mt-3">Wie viel Guthaben noch da ist, verrät keiner der beiden Dienste über
+          seine Schnittstelle. Das steht in deren Konsole. Hier steht, was ausgegeben wurde.</p>
+
+        <h2 class="rl-dtitle mt-4">Teuerste Artikel</h2>
+        <div th:if="${#lists.isEmpty(overview.articles())}" class="rl-empty">Noch nichts verbraucht.</div>
+        <div th:unless="${#lists.isEmpty(overview.articles())}" class="rl-card mt-2">
+          <div th:each="a : ${overview.articles()}" class="rl-sum">
+            <span>
+              <b th:text="${a.title()}">Titel</b>
+              <small th:text="${a.detail()}">blog.dev</small>
+            </span>
+            <span class="rl-amount" th:text="${a.amount()}">1,2 ct</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

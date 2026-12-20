@@ -78,6 +78,8 @@
           <svg th:replace="~{fragments/icons :: archive('')}"></svg><th:block th:text="|Archiv · ${archiveCount}|">Archiv · 2</th:block></a>
         <a class="rl-foot" th:href="${tagsUrl}">
           <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
+        <a class="rl-foot" th:href="@{/read-later/verbrauch}">
+          <svg th:replace="~{fragments/icons :: coin('')}"></svg>Verbrauch</a>
         <a class="rl-foot" th:href="@{/read-later/teilen}">
           <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
       </div>

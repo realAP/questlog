@@ -20,6 +20,7 @@ import java.util.List;
  * @param poll ob die Seite nachfragen soll, weil sich gleich etwas ändert
  * @param seconds Länge des Audios, sobald bekannt
  * @param position wo man beim Hören stand, in Sekunden
+ * @param price was das Erzeugen kosten wird, etwa „3,4 ct“; leer, wenn es nichts mehr kostet
  * @param versions welche Fassungen es gibt und welche gerade gilt
  */
 record Voice(
@@ -36,6 +37,7 @@ record Voice(
     boolean poll,
     Integer seconds,
     int position,
+    String price,
     Versions versions) {
 
   /**
@@ -96,20 +98,26 @@ record Voice(
   }
 
   static Voice from(State state, Integer seconds, int position) {
-    return from(state, seconds, position, null, Versions.NONE);
+    return from(state, seconds, position, null, "", Versions.NONE);
   }
 
   /**
    * Die Kachel mit Fassungen.
    *
    * @param progress Zeile statt der üblichen, etwa „Übersetzen 2 von 5“; sonst {@code null}
+   * @param price was das Erzeugen kostet, etwa „3,4 ct“
    */
   static Voice from(
-      State state, Integer seconds, int position, String progress, Versions versions) {
+      State state,
+      Integer seconds,
+      int position,
+      String progress,
+      String price,
+      Versions versions) {
     boolean busy = state == State.PREPARING || state == State.NO_KEY || state == State.TRANSLATING;
     return new Voice(
         state.css,
-        progress == null ? line(state, seconds, position) : progress,
+        progress == null ? line(state, seconds, position, price) : progress,
         state != State.NONE,
         state != State.NONE && state != State.WAITING && state != State.NO_TEXT,
         state == State.NO_TEXT,
@@ -121,10 +129,14 @@ record Voice(
         busy || state == State.WAITING,
         seconds,
         position,
+        price,
         versions);
   }
 
-  private static String line(State state, Integer seconds, int position) {
+  private static String line(State state, Integer seconds, int position, String price) {
+    if (state == State.NEW && !price.isEmpty()) {
+      return state.line + " · etwa " + price;
+    }
     if (state != State.READY || seconds == null) {
       return state.line;
     }

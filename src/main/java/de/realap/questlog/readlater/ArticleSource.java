@@ -17,8 +17,15 @@ interface ArticleSource {
    *     TextStatus#FAILED}
    * @param language Sprache als ISO-Code, falls erkannt
    * @param note kurzer Hinweis, etwa „Bezahlschranke nach dem Vorspann“
+   * @param cost was der Durchlauf bei Claude gekostet hat, in Dollar
    */
-  record Article(TextStatus status, String text, String language, String note) {}
+  record Article(TextStatus status, String text, String language, String note, double cost) {
+
+    /** Ohne Kosten, etwa wenn gar nicht gefragt wurde. */
+    static Article free(TextStatus status, String text, String language, String note) {
+      return new Article(status, text, language, note, 0);
+    }
+  }
 
   /**
    * Zieht den Text heraus.

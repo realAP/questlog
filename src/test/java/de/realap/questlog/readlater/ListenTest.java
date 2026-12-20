@@ -64,6 +64,8 @@ class ListenTest {
             .getId();
     detail = "/read-later/" + itemId;
     when(speech.enabled()).thenReturn(true);
+    when(speech.price(org.mockito.ArgumentMatchers.anyLong()))
+        .thenReturn(java.math.BigDecimal.valueOf(3.4));
   }
 
   @Test

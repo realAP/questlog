@@ -7,12 +7,20 @@ import java.io.Serial;
 interface Translator {
 
   /**
+   * Was herauskam.
+   *
+   * @param text der deutsche Abschnitt
+   * @param cost was der Durchlauf bei Claude gekostet hat, in Dollar
+   */
+  record Translated(String text, double cost) {}
+
+  /**
    * Übersetzt einen Abschnitt treu, Absatz für Absatz.
    *
    * @throws ArticleSource.Unavailable wenn der Übersetzer gerade nicht erreichbar ist
    * @throws Failed wenn es an diesem Text scheitert
    */
-  String translate(String text);
+  Translated translate(String text);
 
   /** Der Abschnitt ließ sich nicht übersetzen. */
   final class Failed extends RuntimeException {

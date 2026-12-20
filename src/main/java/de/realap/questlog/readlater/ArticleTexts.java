@@ -115,7 +115,7 @@ class ArticleTexts {
     ReadLaterItem item = open.get();
     if (item.getKind() == ItemKind.VIDEO || HackerNews.isThread(item.getOpenUrl())) {
       LOG.info("Eintrag {}: kein Text nötig ({})", item.getId(), kindOf(item));
-      store(item.getId(), new ArticleSource.Article(TextStatus.SKIPPED, null, null, null));
+      store(item.getId(), ArticleSource.Article.free(TextStatus.SKIPPED, null, null, null));
       return true;
     }
     LOG.info("Eintrag {}: Text holen von {}", item.getId(), LogText.oneLine(item.getOpenUrl()));
@@ -149,6 +149,7 @@ class ArticleTexts {
             .findById(item.getId())
             .ifPresent(fresh -> {
               fresh.pastedHandled();
+              fresh.spentOnKi(article.cost());
               if (article.status() == TextStatus.FAILED) {
                 fresh.storeText(TextStatus.FAILED, null, null, article.note(), null);
               } else {
@@ -221,6 +222,7 @@ class ArticleTexts {
         items
             .findById(itemId)
             .ifPresent(item -> {
+              item.spentOnKi(article.cost());
               if (article.status() == TextStatus.FAILED && item.failedText(properties.attempts())) {
                 LOG.warn(
                     "Eintrag {}: nach {} Versuchen aufgegeben, es gibt keinen Text",

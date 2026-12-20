@@ -87,6 +87,9 @@ class ReadLaterItem {
   @Column(columnDefinition = "text")
   private String pastedText;
 
+  /** Was Claude für diesen Eintrag gekostet hat, in Mikro-Dollar. */
+  private long kiCostMicros;
+
   private String language;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
@@ -255,6 +258,15 @@ class ReadLaterItem {
 
   String getPastedText() {
     return pastedText;
+  }
+
+  long getKiCostMicros() {
+    return kiCostMicros;
+  }
+
+  /** Jeder Claude-Durchlauf kommt dazu: holen, putzen, jeder übersetzte Abschnitt. */
+  void spentOnKi(double dollars) {
+    this.kiCostMicros += Math.round(dollars * 1_000_000);
   }
 
   /** Der User hat Text eingefügt: Der wird geputzt und ersetzt, was bisher da war. */

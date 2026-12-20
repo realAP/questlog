@@ -41,14 +41,14 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
    * @param language Sprache
    * @param note Hinweis
    */
-  record Answer(String status, String text, String language, String note) {}
+  record Answer(String status, String text, String language, String note, Double cost) {}
 
   /**
    * Übersetzung vom Container.
    *
    * @param text der deutsche Text
    */
-  record Translation(String text) {}
+  record Translation(String text, Double cost) {}
 
   /**
    * Geputzter Rohtext.
@@ -57,7 +57,12 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
    * @param language Sprache
    * @param note Hinweis, falls nichts Brauchbares drin war
    */
-  record Cleaned(String text, String language, String note) {}
+  record Cleaned(String text, String language, String note, Double cost) {}
+
+  /** Ein älterer Container meldet noch keine Kosten; dann zählt der Durchlauf als kostenlos. */
+  private static double dollars(Double reported) {
+    return reported == null ? 0 : reported;
+  }
 
   @Override
   public Article clean(String raw) {
@@ -67,18 +72,23 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
       throw new Unavailable("KI-Container nicht erreichbar", e);
     } catch (RestClientException e) {
-      return new Article(TextStatus.FAILED, "", null, "Putzen fehlgeschlagen");
+      return Article.free(TextStatus.FAILED, "", null, "Putzen fehlgeschlagen");
     }
     String text = answer == null || answer.text() == null ? "" : answer.text().strip();
     if (text.isEmpty()) {
       return new Article(
-          TextStatus.FAILED, "", null, answer == null ? "Leere Antwort" : answer.note());
+          TextStatus.FAILED,
+          "",
+          null,
+          answer == null ? "Leere Antwort" : answer.note(),
+          dollars(answer == null ? null : answer.cost()));
     }
-    return new Article(TextStatus.COMPLETE, text, answer.language(), answer.note());
+    return new Article(
+        TextStatus.COMPLETE, text, answer.language(), answer.note(), dollars(answer.cost()));
   }
 
   @Override
-  public String translate(String text) {
+  public Translated translate(String text) {
     Translation answer;
     try {
       answer =
@@ -96,7 +106,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
     if (answer == null || answer.text() == null || answer.text().isBlank()) {
       throw new Failed("Leere Übersetzung", null);
     }
-    return answer.text().strip();
+    return new Translated(answer.text().strip(), dollars(answer.cost()));
   }
 
   @Override
@@ -108,16 +118,16 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner {
       // Container aus, Claude nicht angemeldet oder am Limit: liegt nicht am Artikel.
       throw new Unavailable("KI-Container nicht erreichbar", e);
     } catch (RestClientException e) {
-      return new Article(TextStatus.FAILED, "", null, "Auftrag fehlgeschlagen");
+      return Article.free(TextStatus.FAILED, "", null, "Auftrag fehlgeschlagen");
     }
     if (answer == null) {
-      return new Article(TextStatus.FAILED, "", null, "Leere Antwort");
+      return Article.free(TextStatus.FAILED, "", null, "Leere Antwort");
     }
     TextStatus status = TextStatus.fromContainer(answer.status());
     String text = answer.text() == null ? "" : answer.text().strip();
     if (text.isEmpty() && status != TextStatus.FAILED) {
       status = TextStatus.FAILED;
     }
-    return new Article(status, text, answer.language(), answer.note());
+    return new Article(status, text, answer.language(), answer.note(), dollars(answer.cost()));
   }
 }

@@ -68,7 +68,7 @@ class Translations {
         items.findById(version.getItemId()).map(ReadLaterItem::getArticleText);
     List<String> sections = original.map(Sections::split).orElse(List.of());
     if (version.getSectionsDone() >= sections.size()) {
-      save(version.getId(), null);
+      save(version.getId(), null, 0);
       return true;
     }
     int done = version.getSectionsDone();
@@ -81,7 +81,8 @@ class Translations {
     }
     long start = System.nanoTime();
     try {
-      save(version.getId(), translator.translate(section));
+      Translator.Translated translated = translator.translate(section);
+      save(version.getId(), translated.text(), translated.cost());
       LOG.info(
           "Eintrag {}: Abschnitt {} von {} übersetzt, {} Zeichen in {} s",
           version.getItemId(),
@@ -107,7 +108,7 @@ class Translations {
   }
 
   /** Speichert den Abschnitt; ist es der letzte, geht der Text ans Vorlesen. */
-  private void save(long versionId, String section) {
+  private void save(long versionId, String section, double cost) {
     transaction.executeWithoutResult(status ->
         versions
             .findById(versionId)
@@ -115,6 +116,7 @@ class Translations {
               if (section != null) {
                 version.translated(section);
               }
+              items.findById(version.getItemId()).ifPresent(item -> item.spentOnKi(cost));
               if (version.fullyTranslated()) {
                 long jobId = speech.request(version.getText(), Language.GERMAN);
                 version.speaking(jobId);

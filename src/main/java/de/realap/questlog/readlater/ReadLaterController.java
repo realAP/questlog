@@ -20,13 +20,16 @@ class ReadLaterController {
   private final ReadingList list;
   private final TagCatalog catalog;
   private final Listening listening;
+  private final Spending costs;
   private final Clock clock;
 
-  ReadLaterController(ReadingList list, TagCatalog catalog, Listening listening, Clock clock) {
+  ReadLaterController(
+      ReadingList list, TagCatalog catalog, Listening listening, Clock clock, Spending spending) {
     this.list = list;
     this.catalog = catalog;
     this.listening = listening;
     this.clock = clock;
+    this.costs = spending;
   }
 
   /**
@@ -45,6 +48,13 @@ class ReadLaterController {
       @RequestParam(required = false) String tag,
       Model model) {
     return page(Place.from(query, tag, null), model);
+  }
+
+  /** Was die beiden Dienste bisher gekostet haben. */
+  @GetMapping(ReadLaterRoutes.SPENDING)
+  String spending(Model model) {
+    model.addAttribute("overview", costs.overview());
+    return "readlater/spending";
   }
 
   @GetMapping(ReadLaterRoutes.ARCHIVE)

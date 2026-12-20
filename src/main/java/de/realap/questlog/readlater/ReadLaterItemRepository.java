@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /** Die gespeicherten Links. */
+// Eine Liste mit vielen Fragen: offen, Archiv, Suche, Tags, Text, Kosten.
+@SuppressWarnings("PMD.TooManyMethods")
 interface ReadLaterItemRepository
     extends JpaRepository<ReadLaterItem, Long>, JpaSpecificationExecutor<ReadLaterItem> {
 
@@ -74,4 +76,12 @@ interface ReadLaterItemRepository
 
   /** Der älteste Eintrag, in den jemand Text eingefügt hat und der noch geputzt werden muss. */
   Optional<ReadLaterItem> findFirstByPastedTextIsNotNullAndDeletedAtIsNullOrderByItemIdAsc();
+
+  /** Was Claude bisher für alle Einträge gekostet hat, in Mikro-Dollar. */
+  @Query("select coalesce(sum(i.kiCostMicros), 0) from ReadLaterItem i where i.deletedAt is null")
+  long kiCostMicros();
+
+  /** Die teuersten Einträge zuerst; billiger als ein Cent interessiert niemanden. */
+  List<ReadLaterItem> findTop20ByDeletedAtIsNullAndKiCostMicrosGreaterThanOrderByKiCostMicrosDesc(
+      long micros);
 }
