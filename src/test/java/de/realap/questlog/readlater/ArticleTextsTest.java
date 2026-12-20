@@ -109,6 +109,22 @@ class ArticleTextsTest {
   }
 
   @Test
+  void warnsWhenTheContainerStaysDown() {
+    container.answer(EXTRACT, 503, JSON, "{\"error\":\"claude: Not logged in\"}");
+    save("https://blog.dev/stumm");
+    try (LogSpy log = LogSpy.watching(ArticleTexts.class)) {
+      for (int i = 0; i < ArticleTexts.QUIET_TRIES; i++) {
+        texts.next();
+      }
+      assertThat(log.warnings()).anyMatch(line -> line.contains("Durchläufen nicht erreichbar"));
+
+      container.answer(EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Da.\"}");
+      texts.next();
+      assertThat(log.lines()).anyMatch(line -> line.contains("antwortet wieder"));
+    }
+  }
+
+  @Test
   void waitsWhileClaudeIsNotLoggedIn() {
     container.answer(EXTRACT, 503, JSON, "{\"error\":\"claude: Not logged in\"}");
     long itemId = save("https://blog.dev/spaeter");

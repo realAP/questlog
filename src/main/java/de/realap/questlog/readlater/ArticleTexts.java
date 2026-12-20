@@ -26,6 +26,9 @@ class ArticleTexts {
   /** Längster Rohtext, den wir annehmen; darüber wird abgeschnitten statt abgelehnt. */
   static final int MAX_PASTED = 200_000;
 
+  /** Ab so vielen vergeblichen Durchläufen hintereinander ist es kein Ausrutscher mehr. */
+  static final int QUIET_TRIES = 3;
+
   private static final Logger LOG = LoggerFactory.getLogger(ArticleTexts.class);
 
   private final ReadLaterItemRepository items;
@@ -34,6 +37,9 @@ class ArticleTexts {
   private final KiProperties properties;
   private final TransactionTemplate transaction;
   private final Clock clock;
+
+  /** Wie oft der Container hintereinander nicht geantwortet hat. */
+  private int unreachable;
 
   ArticleTexts(
       ReadLaterItemRepository items,
@@ -107,12 +113,12 @@ class ArticleTexts {
     long start = System.nanoTime();
     try {
       ArticleSource.Article article = source.extract(item.getOpenUrl());
+      online();
       report(item, article, start);
       store(item.getId(), article);
       return true;
     } catch (ArticleSource.Unavailable e) {
-      LOG.info("KI-Container nicht erreichbar, später noch einmal");
-      return false;
+      return offline();
     }
   }
 
@@ -125,9 +131,9 @@ class ArticleTexts {
     try {
       article = cleaner.clean(raw);
     } catch (ArticleSource.Unavailable e) {
-      LOG.info("KI-Container nicht erreichbar, Putzen später");
-      return false;
+      return offline();
     }
+    online();
     report(item, article, start);
     transaction.executeWithoutResult(status ->
         items
@@ -146,6 +152,33 @@ class ArticleTexts {
               }
             }));
     return true;
+  }
+
+  /**
+   * Der Container hat nicht geantwortet. Einmal ist nichts, mehrmals hintereinander heißt: Er läuft
+   * nicht, oder Claude ist nicht angemeldet. Dann steht es als Warnung im Log.
+   *
+   * @return immer {@code false}: Dieser Durchlauf ist zu Ende
+   */
+  private boolean offline() {
+    unreachable++;
+    if (unreachable < QUIET_TRIES) {
+      LOG.info("KI-Container nicht erreichbar, später noch einmal");
+    } else {
+      LOG.warn(
+          "KI-Container seit {} Durchläufen nicht erreichbar: Läuft er? Ist Claude angemeldet?"
+              + " Solange bleibt jeder Eintrag ohne Text.",
+          unreachable);
+    }
+    return false;
+  }
+
+  /** Der Container antwortet wieder; nach einer Pause ist das eine Zeile wert. */
+  private void online() {
+    if (unreachable > 0) {
+      LOG.info("KI-Container antwortet wieder, nach {} vergeblichen Durchläufen", unreachable);
+      unreachable = 0;
+    }
   }
 
   private static String kindOf(ReadLaterItem item) {
