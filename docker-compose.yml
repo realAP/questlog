@@ -34,7 +34,10 @@ services:
     build: ./ki
     restart: unless-stopped
     environment:
-      # Aus `claude setup-token`. Leer gelassen startet der Container, jeder Auftrag scheitert.
+      # Eines von beiden reicht. Leer gelassen startet der Container, jeder Auftrag scheitert mit
+      # 401. Ein API-Schlüssel ist für einen Server der ruhigere Weg: Er läuft nicht ab.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Aus `claude setup-token`, auf einem Rechner ohne Sandbox-Proxy ausgeführt.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
     networks: [ki]
 
