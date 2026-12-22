@@ -15,8 +15,13 @@ import java.util.List;
  * @param url die gespeicherte Adresse zum Öffnen
  * @param host Domain ohne {@code www.}
  * @param video ob es ein Video ist
+ * @param readingTime Lesezeit in Worten, etwa „14 Min“; leer, wenn es keine gibt
+ * @param timePending ob die Lesezeit gerade erst ermittelt wird
  * @param age Alter in Worten
  * @param ageShort Alter kurz für die Liste, etwa „3T“
+ * @param summary Kurzfassung der KI; leer, solange es keine gibt
+ * @param summaryVote „GOOD“, „BAD“ oder leer
+ * @param summaryComment Anmerkung dazu, leer wenn keine
  * @param tags Namen der Tags
  * @param hnUrl der Thread auf Hacker News, sonst {@code null}
  * @param read ob gelesen
@@ -30,8 +35,13 @@ record ItemView(
     String url,
     String host,
     boolean video,
+    String readingTime,
+    boolean timePending,
     String age,
     String ageShort,
+    String summary,
+    String summaryVote,
+    String summaryComment,
     List<String> tags,
     String hnUrl,
     boolean read,
@@ -53,13 +63,26 @@ record ItemView(
         item.getOpenUrl(),
         hostOf(item.getNormalizedUrl()),
         item.getKind() == ItemKind.VIDEO,
+        item.getReadingMinutes() == null ? "" : item.getReadingMinutes() + " Min",
+        pending(item),
         TimeAgo.since(item.getSavedAt(), clock),
         TimeAgo.shortSince(item.getSavedAt(), clock),
+        item.getSummary() == null ? "" : item.getSummary(),
+        item.getSummaryVote() == null ? "" : item.getSummaryVote(),
+        item.getSummaryComment() == null ? "" : item.getSummaryComment(),
         item.getTagNames(),
         item.getHnUrl(),
         item.isRead(),
         item.isArchived(),
         href);
+  }
+
+  /** Noch keine Lesezeit, aber eine ist unterwegs: Der Artikeltext wird gerade geholt. */
+  private static boolean pending(ReadLaterItem item) {
+    return item.getReadingMinutes() == null
+        && item.getTextStatus() == null
+        && item.getKind() != ItemKind.VIDEO
+        && !HackerNews.isThread(item.getOpenUrl());
   }
 
   private static String hostOf(String url) {

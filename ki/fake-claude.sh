@@ -1,0 +1,27 @@
+#!/bin/sh
+if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 0; fi
+# Nur für Tests: tut so, als wäre es Claude Code.
+task=$(cat)
+# Übersetzen: jeder Absatz bekommt „DE:“ davor.
+case "$task" in
+  *'Fasse den Artikel'*)
+    # Zusammenfassen: der erste Satz des Artikels muss reichen.
+    body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | grep -v '^$' | head -1)
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<zusammenfassung>\n"+process.argv[1]+"\n</zusammenfassung>"}))' "$body"
+    exit 0;;
+  *'<rohtext>'*)
+    # Putzen: Zeilen mit „Werbung“ oder „Menü“ fliegen raus, der Rest bleibt.
+    body=$(printf '%s' "$task" | sed -n '/<rohtext>/,/<\/rohtext>/p' | sed '1d;$d' | grep -v -e 'Werbung' -e 'Menü')
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<artikel sprache=\"de\">\n"+process.argv[1]+"\n</artikel>"}))' "$body"
+    exit 0;;
+  *'<artikel>'*)
+    body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | sed 's/^\(..*\)$/DE: \1/')
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"Hier:\n<uebersetzung>\n"+process.argv[1]+"\n</uebersetzung>"}))' "$body"
+    exit 0;;
+esac
+# Herausziehen: speichert eine Beispielseite und antwortet mit JSON.
+cat > page.html <<'HTML'
+<html><body><nav><a>Start</a></nav><h1>Titel</h1><p>Erster   Absatz.</p>
+<div class="ad"><p>Werbung</p></div><p>Zweiter Absatz mit »Zitat«.</p><footer><p>Impressum</p></footer></body></html>
+HTML
+printf '%s' '{"type":"result","is_error":false,"result":"Fertig.\n{\"status\":\"ok\",\"file\":\"page.html\",\"blocks\":\"1-2,4\",\"language\":\"de\",\"title\":\"Titel\"}"}'

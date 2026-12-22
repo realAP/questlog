@@ -92,6 +92,7 @@ class DeleteItemTest {
     long again = links.save(URL, "", List.of()).item().getId();
 
     assertThat(again).isNotEqualTo(itemId);
-    mvc.perform(get(LIST)).andExpect(content().string(containsString("blog.dev")));
+    mvc.perform(get(LIST))
+        .andExpect(content().string(containsString("href=\"" + LIST + "/" + again + "\"")));
   }
 }

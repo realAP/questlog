@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Mappe für die KI', '/js/read-later.js')}"></head>
+<body class="bg-base-100 text-base-content">
+
+<div class="rl" x-data="readLater">
+  <section class="rl-col rl-right">
+    <div class="rl-panel" data-label="Mappe">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="@{/read-later}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      </div>
+      <div class="rl-scroll flex flex-col" x-data="{ copied: false }">
+        <h1 class="rl-h1">Mappe für die KI</h1>
+        <p class="rl-count" th:text="|${#lists.size(folder.entries())} Artikel|">3 Artikel</p>
+
+        <p class="rl-q15 mt-2">Alles, was eine KI über deine Sammlung wissen müsste: Titel, Adresse,
+          Tags, Lesezeit, Kurzfassung, dein Daumen und deine Anmerkung, dazu der Anfang des
+          Artikeltextes. Kopieren und im Gespräch einfügen.</p>
+
+        <div class="rl-pair mt-3">
+          <a class="rl-btn" th:href="@{/read-later/mappe}" th:classappend="${!alle} ? 'rl-primary' : 'rl-soft'">Nur bewertete</a>
+          <a class="rl-btn" th:href="@{/read-later/mappe(alle=true)}" th:classappend="${alle} ? 'rl-primary' : 'rl-soft'">Alle</a>
+        </div>
+
+        <div class="rl-pair mt-3">
+          <button type="button" class="rl-btn rl-primary"
+                  @click="navigator.clipboard.writeText($refs.json.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
+            <span x-text="copied ? 'Kopiert' : 'Kopieren'">Kopieren</span></button>
+          <a class="rl-btn rl-soft" th:href="@{/read-later/mappe.json(alle=${alle})}" download="questlog-mappe.json">Datei</a>
+        </div>
+
+        <pre class="rl-json mt-3" x-ref="json" th:text="${json}">{}</pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

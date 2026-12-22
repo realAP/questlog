@@ -65,6 +65,18 @@ class ReadingListTest {
   }
 
   @Test
+  void whatIsReadMovesToItsOwnShelfAndNotIntoTheArchive() {
+    list.markRead(flags);
+
+    var read = list.show(new ReadingList.Request(null, null, Shelf.READ));
+    assertThat(ids(read)).containsExactly(flags);
+    assertThat(read.readCount()).isEqualTo(1);
+    assertThat(list.show(new ReadingList.Request(null, null, Shelf.ARCHIVE)).items()).isEmpty();
+    assertThat(ids(list.show(new ReadingList.Request(null, null, Shelf.OPEN))))
+        .containsExactly(vacuum, queue);
+  }
+
+  @Test
   void searchNeedsEveryWordInTheTitleAndIgnoresCase() {
     var view = list.show(new ReadingList.Request("postgres QUEUE", null, Shelf.OPEN));
 

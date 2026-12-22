@@ -29,5 +29,71 @@
     </button>
   </div>
 </th:block>
+
+<!-- Kacheln im Detail: Vorlesen (Zustand über Symbol, Farbe und Zeile), Text, Diskussion.
+     Solange etwas vorbereitet wird, fragt htmx alle paar Sekunden nach. -->
+<div th:fragment="tiles" id="rl-tiles" class="rl-tiles" hx-swap="outerHTML"
+     th:attr="hx-get=${voice.poll()} ? @{/read-later/{id}/vorlesen(id=${tileItem})} : null,
+              hx-trigger=${voice.poll()} ? 'every 4s' : null">
+  <th:block th:if="${voice.shown()}">
+    <button th:if="${voice.startable() and voice.fresh() and voice.versions().choose()}" type="button"
+            class="rl-tile rl-vt" th:classappend="|rl-${voice.css()}|" @click="$store.listen.ask = true"
+            th:data-item="${tileItem}" x-init="$store.listen.away($el.dataset.item)">
+      <span class="rl-vi"><svg th:replace="~{fragments/icons :: headphones('')}"></svg>
+        <span class="rl-badge"><svg th:replace="~{fragments/icons :: plus('')}"></svg></span></span>
+      <b>Vorlesen</b><small th:text="${voice.line()}">erst erzeugen</small>
+    </button>
+    <button th:if="${voice.startable() and !(voice.fresh() and voice.versions().choose())}" type="button"
+            class="rl-tile rl-vt" th:classappend="|rl-${voice.css()}|"
+            th:data-item="${tileItem}" x-init="$store.listen.away($el.dataset.item)"
+            th:attr="hx-post=@{/read-later/{id}/vorlesen(id=${tileItem},fassung=${voice.versions().current() == '' ? null : voice.versions().current()})}" hx-target="#rl-tiles">
+      <span class="rl-vi"><svg th:replace="~{fragments/icons :: headphones('')}"></svg>
+        <span th:if="${voice.fresh()}" class="rl-badge"><svg th:replace="~{fragments/icons :: plus('')}"></svg></span></span>
+      <b>Vorlesen</b><small th:text="${voice.line()}">erst erzeugen</small>
+    </button>
+    <button th:if="${voice.ready()}" type="button" class="rl-tile rl-vt rl-ready"
+            th:data-item="${tileItem}" th:data-title="${tileTitle}" th:data-href="@{/read-later/{id}(id=${tileItem})}"
+            th:data-seconds="${voice.seconds()}" th:data-position="${voice.position()}"
+            th:data-kind="${voice.versions().current()}"
+            th:data-src="@{/read-later/{id}/audio(id=${tileItem},fassung=${voice.versions().current()})}"
+            x-data="{ mine: $el.dataset.item }" x-init="$store.listen.arrive($el.dataset)"
+            @click="$store.listen.toggle(mine)"
+            :class="$store.listen.open && $store.listen.mine(mine) ? 'rl-live' : 'rl-ready'"
+            :aria-pressed="$store.listen.open && $store.listen.mine(mine)">
+      <span class="rl-vi">
+        <span class="rl-ico" x-show="!($store.listen.playing && $store.listen.mine(mine))"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+        <span class="rl-ico" x-show="$store.listen.playing && $store.listen.mine(mine)" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+      </span>
+      <b>Vorlesen</b><small th:text="${voice.line()}" th:data-ready="${voice.line()}"
+                            x-text="$store.listen.mine(mine) ? $store.listen.line(mine) : $el.dataset.ready">15:40</small>
+    </button>
+    <div th:unless="${voice.startable() or voice.ready()}" class="rl-tile rl-vt" th:classappend="|rl-${voice.css()}|"
+         th:data-item="${tileItem}" x-init="$store.listen.away($el.dataset.item)">
+      <span class="rl-vi">
+        <span th:if="${voice.busy()}" class="rl-ring"></span>
+        <span th:if="${voice.waiting()}" class="rl-spin"></span>
+        <th:block th:unless="${voice.busy() or voice.waiting()}"><svg th:replace="~{fragments/icons :: headphones('')}"></svg></th:block>
+      </span>
+      <b>Vorlesen</b><small th:text="${voice.line()}">Audio erzeugen</small>
+    </div>
+  </th:block>
+  <a th:if="${voice.hasText()}" class="rl-tile" th:href="@{/read-later/{id}/text(id=${tileItem})}">
+    <span class="rl-vi"><svg th:replace="~{fragments/icons :: doc('')}"></svg></span><b>Text</b></a>
+  <div th:if="${voice.waiting()}" class="rl-tile rl-wait">
+    <span class="rl-vi"><span class="rl-spin"></span></span><b>Text</b></div>
+  <a th:if="${hnUrl}" class="rl-tile" th:href="${hnUrl}" target="_blank" rel="noopener noreferrer" hx-boost="false">
+    <span class="rl-vi"><svg th:replace="~{fragments/icons :: chat('')}"></svg></span><b>Diskussion</b></a>
+  <th:block th:if="${oob}"><div th:replace="~{readlater/fragments :: langs}"></div></th:block>
+</div>
+
+<!-- Fassungen im Player: die gewählte gefüllt, eine noch nicht erzeugte gestrichelt mit + (#91) -->
+<div th:fragment="langs" id="rl-langs" class="rl-langs" th:attr="hx-swap-oob=${oob} ? 'true' : null">
+  <button th:each="o : ${voice.versions().options()}" type="button"
+          th:classappend="${o.active()} ? 'rl-on' : (${o.exists()} ? '' : 'rl-new')"
+          th:data-kind="${o.kind()}" @click="$store.listen.switchTo($el.dataset.kind)" th:aria-pressed="${o.active()}"
+          th:aria-label="${o.exists()} ? |${o.label()} hören| : |${o.label()} erzeugen|">
+    <th:block th:text="${o.label()}">DE</th:block><span th:unless="${o.exists()}" class="rl-plus">+</span>
+  </button>
+</div>
 </body>
 </html>

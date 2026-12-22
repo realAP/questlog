@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /** Die gespeicherten Links. */
+// Eine Liste mit vielen Fragen: offen, Archiv, Suche, Tags, Text, Kosten.
+@SuppressWarnings("PMD.TooManyMethods")
 interface ReadLaterItemRepository
     extends JpaRepository<ReadLaterItem, Long>, JpaSpecificationExecutor<ReadLaterItem> {
 
@@ -52,10 +54,52 @@ interface ReadLaterItemRepository
 
   long countByReadAtIsNullAndArchivedAtIsNotNull();
 
+  long countByReadAtIsNotNull();
+
   /** Legt lange Ungelesenes ins Archiv und sagt, wie viele es waren. */
   @Modifying(clearAutomatically = true)
   @Query(
       "update ReadLaterItem i set i.archivedAt = :now"
           + " where i.readAt is null and i.archivedAt is null and i.savedAt < :cutoff")
   int archiveSavedBefore(@Param("cutoff") Instant cutoff, @Param("now") Instant now);
+
+  /** Der neueste offene Eintrag ohne Artikeltext, gespeichert vor {@code before}. */
+  @Query(
+      value =
+          """
+          select * from read_later_item
+          where text_status is null and deleted_at is null
+            and read_at is null and archived_at is null and saved_at < :before
+          order by saved_at desc
+          limit 1
+          """,
+      nativeQuery = true)
+  Optional<ReadLaterItem> nextWithoutText(@Param("before") Instant before);
+
+  /** Der älteste Eintrag, in den jemand Text eingefügt hat und der noch geputzt werden muss. */
+  Optional<ReadLaterItem> findFirstByPastedTextIsNotNullAndDeletedAtIsNullOrderByItemIdAsc();
+
+  /** Was Claude bisher für alle Einträge gekostet hat, in Mikro-Dollar. */
+  @Query("select coalesce(sum(i.kiCostMicros), 0) from ReadLaterItem i where i.deletedAt is null")
+  long kiCostMicros();
+
+  /** Die teuersten Einträge zuerst; billiger als ein Cent interessiert niemanden. */
+  List<ReadLaterItem> findTop20ByDeletedAtIsNullAndKiCostMicrosGreaterThanOrderByKiCostMicrosDesc(
+      long micros);
+
+  /** Der neueste Eintrag mit Text, aber ohne Kurzfassung, der noch Versuche übrig hat. */
+  @Query(
+      value =
+          """
+          select * from read_later_item
+          where summary is null and content_snapshot is not null and deleted_at is null
+            and summary_attempts < :attempts
+          order by saved_at desc
+          limit 1
+          """,
+      nativeQuery = true)
+  Optional<ReadLaterItem> nextWithoutSummary(@Param("attempts") int attempts);
+
+  /** Alles, was nicht gelöscht ist, das Neueste zuerst: für den Export an eine KI. */
+  List<ReadLaterItem> findByDeletedAtIsNullOrderBySavedAtDesc();
 }

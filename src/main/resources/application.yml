@@ -14,6 +14,11 @@ spring:
   thymeleaf:
     cache: true
 
+logging:
+  level:
+    # Standard INFO: eine Zeile je Schritt (Text holen, übersetzen, vorlesen).
+    # Für die Fehlersuche in Coolify QUESTLOG_LOG_LEVEL=DEBUG setzen.
+    de.realap.questlog: ${QUESTLOG_LOG_LEVEL:INFO}
 server:
   forward-headers-strategy: framework
   servlet:
@@ -35,6 +40,17 @@ questlog:
     # Token für den Apple-Kurzbefehl (POST /api/readlater). Leer heißt: die API nimmt nichts an.
     api-token: ${QUESTLOG_READLATER_TOKEN:}
     archive-after: 45d
+  ki:
+    # KI-Container (Prototyp): zieht den Artikeltext heraus. Leer heißt: aus.
+    url: ${QUESTLOG_KI_URL:}
+  speech:
+    # Schlüssel für die MOSS-TTS-API (Vorlesen). Leer heißt: Vorlesen ist aus, Aufträge warten.
+    api-key: ${QUESTLOG_MOSS_API_KEY:}
+      # Was 10.000 Eingabezeichen kosten, in Euro: MOSS rechnet CNY 0,20 ab.
+    price-per10k: ${QUESTLOG_MOSS_PREIS:0.024}
+      # MOSS nimmt rund 10.000 Zeichen je Anfrage. Längere Artikel gehen stückweise hin.
+    max-characters: ${QUESTLOG_MOSS_MAX_ZEICHEN:8000}
+    audio-dir: ${QUESTLOG_AUDIO_DIR:data/audio}
 
 management:
   endpoints:

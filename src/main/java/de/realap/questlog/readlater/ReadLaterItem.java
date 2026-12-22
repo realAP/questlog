@@ -2,6 +2,8 @@ package de.realap.questlog.readlater;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,6 +29,10 @@ import org.hibernate.annotations.SQLRestriction;
  * <p>Gelöschte Einträge bleiben bis zur Nacht stehen, damit „Rückgängig“ geht. {@link
  * SQLRestriction} blendet sie überall aus, wo JPA lädt.
  */
+// Eine Zeile der Tabelle; die Spalten für den Artikeltext gehören dazu.
+// Viele Spalten und viele kleine Zustände (gelesen, archiviert, Text, Lesezeit); je eine Methode.
+// Null heißt in dieser Tabelle überall dasselbe: nichts da, nicht „leer“.
+@SuppressWarnings({"PMD.TooManyFields", "PMD.TooManyMethods", "PMD.NullAssignment"})
 @Entity
 @DynamicUpdate
 @SQLRestriction("deleted_at is null")
@@ -62,6 +68,49 @@ class ReadLaterItem {
 
   @Column(name = "deleted_at")
   private Instant deletedAt;
+
+  @Column(name = "content_snapshot")
+  private String articleText;
+
+  @Column(name = "estimated_minutes")
+  private Integer readingMinutes;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "text_status")
+  private TextStatus textStatus;
+
+  @Column(name = "text_note")
+  private String textNote;
+
+  @Column(name = "text_attempts")
+  private int textAttempts;
+
+  @Column(columnDefinition = "text")
+  private String pastedText;
+
+  /** Was Claude für diesen Eintrag gekostet hat, in Mikro-Dollar. */
+  private long kiCostMicros;
+
+  /** Kurzfassung des Artikels, von der KI; null heißt: steht noch aus. */
+  @Column(columnDefinition = "text")
+  private String summary;
+
+  /** Wie oft das Zusammenfassen schon scheiterte. */
+  private int summaryAttempts;
+
+  /** Welche Fassung des Prompts die Kurzfassung geschrieben hat. */
+  private String summaryVersion;
+
+  /** Was der Leser von der Kurzfassung hält: GOOD, BAD oder nichts. */
+  private String summaryVote;
+
+  /** Was ihn daran stört oder gefällt, in eigenen Worten. */
+  @Column(columnDefinition = "text")
+  private String summaryComment;
+
+  private Instant summaryRatedAt;
+
+  private String language;
 
   // Hibernate tauscht die Menge beim Laden aus, deshalb nicht final.
   @SuppressWarnings("PMD.ImmutableField")
@@ -126,7 +175,6 @@ class ReadLaterItem {
   }
 
   // Ungelesen heißt: kein Zeitpunkt. Genau so steht es in der Tabelle.
-  @SuppressWarnings("PMD.NullAssignment")
   void markUnread() {
     this.readAt = null;
   }
@@ -179,5 +227,135 @@ class ReadLaterItem {
   /** Artikel oder Video, abgeleitet aus der einheitlichen Adresse. */
   ItemKind getKind() {
     return ItemKind.from(normalizedUrl);
+  }
+
+  /** Der herausgezogene Artikeltext, falls es ihn gibt. */
+  String getArticleText() {
+    return articleText;
+  }
+
+  /** Lesezeit in Minuten, falls bekannt. */
+  Integer getReadingMinutes() {
+    return readingMinutes;
+  }
+
+  TextStatus getTextStatus() {
+    return textStatus;
+  }
+
+  String getTextNote() {
+    return textNote;
+  }
+
+  /** Sprache des Artikels als ISO-Code, falls erkannt. */
+  String getLanguage() {
+    return language;
+  }
+
+  /** Merkt sich das Ergebnis. */
+  void storeText(TextStatus status, String text, String lang, String note, Integer minutes) {
+    this.textStatus = status;
+    this.articleText = text;
+    this.language = lang;
+    this.textNote = note;
+    this.readingMinutes = minutes;
+  }
+
+  /**
+   * Zählt einen Fehlschlag.
+   *
+   * @return ob damit alle Versuche aufgebraucht sind
+   */
+  boolean failedText(int maxAttempts) {
+    textAttempts++;
+    return textAttempts >= maxAttempts;
+  }
+
+  int getTextAttempts() {
+    return textAttempts;
+  }
+
+  String getPastedText() {
+    return pastedText;
+  }
+
+  long getKiCostMicros() {
+    return kiCostMicros;
+  }
+
+  String getSummary() {
+    return summary;
+  }
+
+  int getSummaryAttempts() {
+    return summaryAttempts;
+  }
+
+  /** Die Kurzfassung ist da. */
+  void summarized(String text, String version) {
+    this.summary = text;
+    this.summaryVersion = version;
+  }
+
+  String getSummaryVersion() {
+    return summaryVersion;
+  }
+
+  String getSummaryVote() {
+    return summaryVote;
+  }
+
+  String getSummaryComment() {
+    return summaryComment;
+  }
+
+  Instant getSummaryRatedAt() {
+    return summaryRatedAt;
+  }
+
+  /**
+   * Rückmeldung zur Kurzfassung. Derselbe Daumen noch einmal nimmt ihn zurück, damit ein Fehlgriff
+   * kein Drama ist. Was nicht mitkommt, bleibt stehen: Ein Daumen löscht keine Anmerkung und
+   * umgekehrt.
+   *
+   * @param vote „GOOD“ oder „BAD“ zum Umschalten; {@code null} lässt den Daumen, wie er ist
+   * @param comment die Anmerkung; {@code null} lässt sie stehen, leer löscht sie
+   */
+  void rateSummary(String vote, String comment, Instant now) {
+    if (vote != null) {
+      this.summaryVote = vote.equals(summaryVote) ? null : vote;
+    }
+    if (comment != null) {
+      this.summaryComment = comment.isBlank() ? null : comment.strip();
+    }
+    this.summaryRatedAt = summaryVote == null && summaryComment == null ? null : now;
+  }
+
+  /** Es hat nicht geklappt; nach genug Versuchen bleibt der Eintrag ohne Kurzfassung. */
+  void failedSummary() {
+    this.summaryAttempts++;
+  }
+
+  /** Jeder Claude-Durchlauf kommt dazu: holen, putzen, jeder übersetzte Abschnitt. */
+  void spentOnKi(double dollars) {
+    this.kiCostMicros += Math.round(dollars * 1_000_000);
+  }
+
+  /** Der User hat Text eingefügt: Der wird geputzt und ersetzt, was bisher da war. */
+  void pasteText(String raw) {
+    this.pastedText = raw;
+    retryText();
+  }
+
+  /** Von vorn: Der nächste Durchlauf holt den Text neu, als wäre nie etwas versucht worden. */
+  void retryText() {
+    this.textStatus = null;
+    this.textNote = null;
+    this.textAttempts = 0;
+  }
+
+  /** Der eingefügte Text ist verarbeitet, egal wie es ausging. */
+  void pastedHandled() {
+    this.pastedText = null;
   }
 }

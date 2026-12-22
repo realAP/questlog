@@ -39,7 +39,8 @@ und er ausdrücklich „bau ein“ sagt. Bis dahin bleibt die App unverändert.
    optionale Teile. Der User soll sehen, wie viel Platz etwas wirklich braucht.
 6. **Weiterleiten:** In `entwuerfe/index.html` steht die neueste Runde ganz oben in einem
    hervorgehobenen Kasten, darunter Links auf die älteren Runden. Jede ältere Runde bekommt oben einen
-   Hinweis „Ältere Runde n. Neu: Runde m →“. Alle Varianten älterer Runden tragen `ALT`.
+   Hinweis „Ältere Runde n. Neu: Runde m →“ als grünen Knopf (Klasse `newer` samt Stil; ältere Runden
+   haben den Stil nicht immer, dann mit hineinkopieren). Alle Varianten älterer Runden tragen `ALT`.
 7. **Prüfen:** Mit Playwright auf Handygröße (390 × 844) und als Desktop, hell und dunkel, jede Variante öffnen und
    antippen. Keine Fehler in der Konsole. Die Bilder selbst ansehen: Ausrichtung, Abstände,
    Abschneiden, Umbruch.

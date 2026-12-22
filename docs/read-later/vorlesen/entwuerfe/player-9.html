@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Read Later: Vorlesen, Runde 9</title>
+<!--
+  Runde 9 (2026-12-20): Die Kachel „Vorlesen“ zeigt ihren Zustand mit Symbol, Farbe und Text:
+  noch nicht erzeugt (gestrichelt, „+“), wird erzeugt (Schritt und Balken), bereit (getönt, ▶, Dauer),
+  Player offen (gefüllt, Zeit läuft). Der Player sitzt unten (wie 20), die Kachel blendet ihn ein und aus.
+  22 drei gleiche Kacheln, 23 „Vorlesen“ breit über Text und Diskussion.
+-->
+<style>
+:root { color-scheme: light dark;
+  --b1: oklch(98.5% 0.006 85); --b2: oklch(95.5% 0.008 85); --b3: oklch(91% 0.01 85);
+  --tx: oklch(28% 0.015 70); --p: oklch(52% 0.07 165); --pc: oklch(98% 0.01 165); --hn: oklch(66% 0.15 50); }
+:root.dark { --b1: oklch(21% 0.008 70); --b2: oklch(25% 0.01 70); --b3: oklch(31% 0.012 70);
+  --tx: oklch(92% 0.008 85); --p: oklch(72% 0.08 165); --pc: oklch(20% 0.02 165); --hn: oklch(74% 0.13 50); }
+:root { --mu: color-mix(in oklch, var(--tx) 55%, transparent); --qu: color-mix(in oklch, var(--tx) 40%, transparent);
+  --out: cubic-bezier(.16,1,.3,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--b2); color: var(--tx); font: 16px/1.4 system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Seite: Steuerung links, Handy rechts ---------- */
+.wrap { display: flex; gap: 32px; justify-content: center; align-items: flex-start; padding: 28px 20px; min-height: 100%; }
+.ctl { width: 330px; position: sticky; top: 28px; }
+.ctl h1 { font-size: 22px; margin: 0 0 6px; }
+.ctl p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
+.var b { display: block; font-size: 15px; }
+.var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
+.var.on { border-color: var(--p); }
+.var i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 2px; }
+.var i.neu { background: var(--p); color: var(--pc); }
+.var i.app { background: var(--tx); color: var(--b1); }
+.var i.alt { background: var(--b3); color: var(--mu); }
+.var.old { opacity: .6; }
+.var.old.on { opacity: 1; }
+.var em { display: block; font-style: normal; font-size: 12px; color: var(--mu); margin-top: 3px; }
+.vhead { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mu); margin: 14px 2px 6px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.toggles button { padding: 8px 12px; border-radius: 999px; background: var(--b1); font-size: 14px; }
+.toggles button.on { background: var(--p); color: var(--pc); font-weight: 600; }
+.pro { font-size: 14px; background: var(--b1); border-radius: 14px; padding: 12px 14px; }
+.pro div + div { margin-top: 6px; }
+.pro .plus::before { content: "+ "; color: var(--p); font-weight: 700; }
+.pro .minus::before { content: "– "; color: oklch(60% 0.15 30); font-weight: 700; }
+
+.phone { width: 390px; height: 800px; border-radius: 44px; background: var(--b1); box-shadow: 0 0 0 1px var(--b3), 0 20px 60px rgb(0 0 0 / .12);
+  position: relative; overflow: hidden; flex: none; }
+@media (max-width: 760px) {
+  body { background: var(--b1); }
+  .wrap { flex-direction: column; padding: 0; gap: 0; height: 100svh; min-height: 0; align-items: stretch; }
+  .ctl { position: static; width: auto; min-width: 0; padding: 10px 12px 8px; border-bottom: 1px solid var(--b3); background: var(--b2); }
+  .ctl h1, .ctl > p { display: none; }
+  .ctl .vars { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .var { flex: none; width: auto; margin: 0; padding: 8px 12px; border-radius: 999px; }
+  .var b { font-size: 14px; white-space: nowrap; }
+  .var span, .var em, .vhead { display: none; }
+  .var i { margin-right: 4px; }
+  .toggles { margin: 8px 0 6px; gap: 6px; }
+  .toggles button { padding: 6px 10px; font-size: 13px; }
+  .pro { font-size: 13px; padding: 8px 10px; }
+  .pro div + div { margin-top: 2px; }
+  .phone { width: 100%; height: auto; flex: 1; min-height: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- App ---------- */
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--b1); transition: transform .38s var(--out); }
+.scroll { flex: 1; overflow-y: auto; padding: 18px 20px 120px; }
+.back { display: inline-flex; align-items: center; gap: 2px; color: var(--p); font-size: 17px; height: 44px; margin-left: -6px; }
+.back svg { width: 20px; height: 20px; }
+h2.h1 { font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 700; }
+.count { color: var(--mu); font-size: 15px; }
+.search { margin: 14px 0 10px; height: 50px; border-radius: 14px; background: var(--b2); border: 1px solid var(--b3); display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--mu); }
+.cta { position: absolute; left: 20px; right: 20px; bottom: 22px; z-index: 4; height: 52px; border-radius: 16px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cta svg { width: 20px; height: 20px; stroke-width: 2.4; }
+
+/* Liste wie in der App (61) */
+:root { --card: oklch(100% 0 0); } :root.dark { --card: oklch(27% 0.01 70); }
+.list { border-radius: 16px; overflow: clip; background: var(--card); border: 1px solid var(--b3); }
+.row { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 0 14px 14px; background: var(--card); }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 44px; right: 0; height: 1px; background: var(--b3); }
+.row.sel { background: var(--b2); }
+.row .ty { flex: none; display: grid; color: var(--mu); }
+.row .ty svg { width: 18px; height: 18px; }
+.row .body { flex: 1; min-width: 0; }
+.row .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.row .meta { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; color: var(--mu); }
+.row .meta svg { width: 14px; height: 14px; }
+.row .meta .lis { color: var(--p); font-weight: 600; }
+.row .ag { flex: none; font-size: 13px; color: var(--mu); }
+.row .arrow { flex: none; align-self: stretch; width: 48px; margin: -14px 0 -14px -8px; display: grid; place-items: center; color: var(--mu); }
+.row .arrow svg { width: 20px; height: 20px; }
+
+/* Detail wie in der App */
+.detail { transform: translateX(100%); z-index: 5; }
+.detail.on { transform: none; }
+.card { margin-top: 8px; padding: 18px; border-radius: 22px; background: var(--b2); }
+.card .k { display: flex; align-items: center; gap: 6px; color: var(--mu); font-size: 15px; }
+.card .k svg { width: 17px; height: 17px; }
+.card h3 { font-size: 24px; line-height: 1.2; margin: 6px 0 12px; overflow-wrap: anywhere; }
+.open { display: inline-flex; gap: 6px; align-items: center; color: var(--p); font-weight: 600; font-size: 17px; height: 32px; }
+.open svg { width: 20px; height: 20px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pill { height: 44px; padding: 0 16px 0 6px; border-radius: 999px; border: 1.5px solid var(--b3); display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.pill .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklch, var(--p) 15%, transparent); color: var(--p); }
+.pill .dot svg { width: 17px; height: 17px; }
+.pill small { font-weight: 400; color: var(--mu); font-size: 14px; }
+.empty { margin-top: 16px; padding: 14px 16px; border-radius: 14px; border: 1.5px dashed var(--b3); color: var(--mu); font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; background: var(--tx); color: var(--b1); }
+.chip.add { background: none; color: var(--mu); border: 1.5px dashed var(--b3); }
+.del { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 18px; color: oklch(58% 0.15 28); font-size: 15px; }
+.del svg { width: 17px; height: 17px; }
+
+/* ---------- Vorlesen ---------- */
+.tts { margin-top: 16px; padding: 16px; border-radius: 22px; background: var(--b2); }
+.tts .th { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.tts .th svg { width: 18px; height: 18px; color: var(--p); }
+.tts .th small { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--mu); }
+.note { margin-top: 10px; font-size: 13px; color: var(--mu); }
+
+/* Schritte der Vorbereitung */
+.steps { list-style: none; margin: 12px 0 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 10px; height: 30px; font-size: 15px; color: var(--mu); }
+.steps li .m { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1.5px solid var(--b3); display: grid; place-items: center; }
+.steps li .m svg { width: 13px; height: 13px; stroke-width: 3; }
+.steps li.done { color: var(--tx); }
+.steps li.done .m { background: var(--p); border-color: var(--p); color: var(--pc); }
+.steps li.now { color: var(--tx); font-weight: 600; }
+.steps li.now .m { border-color: var(--p); border-top-color: transparent; animation: spin .8s linear infinite; }
+.steps li.bad { color: oklch(58% 0.15 28); font-weight: 600; }
+.steps li.bad .m { border-color: currentColor; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bar { height: 4px; border-radius: 2px; background: var(--b3); overflow: hidden; margin-top: 10px; }
+.bar i { display: block; height: 100%; background: var(--p); transition: width .4s var(--out); }
+.retry { margin-top: 12px; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--b1); border: 1.5px solid var(--b3); font-weight: 600; }
+
+/* Player */
+.pl { display: flex; align-items: center; gap: 14px; }
+.pp { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--p); color: var(--pc); display: grid; place-items: center; }
+.pp svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.pl .mid { flex: 1; min-width: 0; }
+.pl .lbl { font-size: 13px; color: var(--mu); display: flex; justify-content: space-between; }
+.scrub { position: relative; height: 24px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.scrub .tr { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--b3); }
+.scrub .tr i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--p); }
+.scrub .tr b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--p); }
+.ctrls { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.cb { height: 40px; min-width: 44px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--mu); }
+.cb svg { width: 24px; height: 24px; }
+.cb:active { background: var(--b3); }
+.cb.lang { color: var(--tx); border: 1.5px solid var(--b3); }
+
+/* 2: in der Karte */
+.card .acts { display: flex; gap: 22px; }
+.card .inrow { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--b3); }
+.card .inrow .tline { font-size: 14px; color: var(--mu); display: flex; align-items: center; gap: 8px; }
+.card .inrow .tline .sp { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--p); border-top-color: transparent; animation: spin .8s linear infinite; }
+
+/* 3: Leiste unten */
+.dock { position: absolute; left: 12px; right: 12px; bottom: 86px; z-index: 6; padding: 10px 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--b3); box-shadow: 0 6px 24px rgb(0 0 0 / .10); }
+.dock .pl { gap: 12px; }
+.dock .pp { width: 44px; height: 44px; }
+.dock .pp svg { width: 20px; height: 20px; }
+.dock .dt { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .ctrls { margin-top: 2px; }
+.dock .cb { height: 34px; }
+.mini { position: absolute; left: 12px; right: 12px; bottom: 86px; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--b3); box-shadow: 0 6px 24px rgb(0 0 0 / .10); }
+.mini .mt { flex: 1; min-width: 0; }
+.mini .mt b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .mt small { font-size: 12px; color: var(--mu); }
+.mini .pp { width: 40px; height: 40px; }
+.mini .pp svg { width: 18px; height: 18px; }
+.mini .prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; background: var(--b3); }
+.mini .prog i { display: block; height: 100%; background: var(--p); }
+.has-dock .scroll { padding-bottom: 230px; }
+#list:has(.mini) .scroll { padding-bottom: 190px; }
+
+/* 4: Umschalter */
+.seg { display: flex; padding: 3px; border-radius: 12px; background: var(--b3); margin-top: 12px; }
+.seg button { flex: 1; height: 36px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--mu); }
+.seg button.on { background: var(--b1); color: var(--tx); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.go { margin-top: 12px; width: 100%; height: 48px; border-radius: 14px; background: var(--p); color: var(--pc); font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.go svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+
+/* Sheet */
+.shade { position: absolute; inset: 0; z-index: 30; background: oklch(0% 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.shade.on { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; display: flex; flex-direction: column; gap: 10px; padding: 10px 20px 26px; border-radius: 22px 22px 0 0; background: var(--b1); transform: translateY(105%); transition: transform .32s var(--out); }
+.sheet.on { transform: none; }
+.grab { width: 38px; height: 5px; align-self: center; border-radius: 3px; background: var(--b3); }
+.sheet h4 { margin: 6px 0 0; font-size: 22px; }
+.sheet .opt { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px; border-radius: 16px; background: var(--b2); text-align: left; }
+.sheet .opt b { display: block; font-size: 16px; }
+.sheet .opt span { display: block; font-size: 13px; color: var(--mu); }
+.sheet .opt svg { width: 22px; height: 22px; color: var(--p); flex: none; }
+.sheet .remember { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--mu); padding: 4px 2px; }
+.sheet .remember input { width: 20px; height: 20px; accent-color: var(--p); }
+
+.toast { position: absolute; left: 20px; right: 20px; top: 70px; z-index: 40; min-height: 52px; padding: 0 8px 0 18px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--tx); color: var(--b1); font-size: 15px; opacity: 0; transform: translateY(-8px); transition: .25s; pointer-events: none; }
+.toast.on { opacity: 1; transform: none; }
+.toast button { pointer-events: auto; height: 44px; padding: 0 10px; font-weight: 600; color: oklch(72% 0.08 165); }
+.toast button:empty { display: none; }
+
+.hits button, .hits a, .hits .scrub { outline: 1.5px dashed oklch(65% 0.2 25); outline-offset: -1px; }
+
+/* Desktop */
+.phone.desk { width: 1120px; height: 720px; border-radius: 16px; }
+.phone.desk #list { right: auto; width: 440px; border-right: 1px solid var(--b3); }
+.phone.desk #detail { left: 440px; transform: none; z-index: 1; }
+.phone.desk #detail .back { display: none; }
+.phone.desk #detail .scroll { max-width: 820px; padding: 36px 56px 140px; }
+.phone.desk .dock { left: 56px; right: 56px; bottom: 96px; }
+.phone.desk #mini { display: none; }
+.phone.desk .sheet { left: 496px; right: 56px; }
+.phone.desk #dmini .mini { left: 56px; right: 56px; bottom: 96px; }
+.segs { display: flex; padding: 3px; border-radius: 11px; background: var(--b3); }
+.segs button { min-width: 46px; height: 34px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--mu); }
+.segs button.on { background: var(--p); color: var(--pc); }
+.segs button.new { border: 1.5px dashed color-mix(in oklch, var(--tx) 35%, transparent); background: transparent; height: 34px; }
+.segs button { white-space: nowrap; padding: 0 8px; }
+.segs button .plus { margin-left: 2px; font-weight: 700; }
+.segs:has(.new) { gap: 3px; }
+.go .gi { fill: none; stroke: currentColor; }
+.card .acts { flex-wrap: wrap; column-gap: 16px; row-gap: 0; }
+.card .acts .open { margin: 0; }
+.bigbtn { margin-top: 14px; width: 100%; height: 56px; border-radius: 16px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: color-mix(in oklch, var(--p) 14%, transparent); color: var(--p); font-weight: 700; font-size: 17px; }
+.bigbtn svg { width: 22px; height: 22px; }
+.bigbtn small { margin-left: auto; font-weight: 400; font-size: 15px; color: var(--mu); }
+.bigbtn.off { opacity: .6; }
+.alist { margin-top: 16px; border-radius: 18px; background: var(--b2); overflow: hidden; }
+.arow { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 14px; text-align: left; font-size: 16px; }
+.arow + .arow { border-top: 1px solid var(--b3); }
+.arow .ai { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in oklch, var(--p) 15%, transparent); color: var(--p); flex: none; }
+.arow .ai svg { width: 18px; height: 18px; }
+.arow b { font-weight: 600; }
+.arow small { margin-left: auto; color: var(--mu); font-size: 14px; }
+.arow .ch { width: 18px; height: 18px; color: var(--mu); }
+.arow.off { color: var(--mu); }
+.tiles { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.tile { height: 76px; border-radius: 16px; background: var(--b2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.tile svg { width: 24px; height: 24px; color: var(--p); }
+.tile.off { color: var(--mu); }
+.tile { height: auto; min-height: 76px; padding: 8px 4px; }
+.tile small { font-size: 12px; font-weight: 400; color: var(--mu); margin-top: -4px; }
+.tile.on { background: color-mix(in oklch, var(--p) 16%, var(--b2)); outline: 1.5px solid var(--p); }
+.tinl { margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: var(--b2); }
+.vt { position: relative; min-height: 76px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 6px; text-align: center; font-size: 14px; background: var(--b2); }
+.vt .vx { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; }
+.vt b { font-weight: 700; }
+.vt small { font-size: 12px; color: var(--mu); font-variant-numeric: tabular-nums; }
+.vt .vi { position: relative; width: 26px; height: 26px; display: grid; place-items: center; color: var(--p); }
+.vt .vi svg { width: 24px; height: 24px; }
+.vt .badge { position: absolute; right: -8px; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--p); color: var(--pc); display: grid; place-items: center; }
+.vt .badge svg { width: 12px; height: 12px; stroke-width: 3; }
+.vt.new { background: transparent; border: 1.5px dashed color-mix(in oklch, var(--p) 55%, var(--b3)); }
+.vt.wait { color: var(--mu); }
+.vt.prep { background: color-mix(in oklch, oklch(74% 0.11 70) 16%, var(--b2)); }
+.vt.prep small { color: color-mix(in oklch, var(--tx) 75%, transparent); }
+.vt .ring { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(oklch(64% 0.12 70) calc(var(--p100) * 1%), var(--b3) 0); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); mask: radial-gradient(circle, transparent 7px, #000 8px); }
+.vt .vbar { display: block; width: 70%; height: 4px; border-radius: 2px; background: var(--b3); margin-top: 4px; overflow: hidden; }
+.vt .vbar i { display: block; height: 100%; background: oklch(64% 0.12 70); transition: width .4s; }
+.vt.ready .vi svg, .vt.live .vi svg { fill: currentColor; }
+.vt.ready { background: color-mix(in oklch, var(--p) 16%, var(--b2)); }
+.vt.ready small { color: var(--p); font-weight: 600; font-size: 13px; }
+.vt.live { background: var(--p); color: var(--pc); }
+.vt.live .vi { color: var(--pc); }
+.vt.live small { color: color-mix(in oklch, var(--pc) 85%, transparent); font-weight: 600; font-size: 13px; }
+.vt.bad { background: color-mix(in oklch, oklch(58% 0.15 28) 14%, var(--b2)); }
+.vt.bad .vi { color: oklch(58% 0.15 28); }
+.vwide { margin-top: 16px; }
+.vwide + .tiles { margin-top: 10px; }
+.vt.wide { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 68px; padding: 10px 18px; text-align: left; width: 100%; font-size: 16px; }
+.vt.wide .vx { align-items: flex-start; }
+.vt.wide small { font-size: 14px; }
+.vt.wide .vbar { width: 100%; }
+.vt.wide .vi { width: 30px; height: 30px; }
+.dx { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: grid; place-items: center; color: var(--mu); }
+.dx svg { width: 18px; height: 18px; }
+.dock .p2t { padding-right: 34px; }
+.pin { border-bottom: 1px solid var(--b3); }
+.pin + .arow { border-top: 0; }
+.pinp { padding: 0 14px 14px; }
+.reader { transform: translateX(100%); z-index: 7; }
+.reader.on { transform: none; }
+.phone.desk #reader { left: 440px; }
+.phone.desk #reader .scroll { max-width: 760px; padding: 36px 56px 140px; }
+.phone.desk #reader .cta { left: 56px; right: auto; width: 360px; }
+.rk { display: flex; align-items: center; gap: 6px; color: var(--mu); font-size: 14px; margin-top: 8px; }
+.rk svg { width: 16px; height: 16px; }
+.rt { font-size: 26px; line-height: 1.2; margin: 6px 0 14px; overflow-wrap: anywhere; }
+.rb p, .txb p { font-size: 17px; line-height: 1.6; margin: 0 0 14px; }
+.rb h5, .txb h5 { font-size: 18px; margin: 22px 0 8px; }
+.rf { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--b3); color: var(--mu); font-size: 13px; }
+.rv { margin: 6px 0 4px; padding: 12px 14px; border-radius: 14px; background: color-mix(in oklch, var(--p) 12%, transparent); font-size: 15px; }
+.pw { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, oklch(70% 0.14 70) 18%, transparent); font-size: 14px; }
+.pw svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.pill.wait { color: var(--mu); border-style: dashed; }
+.open.wait { display: inline-flex; align-items: center; gap: 6px; color: var(--mu); font-size: 15px; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--b3); border-top-color: var(--p); display: inline-block; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.txc { margin-top: 16px; padding: 16px; border-radius: 22px; background: var(--b2); }
+.txh { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; margin-bottom: 10px; }
+.txh svg { width: 18px; height: 18px; color: var(--p); }
+.txh small { margin-left: auto; font-weight: 400; color: var(--mu); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.txb.fade { max-height: 190px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.txb p { font-size: 16px; }
+.more { margin-top: 4px; height: 44px; color: var(--p); font-weight: 600; font-size: 15px; }
+.mq { overflow: hidden; white-space: nowrap; }
+.mq > span { display: inline-block; }
+.mq.run { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent); }
+.mq.run { margin-left: -8px; }
+.mq.run > span { padding-left: 8px; animation: mq var(--d) ease-in-out infinite alternate; }
+@keyframes mq { 0%, 18% { transform: none; } 82%, 100% { transform: translateX(var(--x)); } }
+@media (prefers-reduced-motion: reduce) { .mq.run > span { animation: none; } .mq { text-overflow: ellipsis; } }
+.mq.mb { font-size: 14px; font-weight: 700; }
+.tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.tx.full { white-space: normal; }
+.mini .mt b.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.p2t { font-size: 15px; font-weight: 600; margin: 0 2px 4px; }
+.p2 .scrub { height: 22px; }
+.p2 .lbl { margin-top: -2px; font-size: 13px; color: var(--mu); display: flex; justify-content: space-between; }
+.p2c { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; gap: 10px; margin-top: 2px; }
+.p2c .sp { justify-self: start; min-width: 44px; }
+.p2c .p2l { justify-self: end; }
+.p2c .cb svg { width: 28px; height: 28px; }
+.p2c .pp { width: 54px; height: 54px; }
+.dock .p2c .pp { width: 50px; height: 50px; }
+.dock.slim { padding: 8px 8px 10px 14px; }
+.b13 { position: relative; display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.b13 .mt { flex: 1; min-width: 0; margin-right: 4px; }
+.b13 .mt small { font-size: 12px; color: var(--mu); }
+.b13 .mt b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b13 .pp { width: 42px; height: 42px; }
+.b13 .pp svg { width: 18px; height: 18px; }
+.b13 .ms { min-width: 38px; height: 40px; padding: 0; }
+.b13 .ms svg { width: 22px; height: 22px; }
+.b13 .mx { min-width: 34px; height: 36px; padding: 0; }
+.b13 .prog { position: absolute; left: 0; right: 6px; bottom: -6px; height: 2px; background: var(--b3); }
+.b13 .prog i { display: block; height: 100%; background: var(--p); }
+.sheet.big { padding-bottom: 30px; }
+.k13 { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--mu); font-size: 14px; }
+.k13 svg { width: 16px; height: 16px; }
+.h13 { font-size: 22px; font-weight: 700; line-height: 1.25; margin-bottom: 8px; }
+.sheet .p2c .pp { width: 64px; height: 64px; }
+.sheet .p2c .pp svg { width: 28px; height: 28px; }
+.dock.ask { display: flex; flex-direction: column; gap: 10px; }
+.dock.ask .aq { display: flex; gap: 12px; align-items: flex-start; }
+.dock.ask .aq > svg { width: 22px; height: 22px; color: var(--p); flex: none; margin-top: 1px; }
+.dock.ask b { display: block; font-size: 16px; }
+.dock.ask small { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
+.dock.ask .ab { display: flex; justify-content: flex-end; gap: 8px; }
+.cbtn { height: 40px; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: 15px; background: var(--b2); }
+.cbtn.ok { background: var(--p); color: var(--pc); }
+.lt { display: inline-block; margin-top: 1px; font-size: 12px; font-weight: 600; color: var(--p); }
+.mini { gap: 4px; }
+.mini .mt { margin-right: 4px; }
+.mini .ms { min-width: 38px; height: 40px; padding: 0; }
+.mini .ms svg { width: 22px; height: 22px; }
+.mini .mx { min-width: 36px; height: 36px; padding: 0; margin-left: -6px; }
+.mini .mx svg { width: 18px; height: 18px; }
+#detail:has(#dmini .mini) .scroll { padding-bottom: 200px; }
+.phone.desk #detail .cta { left: 56px; right: 56px; }
+@media (max-width: 760px) { #tDesk { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="ctl">
+    <a class="newer" href="player-11.html">Ältere Runde 9. Neu: Runde 11 (25–27) →</a>
+    <h1>Vorlesen, Runde 9: Zustand der Kachel „Vorlesen“</h1>
+    <p>Probier „Implementing …“ (noch nicht erzeugt: antippen, Deutsch wählen, Schritte ansehen) und „Terminal colours“ (fertig, schon angefangen). Die Kachel sagt jeweils mit Symbol, Farbe und Text, wo es steht. Fertig zeigt sie die Zeit. Ist der Player unten offen, ist die Kachel gefüllt; Antippen blendet ihn aus und wieder ein. Vorher: <a href="player-8.html">Runde 8</a>.</p>
+    <div class="vars" id="vars"></div>
+    <div class="toggles">
+      <button id="tHits">Trefferflächen zeigen</button>
+      <button id="tDark">Dunkel</button>
+      <button id="tDesk">Desktop</button>
+      <button id="tFail">Fehler simulieren</button>
+    </div>
+    <div class="pro" id="pro"></div>
+  </aside>
+  <div class="phone" id="phone">
+    <section class="screen" id="list">
+      <div class="scroll">
+        <a class="back"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>Questlog</a>
+        <h2 class="h1">Read Later</h2>
+        <div class="count">5 ungelesen</div>
+        <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Titel suchen</div>
+        <div class="list" id="rows"></div>
+      </div>
+      <div id="mini"></div>
+      <div class="cta"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Link einfügen</div>
+    </section>
+    <section class="screen detail" id="detail"></section>
+    <section class="screen reader" id="reader"></section>
+    <div class="shade" id="shade"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"><span id="toastText"></span><button id="toastBtn"></button></div>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  doc: '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10.5 9.3v5.4l4.5-2.7z"/>',
+  next: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+  back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  ext: '<path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17.5 13.5v5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1h5"/>',
+  chat: '<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/>',
+  head: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.5"/>',
+  play: '<path d="M8 5.5v13l11-6.5z"/>',
+  pause: '<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>',
+  rw: '<path d="M11 7H7.5V3.5"/><path d="M7.7 7A7 7 0 1 1 5 12.5"/><text x="12" y="15.6" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">15</text>',
+  ff: '<path d="M13 7h3.5V3.5"/><path d="M16.3 7A7 7 0 1 0 19 12.5"/><text x="12" y="15.6" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">15</text>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
+  x: '<path d="M7 7l10 10M17 7L7 17"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7 7a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.3"/>',
+};
+const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+const $ = id => document.getElementById(id);
+
+const ITEMS = [
+  { t: 'Postgres Job Queues & Failure By MVCC', host: 'brandur.org', age: '1T', ageL: 'gestern', lang: 'en', min: 14, tags: ['Architektur', 'Postgres'], hn: true, hnC: 128 },
+  { t: 'Warum wir unsere Queue zurück nach Postgres geholt haben', host: 'heise.de', age: '2T', ageL: 'vor 2 Tagen', lang: 'de', min: 9, tags: [], hn: false },
+  { t: 'In defense of simple architectures', host: 'danluu.com', age: '3T', ageL: 'vor 3 Tagen', lang: 'en', min: 22, tags: ['Architektur'], hn: true, hnC: 341 },
+  { t: 'Terminal colours are tricky', host: 'jvns.ca', age: '6T', ageL: 'vor 6 Tagen', lang: 'en', min: 11, tags: ['Terminal'], hn: true, started: true },
+  { t: 'How A Small Team of Developers Created React at Facebook', host: 'youtube.com', age: '1W', ageL: 'vor 1 Woche', video: true, tags: [], hn: true },
+];
+const items = ITEMS.map((it, id) => ({ ...it, id, tts: {} }));
+// je Fassung ('orig' oder 'de'): { phase: 'prep'|'ready'|'error', step, sub, pos }
+items[3].tts.de = { phase: 'ready', pos: 4 * 60 + 40 };
+items[3].lang_ = 'de';
+items[0].tts.de = { phase: 'ready', pos: 2 * 60 + 10 };
+items[0].lang_ = 'de';
+items[0].t = 'Implementing Stripe-like Idempotency Keys in Postgres';
+items[0].tts = {}; items[0].lang_ = null;
+// Herausgezogener Text: status 'ok' | 'partial' | 'loading'; Absätze mit '## ' sind Zwischenüberschriften.
+items[0].text = { status: 'ok', words: 2840, paras: [
+  'Implementing Stripe-like Idempotency Keys in Postgres',
+  'Networks are unreliable. A request from a client can fail before it reaches the server, while the server is working on it, or after the work is done but before the answer comes back. From the client’s point of view, all three look the same.',
+  'The simple fix is to retry. But retrying is only safe if doing the same thing twice has the same effect as doing it once. For reading data that is free; for charging a credit card it is not.',
+  '## Idempotency keys',
+  'An idempotency key is a unique value the client sends along with a request. The server remembers the key together with the result. If the same key arrives again, it does not repeat the work but returns the stored result.',
+  'In Postgres this fits naturally into a table with a unique constraint on the key. The first request inserts a row and locks it; a concurrent second request runs into the constraint and waits, instead of starting the same work in parallel.',
+  '## Atomic phases',
+  'Most real requests are not a single step. They write to the database, call a foreign API and write again. We split such a request into atomic phases, each one its own transaction, and store after every phase how far we got.',
+  'If the process crashes in the middle, the next retry with the same key continues at the last finished phase. Nothing is done twice, and nothing is lost.',
+  '## Cleaning up',
+  'Keys do not need to live forever. A background job removes them after a day or two, which is long enough for every sensible retry and keeps the table small.',
+] };
+items[1].text = { status: 'partial', words: 310, note: 'Bezahlschranke nach dem Vorspann. Vorgelesen wird nur dieser Teil.', paras: [
+  'Warum wir unsere Queue zurück nach Postgres geholt haben',
+  'Drei Jahre lang lief bei uns jede Hintergrundaufgabe über einen eigenen Message Broker. Jetzt haben wir ihn abgeschaltet und alles wieder in die Datenbank verlegt. Das klingt nach einem Rückschritt, war aber die beste Entscheidung des Jahres.',
+  'Der Broker war schnell und zuverlässig, solange alles lief. Die Probleme kamen an den Rändern: Nachrichten, die verschickt wurden, obwohl die Transaktion dazu zurückgerollt war, und Aufgaben, die doppelt liefen, weil eine Bestätigung verloren ging.',
+] };
+items[2].text = { status: 'loading' };
+items[3].text = { status: 'ok', words: 2150, paras: [
+  'Terminal colours are tricky',
+  'Yesterday I was asking people on social media what problems they have with colours in the terminal. I got a lot of answers, and a surprising number of them were about the same few things.',
+  '## Problem 1: blue on black',
+  'One of the most common complaints is that a program prints something in dark blue, and on a black background it is almost impossible to read.',
+  'There is no single right answer here, because every terminal decides for itself what “blue” means. A program only asks for colour number 4; how that looks is up to the theme.',
+] };
+
+const STATUS = { V22: ['alt', 'Gewählt, Beschriftung in 24 geändert'], V23: ['alt', 'Verworfen: 22 gewählt'], V20: ['alt', 'Grundlage für 22 und 23 (Player unten)'], V21: ['alt', 'Gefüllte Kachel in 22 und 23 übernommen'], V17: ['alt', 'Knöpfe nicht klar genug'], V18: ['alt', 'Kacheln (19) gefallen besser'], V19: ['alt', 'Gefällt, Grundlage für 20 und 21'] };
+const ORDER = ['V22', 'V23', 'V20', 'V21', 'V17', 'V18', 'V19'];
+const LISTV = ['V18'];
+const STATEV = ['V22', 'V23'];
+const TILEV = ['V19', 'V20', 'V21'];
+const ACTV = ['V17', 'V18', 'V19', 'V20', 'V21', ...STATEV];
+const TXV = ['V14', 'V15', 'V16', ...ACTV];
+const NEWP = ['V11', 'V12', 'V13', ...TXV];
+const RUNS = ['V3', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10', ...NEWP];
+const SEG = ['V7', 'V9', 'V10', ...NEWP]; // hier läuft das Hören weiter, wenn man das Detail verlässt
+const VARIANTS = {
+  V22: { name: '22 · Kachel zeigt den Zustand', sub: 'Drei gleiche Kacheln. „Vorlesen“: gestrichelt mit + (noch nicht erzeugt) → Ring und Schritt (wird erzeugt) → getönt mit ▶ und Dauer (bereit) → gefüllt mit laufender Zeit (Player unten offen)', pro: ['+Jeder Zustand sieht anders aus', '+Gestrichelt mit + wie „EN +“ im Player: heißt überall „noch nicht erzeugt“', '–Wenig Platz für den Schritt'] },
+  V23: { name: '23 · Vorlesen breit', sub: 'Gleiche Zustände, aber „Vorlesen“ als breite Kachel über „Text“ und „Diskussion“: Platz für Schritt, Balken und Zeit', pro: ['+Schritt und Zeit in ganzen Worten', '+Vorlesen als Hauptsache hervorgehoben', '–Zwei Zeilen Kacheln'] },
+  V20: { name: '20 · Leiste erst auf Tippen', sub: 'Kacheln wie 19. Ist das Audio fertig, zeigt die Kachel „Vorlesen“ darunter „bereit“ bzw. „weiter bei 4:40“. Erst Tippen startet und holt die Leiste unten; ✕ blendet sie aus und hält an', pro: ['+Detail bleibt ruhig, bis du hören willst', '+Leiste bleibt beim Scrollen da, solange du hörst', '–Ein Tipp mehr bis zum Weiterhören'] },
+  V21: { name: '21 · Player klappt in der Liste auf', sub: 'Wie 20, aber der Player klappt direkt unter den Kacheln auf; die Kachel „Vorlesen“ ist dann gefüllt, nochmal Tippen klappt ihn zu. Keine Leiste unten', pro: ['+Nichts liegt über dem Inhalt, „Gelesen“ bleibt frei', '+Player steht da, wo man getippt hat', '–Scrollt mit dem Inhalt weg'] },
+  V17: { name: '17 · Karte mit Textknöpfen', sub: 'In der Artikelkarte „Öffnen · Text · Diskussion“ als grüne Textknöpfe wie „Öffnen“ heute. Darunter „Vorlesen“ als breiter, getönter Knopf', pro: ['+Alles zum Artikel in einer Karte', '+Vorlesen klar als Knopf, nichts sieht nach Tag aus', '–Drei Textknöpfe nebeneinander werden eng'] },
+  V18: { name: '18 · Aktionsliste', sub: 'Unter der Karte eine Liste wie in den Einstellungen: Symbol, Name, Angabe rechts, Pfeil. Vorlesen · 14 Min, Text · 2.840 Wörter, Diskussion · 128 Kommentare', pro: ['+Unverwechselbar mit Tags, Platz für Angaben', '+Wächst ohne Umbruch mit weiteren Funktionen', '–Nimmt mehr Höhe'] },
+  V19: { name: '19 · Drei Kacheln', sub: 'Drei gleich große Kacheln nebeneinander, Symbol oben, Name darunter, wie eine Werkzeugleiste', pro: ['+Kompakt, eine Zeile', '+Sofort als Knöpfe erkennbar', '–Kein Platz für Angaben wie Minuten'] },
+  V14: { name: '14 · Pille „Text“', sub: 'Neben „Vorlesen“ und „Diskussion“ eine Pille „Text“. Sie öffnet eine ruhige Leseansicht mit dem ganzen Text, unten „Vorlesen“', pro: ['+Text jederzeit ansehbar, vorher und nachher', '+Lesen in der App, ohne Werbung, auch offline', '–Dritte Pille, die Reihe wird voll'] },
+  V15: { name: '15 · Erst prüfen, dann vorlesen', sub: '„Vorlesen“ zeigt beim ersten Mal den Text: „So wird vorgelesen“, unten „So vorlesen“. Später über „Text“ in der Artikelkarte', pro: ['+Nichts geht ungesehen ans Vorlesen', '+Keine zusätzliche Pille', '–Ein Schritt mehr vor jedem ersten Vorlesen'] },
+  V16: { name: '16 · Text als Karte im Detail', sub: 'Unter den Pillen eine Karte „Artikeltext“ mit Lesezeit, Wortzahl und den ersten Absätzen; „Ganzen Text zeigen“ klappt sie auf', pro: ['+Sofort sichtbar, ohne Tippen', '+Ersetzt den leeren Platz „Zusammenfassung kommt später“ sinnvoll', '–Detail wird lang'] },
+  V11: { name: '11 · Laufschrift', sub: 'Neue Leiste: Titel oben, Zeitleiste breit, darunter Tempo · −15 · Play · +15 · Sprache. Zu lange Titel laufen langsam durch, auch im kleinen Player', pro: ['+Ganzer Titel ohne Antippen', '+Play in der Mitte, −15/+15 links und rechts davon', '–Bewegung lenkt etwas ab'] },
+  V12: { name: '12 · Antippen zeigt alles', sub: 'Gleiche Leiste. Der Titel ist einzeilig; Antippen klappt ihn ganz auf. Im kleinen Player steht er zweizeilig', pro: ['+Ruhig, nichts bewegt sich', '+Kleiner Player zeigt fast immer alles', '–Im Detail muss man für den ganzen Titel tippen'] },
+  V13: { name: '13 · Schmale Leiste, groß auf Antippen', sub: 'Im Detail nur die schmale Leiste wie in der Liste (−15 · Play · +15). Antippen öffnet den großen Player als Sheet', pro: ['+Am wenigsten Platz im Detail, Liste und Detail gleich', '+Großer Player nur wenn man ihn braucht', '–Tempo und Sprache einen Tipp tiefer'] },
+  V9: { name: '9 · Rückfrage als Sheet', sub: 'Wie 7. Noch nicht erzeugte Sprache gestrichelt mit „+“; Antippen öffnet ein Sheet mit Dauer und „Englisch erzeugen“', pro: ['+Wie die anderen Rückfragen in der App (Sheet)', '+Platz für Dauer und Erklärung', '–Ein Schritt mehr, deckt die Seite ab'] },
+  V10: { name: '10 · Rückfrage in der Leiste', sub: 'Wie 9, aber die Leiste verwandelt sich kurz: „Englisch als Audio erzeugen?“ mit Abbrechen und Erzeugen', pro: ['+Bleibt beim Player, nichts schiebt sich davor', '+Wie die Rückfrage beim Tag-Löschen', '–Wenig Platz für Erklärung'] },
+  V7: { name: '7 · Umschalter DE | EN', sub: 'Wie 6. Statt des Sprachknopfs ein kleiner Umschalter, die laufende Sprache ist gefüllt', pro: ['+Beide Sprachen sichtbar, die laufende hervorgehoben', '+Bekanntes Muster (wie hell/dunkel)', '–Kürzel DE/EN statt Wörter'] },
+  V8: { name: '8 · Hinweis und Knopf mit Verb', sub: 'Wie 6. Oben steht „auf Deutsch“, der Knopf sagt, was passiert: „Englisch hören“', pro: ['+Kein Raten: Zustand und Aktion stehen getrennt', '+Ganze Wörter', '–Etwas mehr Text in der Leiste'] },
+  V5: { name: '5 · Pille, Player im Detail, läuft weiter', sub: 'Wie 1 im Detail. Verlässt du es, bleibt unten ein kleiner Player stehen, in der Liste und in anderen Einträgen', pro: ['+Im Detail ruhig: Player sitzt im Inhalt, kein zweiter Knopf unten', '+Hören läuft weiter, kleiner Player nur wenn nötig', '–Im eigenen Detail scrollt der Player mit weg'] },
+  V6: { name: '6 · Pille, Leiste unten, läuft weiter', sub: 'Start wie 5, der Player sitzt aber auch im Detail als Leiste unten über „Gelesen“', pro: ['+Player immer an derselben Stelle, auch beim Scrollen', '+Wie Podcast-Apps', '–Leiste und „Gelesen“ übereinander, unten wird es voll'] },
+  V1: { name: '1 · Pille wie Hacker News', sub: '„Vorlesen“ als zweite Pille neben der Diskussion. Danach eine eigene Fläche mit Schritten, dann der Player', pro: ['+Nutzt, was es im Detail schon gibt: Pille, Karte, Sheet', '+Schritte zeigen ehrlich, was gerade passiert', '–Player liegt unter der Karte, beim Scrollen weg', '–Zurück zur Liste hält an'] },
+  V2: { name: '2 · In der Artikelkarte', sub: '„Vorlesen“ neben „Öffnen“, Stand und Player wachsen in der Karte unten an', pro: ['+Am kompaktesten, alles zum Artikel an einer Stelle', '+Lesen und Hören stehen gleichrangig nebeneinander', '–Stand nur als eine Zeile, weniger Detail', '–Karte wird hoch'] },
+  V3: { name: '3 · Leiste unten, läuft weiter', sub: 'Start wie 1, der Player sitzt unten über „Gelesen“. Zurück in der Liste bleibt ein kleiner Player stehen', pro: ['+Hören läuft weiter, während man durch die Liste geht', '+Immer an derselben Stelle, wie bei Podcast-Apps', '–Leiste deckt Inhalt ab, zwei Knöpfe unten', '–Mehr Bauaufwand (Audio über Seitenwechsel)'] },
+  V4: { name: '4 · Sprache als Umschalter', sub: 'Eigene Fläche mit „Original | Deutsch“ immer sichtbar und großem Knopf. Kein Sheet, Umschalten auch im Player', pro: ['+Keine Rückfrage, die Wahl steht offen da', '+Zwischen Fassungen wechseln ist ein Tipp', '–Grüner Knopf konkurriert mit „Gelesen“', '–Nimmt auch vor dem Start Platz'] },
+};
+
+let current = null, confirmLang = null, variant = 'V22', reading = null, reviewing = false, desk = false, hits = false, fail = false, open = null, playing = null, speed = 1;
+const SPEEDS = [1, 1.25, 1.5, 0.8];
+
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const total = (it, l) => it.min * 60 * (l === 'de' ? 1.12 : 1);
+const langOf = it => it.lang_ || (it.lang === 'de' ? 'orig' : null);
+const vName = l => l === 'de' ? 'Deutsch' : 'Englisch';
+
+/* ---------- Liste ---------- */
+function rowHtml(it) {
+  const l = langOf(it), s = l && it.tts[l];
+  let meta = '';
+  if (s && s.phase === 'ready' && s.pos > 0) meta = `<div class="meta"><span class="lis">${ic('head')}</span><span>${fmt(total(it, l) - s.pos)} übrig</span></div>`;
+  else if (s && s.phase === 'prep') meta = `<div class="meta">${ic('head')}<span>Wird vorbereitet</span></div>`;
+  else if (it.tags.length) meta = `<div class="meta">${ic('tag')}${it.tags.join(', ')}</div>`;
+  return `<div class="row ${desk && open === it.id ? 'sel' : ''}"><span class="ty">${ic(it.video ? 'video' : 'doc')}</span>
+    <a class="body" data-act="article" data-id="${it.id}"><div class="title">${it.t}</div>${meta}</a>
+    <span class="ag">${it.age}</span><button class="arrow" data-act="open" data-id="${it.id}" aria-label="Details">${ic('next')}</button></div>`;
+}
+
+/* ---------- Bausteine Vorlesen ---------- */
+function stepsHtml(it, l, s) {
+  const names = ['Artikel laden', 'Text herausziehen'];
+  if (l === 'de') names.push('Übersetzen');
+  names.push('Audio erzeugen');
+  return `<ul class="steps">${names.map((n, i) => {
+    const cls = s.phase === 'error' && i === s.step ? 'bad' : i < s.step ? 'done' : i === s.step ? 'now' : '';
+    const extra = i === s.step && s.sub ? ` · ${s.sub}` : '';
+    return `<li class="${cls}"><span class="m">${cls === 'done' ? ic('check') : cls === 'bad' ? ic('x') : ''}</span>${n}${extra}</li>`;
+  }).join('')}</ul>`;
+}
+function errHtml() {
+  return `<div class="note" style="color:oklch(58% 0.15 28)">Die Seite ließ sich nicht laden, vielleicht eine Paywall.</div><button class="retry" data-act="retry">Nochmal versuchen</button>`;
+}
+function titleHtml(t, where) {
+  if (variant === 'V12') return where === 'mini' ? `<b class="two">${t}</b>` : `<div class="tx" data-act="fulltitle" title="Antippen zeigt den ganzen Titel">${t}</div>`;
+  return `<div class="mq${where === 'mini' ? ' mb' : ''}"><span>${t}</span></div>`;
+}
+function player2(it, l, s, withTitle) {
+  const tt = total(it, l), on = playing && playing.id === it.id && playing.l === l, p = Math.min(1, s.pos / tt) * 100, id = it.id;
+  const lang = it.lang === 'en' ? segHtml(it, l) : '';
+  return `<div class="p2 plx" data-id="${id}">${withTitle ? `<div class="p2t">${titleHtml(it.t)}</div>` : ''}
+    <div class="scrub" data-act="seek" data-id="${id}"><div class="tr"><i style="width:${p}%"></i><b style="left:${p}%"></b></div></div>
+    <div class="lbl"><span>${fmt(s.pos)}</span><span>−${fmt(tt - s.pos)}</span></div>
+    <div class="p2c"><button class="cb sp" data-act="speed" data-id="${id}">${speed.toString().replace('.', ',')}×</button>
+      <button class="cb" data-act="rw" data-id="${id}" aria-label="15 Sekunden zurück">${ic('rw')}</button>
+      <button class="pp" data-act="toggle" data-id="${id}" aria-label="${on ? 'Pause' : 'Abspielen'}">${ic(on ? 'pause' : 'play')}</button>
+      <button class="cb" data-act="ff" data-id="${id}" aria-label="15 Sekunden vor">${ic('ff')}</button>
+      <div class="p2l">${lang}</div></div></div>`;
+}
+function bar13(it, l, s) {
+  const tt = total(it, l), on = playing && playing.id === it.id && playing.l === l, id = it.id;
+  return `<div class="b13" data-act="expand" data-id="${id}"><div class="mt">${titleHtml(it.t, 'mini')}<small>${fmt(s.pos)} / ${fmt(tt)} · ${vName(l)}</small></div>
+    <button class="cb ms" data-act="rw" data-id="${id}" aria-label="15 Sekunden zurück">${ic('rw')}</button><button class="pp" data-act="toggle" data-id="${id}" aria-label="${on ? 'Pause' : 'Abspielen'}">${ic(on ? 'pause' : 'play')}</button><button class="cb ms" data-act="ff" data-id="${id}" aria-label="15 Sekunden vor">${ic('ff')}</button><button class="cb mx" data-act="expand" data-id="${id}" aria-label="Großer Player">${ic('up')}</button>
+    <div class="prog"><i style="width:${s.pos / tt * 100}%"></i></div></div>`;
+}
+function expandHtml() {
+  const it = items[+$('sheet').dataset.pid], l = current && current.id === it.id ? current.l : langOf(it);
+  return `<span class="grab"></span><div class="k13">${ic(it.video ? 'video' : 'doc')}${it.host} · ${vName(l)}</div><div class="h13">${it.t}</div>${player2(it, l, it.tts[l], false)}`;
+}
+function playerHtml(it, l, s, compact) {
+  if (NEWP.includes(variant)) return variant === 'V13' && compact ? bar13(it, l, s) : player2(it, l, s, compact);
+  const tt = total(it, l), on = playing && playing.id === it.id && playing.l === l, p = Math.min(1, s.pos / tt) * 100;
+  let langBtn = it.lang === 'en' ? `<button class="cb lang" data-act="lang">${ic('globe')}${vName(l)}</button>` : '<span></span>';
+  if (SEG.includes(variant) && it.lang === 'en' && variant !== 'V7') langBtn = segHtml(it, l);
+  if (variant === 'V7' && it.lang === 'en') langBtn = `<div class="segs" role="group" aria-label="Sprache"><button class="${l === 'de' ? 'on' : ''}" data-act="setlang" data-l="de" aria-pressed="${l === 'de'}">DE</button><button class="${l === 'orig' ? 'on' : ''}" data-act="setlang" data-l="orig" aria-pressed="${l === 'orig'}">EN</button></div>`;
+  if (variant === 'V8' && it.lang === 'en') langBtn = `<button class="cb lang" data-act="setlang" data-l="${l === 'de' ? 'orig' : 'de'}">${ic('globe')}${l === 'de' ? 'Englisch' : 'Deutsch'} hören</button>`;
+  const tag8 = variant === 'V8' && it.lang === 'en' ? ` <span class="lt">auf ${vName(l)}${l === 'de' ? ' übersetzt' : ', Original'}</span>` : '';
+  return `<div class="pl"><button class="pp" data-act="toggle" aria-label="${on ? 'Pause' : 'Abspielen'}">${ic(on ? 'pause' : 'play')}</button>
+    <div class="mid">${compact ? `<div class="dt">${it.t}</div>${tag8}` : tag8}<div class="scrub" data-act="seek"><div class="tr"><i style="width:${p}%"></i><b style="left:${p}%"></b></div></div>
+    <div class="lbl"><span>${fmt(s.pos)}</span><span>−${fmt(tt - s.pos)}</span></div></div></div>
+    <div class="ctrls"><button class="cb" data-act="rw" aria-label="15 Sekunden zurück">${ic('rw')}</button><button class="cb" data-act="ff" aria-label="15 Sekunden vor">${ic('ff')}</button>
+    <button class="cb" data-act="speed">${speed.toString().replace('.', ',')}×</button>${langBtn}</div>`;
+}
+const TXT = it => it.text || {};
+const langName = it => it.lang === 'de' ? 'Deutsch' : 'Englisch';
+function textPill(it) {
+  const t = TXT(it);
+  if (t.status === 'loading') return `<span class="pill wait"><span class="dot"><span class="spin"></span></span>Text wird geholt</span>`;
+  return `<button class="pill" data-act="text" data-id="${it.id}"><span class="dot">${ic('doc')}</span>Text${t.status === 'partial' ? ' <small>· gekürzt</small>' : ''}</button>`;
+}
+function paraHtml(p) {
+  return p.startsWith('## ') ? `<h5>${p.slice(3)}</h5>` : `<p>${p}</p>`;
+}
+function noteHtml(t) {
+  return t.status === 'partial' ? `<div class="pw">${ic('lock')}<span>${t.note}</span></div>` : '';
+}
+function textCard(it) {
+  const t = TXT(it);
+  if (t.status === 'loading') return `<div class="txc wait"><div class="txh">${ic('doc')}Artikeltext<small><span class="spin"></span>wird geholt</small></div><div class="note" style="margin-top:6px">Claude liest gerade die Seite. Danach stehen hier der Text und die Lesezeit.</div></div>`;
+  const body = t.paras.slice(1);
+  const open = !!it.expanded, shown = open ? body : body.slice(0, 2);
+  return `<div class="txc"><div class="txh">${ic('doc')}Artikeltext<small>${t.status === 'partial' ? 'gekürzt' : it.min + ' Min'} · ${t.words.toLocaleString('de-DE')} Wörter</small></div>${noteHtml(t)}
+    <div class="txb ${open ? '' : 'fade'}">${shown.map(paraHtml).join('')}</div>
+    <button class="more" data-act="expand16" data-id="${it.id}">${open ? 'Weniger zeigen' : 'Ganzen Text zeigen'}</button></div>`;
+}
+function renderReader() {
+  const it = reading == null ? null : items[reading];
+  $('reader').classList.toggle('on', !!it);
+  if (!it) return;
+  const t = TXT(it), l = langOf(it), started = l && it.tts[l];
+  let cta = '';
+  if (reviewing) cta = `<div class="cta" data-act="startreview">${ic('head')}So vorlesen</div>`;
+  else if (!started) cta = `<div class="cta" data-act="startfromtext">${ic('head')}Vorlesen</div>`;
+  $('reader').innerHTML = `<div class="scroll">
+    <a class="back" data-act="closetext">${ic('back')}${reviewing ? 'Abbrechen' : 'Zurück'}</a>
+    ${reviewing ? `<div class="rv">So wird vorgelesen. Fehlt etwas oder steht Werbung drin, kannst du hier abbrechen.</div>` : ''}
+    <div class="rk">${ic('doc')}${it.host} · ${t.status === 'partial' ? 'gekürzt' : it.min + ' Min Lesezeit'} · ${langName(it)}</div>
+    <h3 class="rt">${t.paras[0]}</h3>${noteHtml(t)}
+    <div class="rb">${t.paras.slice(1).map(paraHtml).join('')}</div>
+    <div class="rf">Wörtlich aus der Seite, ohne Werbung und Navigation. ${t.words.toLocaleString('de-DE')} Wörter.</div>
+  </div>${cta}`;
+}
+function stepLabel(it, l, s) {
+  const names = ['Artikel laden', 'Text herausziehen', ...(l === 'de' ? ['Übersetzen'] : []), 'Audio erzeugen'];
+  return { name: names[s.step], sub: s.sub, pct: Math.round((s.step + (s.frac || 0)) / names.length * 100), n: s.step + 1, of: names.length };
+}
+function voiceTile(it, s, wide) {
+  const t = TXT(it), loading = t.status === 'loading', l = langOf(it), id = it.id;
+  const box = (cls, act, icon, title, sub, extra = '') => `<${act ? 'button' : 'div'} class="vt ${cls}${wide ? ' wide' : ''}" ${act ? `data-act="${act}" data-id="${id}"` : ''}><span class="vi">${icon}</span><span class="vx"><b>${title}</b><small>${sub}</small>${extra}</span></${act ? 'button' : 'div'}>`;
+  if (loading) return box('wait', '', '<span class="spin"></span>', 'Vorlesen', 'wartet auf den Text');
+  if (!s) return box('new', 'start', `${ic('head')}<span class="badge">${ic('plus')}</span>`, 'Vorlesen', wide ? `Audio erzeugen · etwa ${it.min} Min` : 'erst erzeugen');
+  if (s.phase === 'error') return box('bad', 'retry', ic('x'), 'Vorlesen', wide ? 'Hat nicht geklappt · nochmal versuchen' : 'nochmal versuchen');
+  if (s.phase !== 'ready') {
+    const st = stepLabel(it, l, s);
+    const sub = wide ? `${st.name}${st.sub ? ' · ' + st.sub : ''} (Schritt ${st.n} von ${st.of})` : `${st.name}`;
+    return box('prep', '', `<span class="ring" style="--p100:${st.pct}"></span>`, wide ? `Wird erzeugt · ${vName(l)}` : 'Wird erzeugt', sub, `<span class="vbar"><i style="width:${st.pct}%"></i></span>`);
+  }
+  const tt = total(it, l), on = playing && playing.id === id;
+  if (it.dockOn) return box('live', 'togdock', ic(on ? 'pause' : 'play'), on ? 'Läuft' : 'Pausiert', `<span class="vtime" data-id="${id}">${fmt(s.pos)} / ${fmt(tt)}</span>${wide ? ' · Player unten ausblenden' : ''}`);
+  return box('ready', 'togdock', ic('play'), s.pos > 0 ? 'Weiterhören' : 'Anhören', s.pos > 0 ? `noch ${fmt(tt - s.pos)}${wide ? ' · ' + vName(l) : ''}` : `${fmt(tt)}${wide ? ' · ' + vName(l) : ''}`);
+}
+function actions(it, s) {
+  if (STATEV.includes(variant)) {
+    const t = TXT(it), loading = t.status === 'loading';
+    const tile = (act, icon, name, off) => `<${off ? 'div' : 'button'} class="tile${off ? ' off' : ''}" ${off ? '' : `data-act="${act}" data-id="${it.id}"`}>${off ? '<span class="spin"></span>' : icon}<span>${name}</span></${off ? 'div' : 'button'}>`;
+    const others = tile('text', ic('doc'), 'Text', loading) + (it.hn ? tile('hn', ic('chat'), 'Diskussion') : '');
+    if (variant === 'V23') return { acts: '', block: `<div class="vwide">${voiceTile(it, s, true)}</div><div class="tiles">${others}</div>` };
+    return { acts: '', block: `<div class="tiles">${voiceTile(it, s, false)}${others}</div>` };
+  }
+  const t = TXT(it), loading = t.status === 'loading', hnC = it.hnC ? `${it.hnC} Kommentare` : 'Hacker News';
+  const tInfo = loading ? 'wird geholt' : t.status === 'partial' ? 'gekürzt' : `${t.words.toLocaleString('de-DE')} Wörter`;
+  const vInfo = loading ? 'nach dem Text' : `${it.min} Min`;
+  if (variant === 'V17') {
+    const txt = loading ? `<span class="open wait"><span class="spin"></span>Text</span>` : `<button class="open" data-act="text" data-id="${it.id}">${ic('doc')}Text</button>`;
+    const hn = it.hn ? `<button class="open" data-act="hn">${ic('chat')}Diskussion</button>` : '';
+    const big = s ? '' : loading ? `<div class="bigbtn off">${ic('head')}Vorlesen<small>nach dem Text</small></div>` : `<button class="bigbtn" data-act="start" data-id="${it.id}">${ic('head')}Vorlesen<small>${it.min} Min</small></button>`;
+    return { acts: txt + hn, block: big };
+  }
+  if (LISTV.includes(variant)) {
+    const row = (act, icon, name, info, off) => `<${off ? 'div' : 'button'} class="arow${off ? ' off' : ''}" ${off ? '' : `data-act="${act}" data-id="${it.id}"`}><span class="ai">${icon}</span><b>${name}</b><small>${info}</small>${off ? '<span class="spin"></span>' : ic('next', 'i ch')}</${off ? 'div' : 'button'}>`;
+    let vRow = s ? '' : row('start', ic('head'), 'Vorlesen', vInfo, loading);
+    if (s && variant !== 'V18') {
+      const l = langOf(it), on = playing && playing.id === it.id;
+      if (s.phase !== 'ready') vRow = '';
+      else if (variant === 'V21' && it.dockOn) vRow = `<div class="pin"><button class="arow" data-act="fold" data-id="${it.id}"><span class="ai">${ic('head')}</span><b>Vorlesen</b><small>${vName(l)}</small>${ic('up', 'i ch')}</button><div class="pinp">${player2(it, l, s, false)}</div></div>`;
+      else vRow = row('show', ic(on ? 'pause' : 'head'), 'Vorlesen', s.pos > 0 ? `weiter bei ${fmt(s.pos)}` : `bereit · ${vName(l)}`, false);
+    }
+    const rows = [vRow, row('text', ic('doc'), 'Text lesen', tInfo, loading), it.hn ? row('hn', ic('chat'), 'Diskussion', hnC) : ''].join('');
+    return { acts: '', block: `<div class="alist">${rows}</div>` };
+  }
+  const tile = (act, icon, name, off, sub, on) => `<${off ? 'div' : 'button'} class="tile${off ? ' off' : ''}${on ? ' on' : ''}" ${off ? '' : `data-act="${act}" data-id="${it.id}"`}>${off ? '<span class="spin"></span>' : icon}<span>${name}</span>${sub ? `<small>${sub}</small>` : ''}</${off ? 'div' : 'button'}>`;
+  let vTile = s ? '' : tile('start', ic('head'), 'Vorlesen', loading, variant === 'V19' ? '' : loading ? 'nach dem Text' : `${it.min} Min`);
+  let inline = '';
+  if (s && variant !== 'V19') {
+    const l = langOf(it), on = playing && playing.id === it.id;
+    if (s.phase !== 'ready') vTile = tile('', ic('head'), 'Vorlesen', true, 'wird vorbereitet');
+    else if (variant === 'V21' && it.dockOn) { vTile = tile('fold', ic(on ? 'pause' : 'head'), 'Vorlesen', false, vName(l), true); inline = `<div class="tinl">${player2(it, l, s, false)}</div>`; }
+    else vTile = tile('show', ic('head'), 'Vorlesen', false, s.pos > 0 ? `weiter ${fmt(s.pos)}` : 'bereit');
+  }
+  const tiles = [vTile, tile('text', ic('doc'), 'Text', loading), it.hn ? tile('hn', ic('chat'), 'Diskussion') : ''].join('');
+  return { acts: '', block: `<div class="tiles">${tiles}</div>${inline}` };
+}
+function startPill(it) {
+  return `<button class="pill" data-act="start"><span class="dot">${ic('head')}</span>Vorlesen <small>· ${it.min} Min</small></button>`;
+}
+
+/* ---------- Detail je Variante ---------- */
+function ttsArea(it) {
+  const base = variant === 'V5' ? 'V1' : ['V6', 'V7', 'V8', 'V9', 'V10', ...NEWP].includes(variant) ? 'V3' : variant;
+  if (it.video) return { pills: '', block: '', inCard: '', dock: '' };
+  const l = langOf(it), s = l && it.tts[l];
+  const hn = it.hn ? `<a class="pill" data-act="hn"><span class="dot">${ic('chat')}</span>Diskussion</a>` : '';
+  const prepBlock = () => `<div class="tts"><div class="th">${ic('head')}${s.phase === 'error' ? 'Vorlesen hat nicht geklappt' : 'Vorlesen wird vorbereitet'}<small>${vName(l)}</small></div>${stepsHtml(it, l, s)}${s.phase === 'error' ? errHtml() : '<div class="note">Du kannst die Seite verlassen, es läuft weiter.</div>'}</div>`;
+  if (base === 'V1') {
+    if (!s) return { pills: startPill(it) + hn, block: '' };
+    if (s.phase !== 'ready') return { pills: hn, block: prepBlock() };
+    return { pills: hn, block: `<div class="tts">${playerHtml(it, l, s)}</div>` };
+  }
+  if (base === 'V2') {
+    let inCard = '';
+    if (s && s.phase !== 'ready') {
+      const names = ['Artikel wird geladen', 'Text wird herausgezogen', ...(l === 'de' ? ['Wird übersetzt'] : []), 'Audio wird erzeugt'];
+      const n = names.length, pct = s.phase === 'error' ? 0 : Math.round((s.step + (s.frac || 0)) / n * 100);
+      inCard = s.phase === 'error'
+        ? `<div class="inrow"><div class="tline" style="color:oklch(58% 0.15 28)">Seite ließ sich nicht laden</div><button class="retry" data-act="retry">Nochmal versuchen</button></div>`
+        : `<div class="inrow"><div class="tline"><span class="sp"></span>${names[s.step]}${s.sub ? ' · ' + s.sub : ''}<span style="margin-left:auto">${vName(l)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    } else if (s) inCard = `<div class="inrow">${playerHtml(it, l, s)}</div>`;
+    const startLink = s ? '' : `<button class="open" data-act="start">${ic('head')}Vorlesen <small style="color:var(--mu);font-weight:400">· ${it.min} Min</small></button>`;
+    return { pills: hn, block: '', inCard, acts: startLink };
+  }
+  if (base === 'V3' && ACTV.includes(variant)) {
+    const a = actions(it, s);
+    if (STATEV.includes(variant)) {
+      const dock = s && s.phase === 'ready' && it.dockOn ? `<div class="dock">${playerHtml(it, l, s, true)}<button class="dx" data-act="hidedock" data-id="${it.id}" aria-label="Player ausblenden">${ic('down')}</button></div>` : '';
+      return { pills: '', block: a.block, acts: a.acts, dock };
+    }
+    if (s && s.phase === 'ready' && (variant === 'V21' || variant === 'V20' && !it.dockOn)) return { pills: '', block: a.block, acts: a.acts };
+    if (s && s.phase === 'ready' && variant === 'V20') return { pills: '', block: a.block, acts: a.acts, dock: `<div class="dock">${playerHtml(it, l, s, true)}<button class="dx" data-act="hidedock" data-id="${it.id}" aria-label="Player ausblenden">${ic('x')}</button></div>` };
+    if (!s) return { pills: '', block: a.block, acts: a.acts };
+    if (s.phase !== 'ready') return { pills: '', block: prepBlock() + a.block, acts: a.acts };
+    return { pills: '', block: a.block, acts: a.acts, dock: `<div class="dock">${playerHtml(it, l, s, true)}</div>` };
+  }
+  if (base === 'V3' && TXV.includes(variant)) {
+    const t = TXT(it), loading = t.status === 'loading';
+    const vorlesen = loading ? `<span class="pill wait"><span class="dot">${ic('head')}</span>Vorlesen <small>· nach dem Text</small></span>` : variant === 'V15' && !s ? startPill(it).replace('data-act="start"', `data-act="review" data-id="${it.id}"`) : !s ? startPill(it) : '';
+    const pills = vorlesen + (variant === 'V14' ? textPill(it) : '') + hn;
+    const acts = variant === 'V15' && !loading ? `<button class="open" data-act="text" data-id="${it.id}">${ic('doc')}Text</button>` : variant === 'V15' ? `<span class="open wait"><span class="spin"></span>Text wird geholt</span>` : '';
+    const block = variant === 'V16' ? textCard(it) : '';
+    if (!s) return { pills, block, acts };
+    if (s.phase !== 'ready') return { pills, block: prepBlock() + block, acts };
+    return { pills, block, acts, dock: `<div class="dock">${playerHtml(it, l, s, true)}</div>` };
+  }
+  if (base === 'V3') {
+    if (!s) return { pills: startPill(it) + hn, block: '' };
+    if (s.phase !== 'ready') return { pills: hn, block: prepBlock() };
+    if (variant === 'V10' && confirmLang) {
+      const t = confirmLang;
+      return { pills: hn, block: '', dock: `<div class="dock ask"><div class="aq">${ic('globe')}<div><b>${vName(t)} als Audio erzeugen?</b><small>Bisher nur auf ${vName(l)}. ${t === 'de' ? 'Wird übersetzt und dauert' : 'Dauert'} etwa eine Minute.</small></div></div><div class="ab"><button class="cbtn" data-act="nolang">Abbrechen</button><button class="cbtn ok" data-act="mklang" data-l="${t}">Erzeugen</button></div></div>` };
+    }
+    return { pills: hn, block: '', dock: `<div class="dock${variant === 'V13' ? ' slim' : ''}">${playerHtml(it, l, s, true)}</div>` };
+  }
+  // V4
+  const cur = it.lang === 'de' ? 'orig' : (it.pick || l || 'de');
+  const cs = it.tts[cur];
+  const seg = it.lang === 'en' ? `<div class="seg"><button class="${cur === 'orig' ? 'on' : ''}" data-act="pick" data-l="orig">Original</button><button class="${cur === 'de' ? 'on' : ''}" data-act="pick" data-l="de">Deutsch</button></div>` : '';
+  let body;
+  if (!cs) body = `${seg}<button class="go" data-act="startV4">${ic('play')}Vorlesen · ${it.min} Min</button>`;
+  else if (cs.phase !== 'ready') body = `${seg}${stepsHtml(it, cur, cs)}${cs.phase === 'error' ? errHtml() : '<div class="note">Du kannst die Seite verlassen, es läuft weiter.</div>'}`;
+  else body = `${seg}<div style="margin-top:14px">${playerHtml(it, cur, cs).replace(/<button class="cb lang"[\s\S]*?<\/button>/, '<span></span>')}</div>`;
+  return { pills: hn, block: `<div class="tts"><div class="th">${ic('head')}Vorlesen${cs && cs.phase === 'ready' ? `<small>${vName(cur)}</small>` : ''}</div>${body}</div>` };
+}
+
+function renderDetail() {
+  const it = items[open];
+  if (it == null) { $('detail').innerHTML = ''; return; }
+  const a = ttsArea(it);
+  $('detail').classList.toggle('has-dock', !!a.dock);
+  $('detail').innerHTML = `<div class="scroll">
+    <a class="back" data-act="close">${ic('back')}Read Later</a>
+    <div class="card"><div class="k">${ic(it.video ? 'video' : 'doc')}${it.video ? 'Video' : 'Artikel'} · ${it.host} · ${it.ageL}</div>
+      <h3>${it.t}</h3><div class="acts"><a class="open" data-act="article">${ic('ext')}Öffnen</a>${a.acts || ''}</div>${a.inCard || ''}</div>
+    ${a.pills ? `<div class="pills">${a.pills}</div>` : ''}
+    ${a.block || ''}
+    <div class="empty">Zusammenfassung kommt später.</div>
+    <div class="chips">${it.tags.map(t => `<span class="chip">${t}</span>`).join('')}<span class="chip add">+ Tag</span></div>
+    <a class="del">${ic('trash')}Löschen</a>
+  </div>${a.dock || '<div id="dmini"></div>'}<div class="cta" data-act="read">${ic('check')}Gelesen</div>`;
+}
+
+function miniHtml() {
+  const p = current && items[current.id];
+  if (!p || !RUNS.includes(variant)) return '';
+  const s = p.tts[current.l], pc = s.pos / total(p, current.l) * 100, on = !!playing;
+  return `<div class="mini" data-act="open" data-id="${p.id}"><div class="mt">${NEWP.includes(variant) ? titleHtml(p.t, 'mini') : `<b>${p.t}</b>`}<small>${fmt(s.pos)} / ${fmt(total(p, current.l))} · ${vName(current.l)}</small></div>${['V7', 'V8', 'V9', 'V10', ...NEWP].includes(variant) ? `<button class="cb ms" data-act="rw" data-id="${p.id}" aria-label="15 Sekunden zurück">${ic('rw')}</button>` : ''}<button class="pp" data-act="toggle" data-id="${p.id}" aria-label="${on ? 'Pause' : 'Abspielen'}">${ic(on ? 'pause' : 'play')}</button>${['V7', 'V8', 'V9', 'V10', ...NEWP].includes(variant) ? `<button class="cb ms" data-act="ff" data-id="${p.id}" aria-label="15 Sekunden vor">${ic('ff')}</button>` : ''}<button class="cb mx" data-act="stop" aria-label="Schließen">${ic('x')}</button><div class="prog"><i style="width:${pc}%"></i></div></div>`;
+}
+// Nur Zeit und Balken auffrischen, damit Tipps auf den kleinen Player nicht ins Leere gehen
+function tickMini() {
+  const p = current && items[current.id]; if (!p) return;
+  const s = p.tts[current.l], tt = total(p, current.l);
+  document.querySelectorAll('.mini, .b13').forEach(m => {
+    m.querySelector('small').textContent = `${fmt(s.pos)} / ${fmt(tt)} · ${vName(current.l)}`;
+    m.querySelector('.prog i').style.width = (s.pos / tt * 100) + '%';
+  });
+}
+function updateMini() {
+  const m = miniHtml();
+  $('mini').innerHTML = open == null || desk ? m : '';
+  const d = document.getElementById('dmini');
+  if (d) d.innerHTML = current && open != null && open !== current.id ? m : '';
+  runMarquees();
+}
+function runMarquees() {
+  document.querySelectorAll('.mq').forEach(m => {
+    const d = m.firstElementChild.scrollWidth - m.clientWidth;
+    m.classList.toggle('run', d > 2);
+    m.style.setProperty('--x', -(d + 16) + 'px');
+    m.style.setProperty('--d', Math.max(7, d / 18 + 5) + 's');
+  });
+}
+function renderList() {
+  $('rows').innerHTML = items.map(rowHtml).join('');
+  updateMini();
+}
+
+function render() {
+  renderDetail(); renderList(); renderReader();
+  if ($('sheet').dataset.mode === 'player' && $('sheet').classList.contains('on')) $('sheet').innerHTML = expandHtml();
+  runMarquees();
+  $('vars').innerHTML = ORDER.map((k, i) => {
+    const v = VARIANTS[k], [kind, why] = STATUS[k];
+    return (i === 0 ? '<div class="vhead">Runde 9</div>' : i === 2 ? '<div class="vhead">Runde 8</div>' : i === 4 ? '<div class="vhead">Runde 7</div>' : '') + `<button class="var ${kind === 'alt' ? 'old' : ''} ${k === variant ? 'on' : ''}" data-v="${k}"><b><i class="${kind}">${kind === 'app' ? 'in der App' : kind}</i>${v.name}</b><span>${v.sub}</span>${why ? `<em>${why}</em>` : ''}</button>`;
+  }).join('');
+  $('pro').innerHTML = VARIANTS[variant].pro.map(p => `<div class="${p[0] === '+' ? 'plus' : 'minus'}">${p.slice(1)}</div>`).join('');
+  $('phone').classList.toggle('hits', hits);
+}
+
+/* ---------- Ablauf ---------- */
+function prepare(it, l) {
+  const s = it.tts[l] = { phase: 'prep', step: 0, sub: '', pos: 0, frac: 0 };
+  const plan = [['', 900], ['', 1300]];
+  if (l === 'de') plan.push(['1 von 3', 700], ['2 von 3', 700], ['3 von 3', 700]);
+  plan.push(['1 von 5', 500], ['2 von 5', 500], ['3 von 5', 500], ['4 von 5', 500], ['5 von 5', 500]);
+  const stepOf = i => i < 2 ? i : (l === 'de' && i < 5 ? 2 : (l === 'de' ? 3 : 2));
+  let i = 0;
+  const tick = () => {
+    if (it.tts[l] !== s) return;
+    if (fail && i === 0) { setTimeout(() => { s.phase = 'error'; s.step = 0; s.sub = ''; render(); }, 1000); return; }
+    if (i >= plan.length) { s.phase = 'ready'; s.sub = ''; render(); toast(`Bereit zum Vorlesen: ${it.t.slice(0, 28)}…`); return; }
+    s.step = stepOf(i); s.sub = plan[i][0];
+    const sameStep = plan.filter((_, j) => stepOf(j) === s.step), k = sameStep.indexOf(plan[i]);
+    s.frac = sameStep.length > 1 ? k / sameStep.length : 0;
+    render(); setTimeout(() => { i++; tick(); }, plan[i][1]);
+  };
+  tick();
+}
+function segHtml(it, l) {
+  const b = (code, label) => {
+    const has = !!it.tts[code], on = l === code;
+    return `<button class="${on ? 'on' : has ? '' : 'new'}" data-act="setlang" data-id="${it.id}" data-l="${code}" aria-pressed="${on}" title="${has ? label : label + ' noch nicht erzeugt'}">${code === 'de' ? 'DE' : 'EN'}${!has ? '<span class="plus">+</span>' : ''}</button>`;
+  };
+  return `<div class="segs" role="group" aria-label="Sprache">${b('de', 'Deutsch')}${b('orig', 'Englisch')}</div>`;
+}
+function confirmSheet(it, target) {
+  $('sheet').dataset.mode = '';
+  $('sheet').innerHTML = `<span class="grab"></span><h4>${vName(target)} als Audio?</h4>
+    <div style="color:var(--mu);font-size:15px">Den Artikel gibt es bisher nur auf ${vName(langOf(it))}. ${target === 'de' ? 'Er wird übersetzt und dann' : 'Er wird im Original'} neu vorgelesen, das dauert etwa eine Minute. Die Fassung auf ${vName(langOf(it))} bleibt, du kannst zurückwechseln.</div>
+    <button class="go" data-act="mklang" data-id="${it.id}" data-l="${target}">${ic('globe', 'i gi')}${vName(target)} erzeugen</button>
+    <button class="retry" style="margin-top:0;width:100%" data-act="nolang">Abbrechen</button>`;
+  $('shade').classList.add('on'); $('sheet').classList.add('on');
+}
+function switchLang(it, other) {
+  if (current && current.id === it.id) current = null;
+  if (playing && playing.id === it.id) playing = null;
+  it.lang_ = other;
+  if (!it.tts[other]) prepare(it, other); else render();
+  toast(`${vName(other)}${it.tts[other].phase === 'ready' ? `, weiter bei ${fmt(it.tts[other].pos)}` : ' wird vorbereitet'}`);
+}
+function askLang(it, then) {
+  if (it.lang !== 'en') { then('orig'); return; }
+  $('sheet').innerHTML = `<span class="grab"></span><h4>Vorlesen</h4><div style="color:var(--mu);font-size:15px">Der Artikel ist auf Englisch.</div>
+    <button class="opt" data-act="langpick" data-l="de">${ic('globe')}<div><b>Auf Deutsch</b><span>Wird vorher übersetzt, vollständig, nichts gekürzt</span></div></button>
+    <button class="opt" data-act="langpick" data-l="orig">${ic('head')}<div><b>Im Original</b><span>Englisch, so wie er dasteht</span></div></button>
+    <label class="remember"><input type="checkbox" checked>Englische Artikel immer so vorlesen</label>`;
+  pendingLang = then;
+  $('shade').classList.add('on'); $('sheet').classList.add('on');
+}
+let pendingLang = null;
+const closeSheet = () => { $('shade').classList.remove('on'); $('sheet').classList.remove('on'); $('sheet').dataset.mode = ''; $('sheet').classList.remove('big'); };
+
+setInterval(() => {
+  if (!playing) return;
+  const it = items[playing.id], l = playing.l, s = it.tts[l], tt = total(it, l);
+  s.pos = Math.min(tt, s.pos + 0.5 * speed);
+  if (s.pos >= tt) { playing = null; current = null; toast('Fertig gehört'); render(); return; }
+  // nur Zeit und Balken auffrischen, ohne alles neu zu zeichnen
+  document.querySelectorAll('.pl, .plx').forEach(el => {
+    const tr = el.querySelector('.tr'); if (!tr) return;
+    const p = s.pos / tt * 100;
+    if (el.classList.contains('plx') ? +el.dataset.id !== it.id : (!el.closest('#detail') || open !== it.id)) return;
+    tr.querySelector('i').style.width = p + '%'; tr.querySelector('b').style.left = p + '%';
+    const lb = el.querySelectorAll('.lbl span'); lb[0].textContent = fmt(s.pos); lb[1].textContent = '−' + fmt(tt - s.pos);
+  });
+  document.querySelectorAll('.vtime').forEach(el => { if (+el.dataset.id === it.id) el.textContent = `${fmt(s.pos)} / ${fmt(tt)}`; });
+  if (RUNS.includes(variant)) { tickMini(); renderListRows(); }
+}, 500);
+
+let toastTimer = null;
+function toast(text, label = '', fn = null) {
+  $('toastText').textContent = text; $('toastBtn').textContent = label; $('toastBtn').onclick = () => { fn && fn(); $('toast').classList.remove('on'); };
+  $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3000);
+}
+
+function stopUnlessV3() { if (!RUNS.includes(variant)) { playing = null; current = null; } }
+function renderListRows() { $('rows').innerHTML = items.map(rowHtml).join(''); }
+
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-v]');
+  if (v) { variant = v.dataset.v; stopUnlessV3(); render(); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  const it = el.dataset.id != null ? items[+el.dataset.id] : el.closest('#reader') && reading != null ? items[reading] : items[open];
+  switch (act) {
+    case 'open': if (e.target.closest('.pp, .mx, .ms')) return; closeSheet(); open = it.id; $('detail').classList.add('on'); render(); break;
+    case 'close': reading = null; reviewing = false; if (!RUNS.includes(variant)) { playing = null; current = null; } open = null; $('detail').classList.remove('on'); setTimeout(render, 10); break;
+    case 'article': toast(`Öffnet den Artikel auf ${it.host}`); break;
+    case 'hn': toast('Öffnet die Diskussion auf Hacker News'); break;
+    case 'read': toast('Gelesen', 'Rückgängig'); break;
+    case 'start': askLang(it, l => { it.lang_ = l; prepare(it, l); }); break;
+    case 'langpick': closeSheet(); pendingLang && pendingLang(el.dataset.l); pendingLang = null; break;
+    case 'retry': { const l = variant === 'V4' ? (it.pick || 'de') : langOf(it); prepare(it, it.lang === 'de' ? 'orig' : l); break; }
+    case 'pick': it.pick = el.dataset.l; if (playing && playing.id === it.id) playing = null; render(); break;
+    case 'startV4': { const l = it.lang === 'de' ? 'orig' : (it.pick || 'de'); it.pick = l; prepare(it, l); break; }
+    case 'toggle': {
+      const l = variant === 'V4' ? (it.lang === 'de' ? 'orig' : (it.pick || langOf(it) || 'de')) : langOf(it);
+      playing = playing && playing.id === it.id && playing.l === l ? null : { id: it.id, l };
+      if (playing) current = playing;
+      render(); break;
+    }
+    case 'rw': case 'ff': {
+      const l = current && current.id === it.id ? current.l : (variant === 'V4' ? (it.pick || langOf(it)) : langOf(it)), s = it.tts[l];
+      s.pos = Math.max(0, Math.min(total(it, l), s.pos + (act === 'rw' ? -15 : 15)));
+      if (el.closest('.mini')) tickMini(); else render();
+      break;
+    }
+    case 'stop': playing = null; current = null; render(); break;
+    case 'speed': speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; render(); break;
+    case 'text': reading = it.id; reviewing = false; render(); break;
+    case 'review': reading = it.id; reviewing = true; render(); break;
+    case 'closetext': reading = null; reviewing = false; render(); break;
+    case 'startfromtext': case 'startreview': { const t = it; reading = null; reviewing = false; render(); setTimeout(() => askLang(t, l => { t.lang_ = l; prepare(t, l); }), 250); break; }
+    case 'togdock': it.dockOn = !it.dockOn; if (it.dockOn) { const l = langOf(it); playing = { id: it.id, l }; current = playing; } render(); break;
+    case 'show': it.dockOn = true; { const l = langOf(it); playing = { id: it.id, l }; current = playing; } render(); break;
+    case 'fold': it.dockOn = false; render(); break;
+    case 'hidedock': it.dockOn = false; if (playing && playing.id === it.id) { playing = null; current = null; } render(); break;
+    case 'expand16': it.expanded = !it.expanded; render(); break;
+    case 'fulltitle': el.classList.toggle('full'); break;
+    case 'expand': $('sheet').dataset.pid = it.id; $('sheet').dataset.mode = 'player'; $('sheet').classList.add('big'); $('sheet').innerHTML = expandHtml(); $('shade').classList.add('on'); $('sheet').classList.add('on'); runMarquees(); break;
+    case 'mklang': closeSheet(); confirmLang = null; switchLang(it, el.dataset.l); break;
+    case 'nolang': closeSheet(); confirmLang = null; render(); break;
+    case 'setlang':
+      if (el.dataset.l === langOf(it)) break;
+      if (['V9', 'V10', ...NEWP].includes(variant) && !it.tts[el.dataset.l]) {
+        if (variant !== 'V10') confirmSheet(it, el.dataset.l); else { confirmLang = el.dataset.l; render(); }
+        break;
+      }
+      // fällt durch
+    case 'lang': {
+      switchLang(it, langOf(it) === 'de' ? 'orig' : 'de'); break;
+    }
+    case 'langOld': {
+      const other = langOf(it) === 'de' ? 'orig' : 'de';
+      if (current && current.id === it.id) current = null;
+      if (playing && playing.id === it.id) playing = null;
+      it.lang_ = other;
+      if (!it.tts[other]) prepare(it, other); else render();
+      toast(`Fassung: ${vName(other)}${it.tts[other].phase === 'ready' ? `, weiter bei ${fmt(it.tts[other].pos)}` : ''}`);
+      break;
+    }
+  }
+});
+document.addEventListener('pointerdown', e => {
+  const sc = e.target.closest('.scrub'); if (!sc) return;
+  const it = sc.dataset.id != null ? items[+sc.dataset.id] : items[open];
+  const l = playing && playing.id === it.id ? playing.l : (variant === 'V4' ? (it.lang === 'de' ? 'orig' : (it.pick || langOf(it))) : langOf(it));
+  const r = sc.querySelector('.tr').getBoundingClientRect();
+  it.tts[l].pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * total(it, l); render();
+});
+$('shade').onclick = closeSheet;
+$('tHits').onclick = () => { hits = !hits; $('tHits').classList.toggle('on', hits); render(); };
+$('tDark').onclick = () => { const d = document.documentElement.classList.toggle('dark'); $('tDark').classList.toggle('on', d); };
+$('tFail').onclick = () => { fail = !fail; $('tFail').classList.toggle('on', fail); toast(fail ? 'Nächste Vorbereitung schlägt fehl' : 'Vorbereitung klappt wieder'); };
+$('tDesk').onclick = () => {
+  desk = !desk; $('tDesk').classList.toggle('on', desk); $('phone').classList.toggle('desk', desk);
+  if (desk && open == null) open = 0;
+  if (!desk) { $('detail').classList.toggle('on', open != null); }
+  render();
+};
+if (matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.classList.add('dark'); $('tDark').classList.add('on'); }
+render();
+</script>
+</body>
+</html>

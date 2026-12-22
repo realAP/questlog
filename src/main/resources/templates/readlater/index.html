@@ -4,25 +4,31 @@
 <body class="bg-base-100 text-base-content">
 
 <!-- Handy: Liste oder Detail. Desktop ab 900 px: Liste links, rechts Detail oder Tags. -->
-<div class="rl" x-data="readLater" th:data-tag-names="${#strings.listJoin(tagNames, '&#10;')}">
+<div class="rl" x-data="readLater" th:data-tag-names="${#strings.listJoin(tagNames, '&#10;')}"
+     th:with="pageItem=${panel == 'detail' and selected != null} ? ${selected.itemId} : ''"
+     th:data-page-item="${pageItem}" hx-boost="true"
+     :class="$store.listen.elsewhere($root.dataset.pageItem) && 'rl-has-mini'">
 
   <!-- ================= Liste ================= -->
   <section class="rl-col rl-left" th:classappend="${panel != 'empty'} ? 'rl-hide-phone'" data-label="Liste">
     <div class="rl-bar">
-      <a th:if="${place.archive}" class="rl-nav" th:href="@{/read-later}">
-        <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
-      <a th:unless="${place.archive}" class="rl-nav" th:href="@{/}">
+      <a th:if="${openList}" class="rl-nav" th:href="@{/}">
         <svg th:replace="~{fragments/icons :: back('')}"></svg>Questlog</a>
+      <a th:unless="${openList}" class="rl-nav" th:href="@{/read-later}">
+        <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      <a th:if="${openList}" class="rl-nav rl-menu" th:href="@{/read-later/mehr}"
+         aria-label="Mehr" title="Mehr">
+        <svg th:replace="~{fragments/icons :: dots('')}"></svg></a>
     </div>
-    <h1 class="rl-h1" th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</h1>
+    <h1 class="rl-h1" th:text="${shelfTitle}">Read Later</h1>
     <p id="rl-count" class="rl-count" th:text="${countText}">9 ungelesen</p>
 
     <form class="rl-field rl-search mt-3.5 mb-1.5" role="search" method="get"
-          th:action="${place.archive} ? @{/read-later/archiv} : @{/read-later}">
+          th:action="@{${shelfPath}}">
       <svg th:replace="~{fragments/icons :: search('')}"></svg>
       <input type="search" name="q" th:value="${place.query}" placeholder="Titel suchen" autocomplete="off"
              aria-label="Titel suchen"
-             th:attr="hx-get=${place.archive} ? @{/read-later/archiv} : @{/read-later}"
+             th:attr="hx-get=@{${shelfPath}}"
              hx-trigger="input changed delay:250ms, search" hx-target="#rl-results" hx-select="#rl-results"
              hx-swap="outerHTML" hx-select-oob="#rl-count" hx-push-url="true" hx-include="closest form">
       <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
@@ -47,10 +53,12 @@
           <div th:unless="${r.read}" class="rl-swipe" aria-hidden="true"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</div>
           <div class="rl-inner">
             <span class="rl-type" th:title="${r.video} ? 'Video' : 'Artikel'"><svg th:replace="~{fragments/icons :: ${r.video ? 'play' : 'doc'}('')}"></svg></span>
-            <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false">
+            <a class="rl-body" th:href="${r.href}" draggable="false">
               <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
                  th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
-              <span th:if="${!#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
+              <span th:if="${!#strings.isEmpty(r.readingTime) or r.timePending or !#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
+                <span th:if="${!#strings.isEmpty(r.readingTime)}" th:text="${r.readingTime}">14 Min</span>
+                <span th:if="${r.timePending}" class="rl-dim">Lesezeit kommt</span>
                 <span th:if="${searching and r.read}"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</span>
                 <span th:if="${searching and !r.read and r.archived}"><svg th:replace="~{fragments/icons :: archive('')}"></svg>Archiv</span>
                 <span th:unless="${#lists.isEmpty(r.tags)}"><svg th:replace="~{fragments/icons :: tag('')}"></svg><th:block th:text="${#strings.listJoin(r.tags, ', ')}">Postgres</th:block></span>
@@ -67,15 +75,6 @@
       </div>
 
       <div th:if="${#lists.isEmpty(rows)}" class="rl-empty" th:text="${emptyText}">Alles gelesen.</div>
-
-      <div th:unless="${place.archive}" class="rl-feet">
-        <a class="rl-foot" th:href="@{/read-later/archiv}">
-          <svg th:replace="~{fragments/icons :: archive('')}"></svg><th:block th:text="|Archiv · ${archiveCount}|">Archiv · 2</th:block></a>
-        <a class="rl-foot" th:href="${tagsUrl}">
-          <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
-        <a class="rl-foot" th:href="@{/read-later/teilen}">
-          <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
-      </div>
 
       <!-- Filter-Sheet: zählt in der aktuellen Ansicht, deshalb wird es mit der Liste neu geladen -->
       <template x-teleport="body">
@@ -96,7 +95,7 @@
       </template>
     </div>
 
-    <button th:unless="${place.archive}" type="button" class="rl-btn rl-primary mt-3" @click="open('add')">
+    <button th:if="${openList}" type="button" class="rl-btn rl-primary mt-3" @click="open('add')">
       <svg th:replace="~{fragments/icons :: plus('')}"></svg>Link einfügen
     </button>
   </section>
@@ -113,25 +112,87 @@
     <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail">
       <div class="rl-bar rl-phone-only">
         <a class="rl-nav" th:href="${listUrl}">
-          <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</th:block></a>
+          <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${shelfTitle}">Read Later</th:block></a>
       </div>
       <div class="rl-scroll flex flex-col">
         <div class="rl-card">
           <p class="rl-kind">
             <svg th:replace="~{fragments/icons :: ${it.video ? 'play' : 'doc'}('')}"></svg>
-            <th:block th:text="|${it.video ? 'Video' : 'Artikel'} · ${it.host} · ${it.age}${it.archived ? ' · archiviert' : ''}|">Artikel · blog.dev</th:block>
+            <th:block th:text="|${it.video ? 'Video' : 'Artikel'} · ${it.host} · ${it.age}${#strings.isEmpty(it.readingTime) ? '' : ' · ' + it.readingTime}${it.archived ? ' · archiviert' : ''}|">Artikel · blog.dev · 14 Min</th:block>
           </p>
           <h2 class="rl-dtitle" th:classappend="${it.loading} ? 'rl-loading'"
               th:text="${it.loading} ? 'Titel wird geladen …' : ${it.title}">Titel</h2>
-          <a class="rl-open" th:href="${it.url}" target="_blank" rel="noopener noreferrer">
+          <a class="rl-open" th:href="${it.url}" target="_blank" rel="noopener noreferrer" hx-boost="false">
             <svg th:replace="~{fragments/icons :: external('')}"></svg>Öffnen</a>
         </div>
         <p th:if="${it.read}" class="rl-readnote"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</p>
-        <a th:if="${it.hnUrl}" class="rl-pill" th:href="${it.hnUrl}" target="_blank" rel="noopener noreferrer">
-          <span class="rl-dot"><svg th:replace="~{fragments/icons :: chat('')}"></svg></span>
-          Diskussion auf Hacker News
-        </a>
-        <div class="rl-empty mt-4">Zusammenfassung kommt später.</div>
+        <th:block th:with="tileItem=${it.itemId}, tileTitle=${it.title}, hnUrl=${it.hnUrl}">
+          <div th:replace="~{readlater/fragments :: tiles}"></div>
+        </th:block>
+        <!-- Rettungsweg, wenn sich der Artikel nicht holen lässt: Rohtext rein, die KI putzt ihn.
+             Eigenes x-data, weil die Player-Komponente hier „open“ schon belegt. -->
+        <!-- Kein Text zu holen: erst noch einmal versuchen (oft hakt nur die Technik), sonst einfügen -->
+        <form th:if="${voice.noText()}" method="post" class="mt-3"
+              th:action="@{/read-later/{id}/text/nochmal(id=${it.itemId})}">
+          <button type="submit" class="rl-paste">
+            <svg th:replace="~{fragments/icons :: again('')}"></svg>Nochmal versuchen
+          </button>
+        </form>
+        <div th:unless="${it.video}" x-data="{ paste: false }" @keydown.escape.window="paste = false">
+          <button type="button" class="rl-paste"
+                  th:classappend="${voice.noText()} ? 'mt-2' : 'mt-3'"
+                  @click="paste = true; $nextTick(() => document.querySelector('[data-sheet=paste] textarea')?.focus())">
+            <svg th:replace="~{fragments/icons :: doc('')}"></svg>
+            <span th:text="${voice.hasText()} ? 'Text ersetzen' : 'Text selbst einfügen'">Text selbst einfügen</span>
+          </button>
+          <template x-teleport="body">
+            <div x-show="paste" x-cloak data-sheet="paste">
+              <div class="rl-shade" @click="paste = false"></div>
+              <form class="rl-sheet" method="post" role="dialog" aria-label="Text einfügen"
+                    th:action="@{/read-later/{id}/text(id=${it.itemId})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <span class="rl-grab"></span>
+                <h3>Text einfügen</h3>
+                <p class="rl-q15">Alles von der Seite kopieren und hier einsetzen. Die KI wirft Menüs, Werbung und Bildunterschriften raus und lässt den Artikel stehen.</p>
+                <textarea class="rl-raw" name="text" required maxlength="200000" rows="8"
+                          aria-label="Rohtext" placeholder="Hier den kopierten Text einsetzen …"></textarea>
+                <button type="submit" class="rl-btn rl-primary">Übernehmen</button>
+              </form>
+            </div>
+          </template>
+        </div>
+
+        <div th:if="${!#strings.isEmpty(it.summary)}" class="mt-4"
+             x-data="{ note: false }" th:data-comment="${it.summaryComment}">
+          <p class="rl-summary" th:text="${it.summary}">Worum es im Artikel geht, in drei Sätzen.</p>
+          <div class="rl-rate">
+            <form method="post" th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+              <input type="hidden" name="vote" value="GOOD"/>
+              <button type="submit" class="rl-thumb" th:classappend="${it.summaryVote == 'GOOD'} ? 'rl-on'"
+                      aria-label="Gute Zusammenfassung">
+                <svg th:replace="~{fragments/icons :: thumbUp('')}"></svg></button>
+            </form>
+            <form method="post" th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+              <input type="hidden" name="vote" value="BAD"/>
+              <button type="submit" class="rl-thumb" th:classappend="${it.summaryVote == 'BAD'} ? 'rl-on'"
+                      aria-label="Schlechte Zusammenfassung">
+                <svg th:replace="~{fragments/icons :: thumbDown('')}"></svg></button>
+            </form>
+            <button type="button" class="rl-thumb rl-note" @click="note = !note"
+                    th:classappend="${!#strings.isEmpty(it.summaryComment)} ? 'rl-on'"
+                    aria-label="Anmerkung">
+              <svg th:replace="~{fragments/icons :: pencil('')}"></svg></button>
+          </div>
+          <p th:if="${!#strings.isEmpty(it.summaryComment)}" x-show="!note" class="rl-note-text"
+             th:text="${it.summaryComment}">Deine Anmerkung</p>
+          <form x-show="note" x-cloak method="post" class="rl-note-form" @submit="note = false"
+                th:action="@{|/read-later/${it.itemId}/zusammenfassung/bewerten|}">
+            <textarea name="comment" rows="2" maxlength="500" class="rl-raw"
+                      placeholder="Was stört dich daran?" th:text="${it.summaryComment}"></textarea>
+            <button type="submit" class="rl-btn rl-primary">Merken</button>
+          </form>
+        </div>
+        <div th:if="${#strings.isEmpty(it.summary)}" class="rl-empty mt-4">Zusammenfassung kommt später.</div>
 
         <div x-data="tagEditor" th:data-item="${it.itemId}" th:data-tags="${#strings.listJoin(it.tags, '&#10;')}">
           <div class="rl-chips mt-4">
@@ -156,10 +217,55 @@
           </template>
         </div>
       </div>
+      <!-- Player unten: kommt erst, wenn man auf „Vorlesen“ tippt; ⌄ oder die Kachel blendet ihn aus.
+           Er gehört dem Artikel, der gerade läuft – deshalb überall $store.listen. -->
+      <div th:if="${voice.shown()}" class="rl-dock" x-cloak th:data-item="${it.itemId}"
+           x-data="{ mine: $el.dataset.item }" x-show="$store.listen.open && $store.listen.mine(mine)">
+        <div class="rl-dhead">
+          <div class="rl-mq" x-data="marquee"><span x-text="$store.listen.title" th:text="${it.title}">Titel</span></div>
+          <button type="button" class="rl-cb rl-dx" @click="$store.listen.hide()" aria-label="Player ausblenden">
+            <svg th:replace="~{fragments/icons :: down('')}"></svg></button>
+        </div>
+        <div class="rl-scrub" @pointerdown="$store.listen.grab($event, $el)" role="slider" aria-label="Position"
+             :aria-valuenow="Math.round($store.listen.pos)" aria-valuemin="0" :aria-valuemax="Math.round($store.listen.total)" tabindex="0"
+             @keydown.left.prevent="$store.listen.skip(-15)" @keydown.right.prevent="$store.listen.skip(15)">
+          <div class="rl-track"><i :style="`width:${$store.listen.percent()}%`"></i><b :style="`left:${$store.listen.percent()}%`"></b></div>
+        </div>
+        <div class="rl-times"><span x-text="$store.listen.clock($store.listen.pos)">0:00</span><span x-text="'−' + $store.listen.clock($store.listen.total - $store.listen.pos)">−0:00</span></div>
+        <div class="rl-ctl">
+          <button type="button" class="rl-cb rl-speed" @click="$store.listen.faster()" x-text="$store.listen.speedText()" aria-label="Tempo">1×</button>
+          <button type="button" class="rl-cb" @click="$store.listen.skip(-15)" aria-label="15 Sekunden zurück">
+            <svg th:replace="~{fragments/icons :: back15('')}"></svg></button>
+          <button type="button" class="rl-pp" @click="$store.listen.playPause()" :aria-label="$store.listen.playing ? 'Pause' : 'Abspielen'">
+            <span class="rl-ico" x-show="!$store.listen.playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+            <span class="rl-ico" x-show="$store.listen.playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+          </button>
+          <button type="button" class="rl-cb" @click="$store.listen.skip(15)" aria-label="15 Sekunden vor">
+            <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
+          <div th:replace="~{readlater/fragments :: langs}"></div>
+        </div>
+      </div>
+      <!-- Erstes Vorlesen eines Artikels, der nicht auf Deutsch ist: auf Deutsch oder im Original? -->
+      <template th:if="${voice.versions().choose()}" x-teleport="body">
+        <div x-show="$store.listen.ask" x-cloak data-sheet="voice"
+             th:data-item="${it.itemId}" x-data="{ mine: $el.dataset.item }">
+          <div class="rl-shade" @click="$store.listen.ask = false"></div>
+          <div class="rl-sheet" role="dialog" aria-label="Vorlesen">
+            <span class="rl-grab"></span>
+            <h3>Vorlesen</h3>
+            <p class="rl-q15" th:text="${voice.versions().original()}
+                ? |Der Artikel ist auf ${voice.versions().originalName()}. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.|
+                : 'Die Sprache des Artikels kann nicht vorgelesen werden. Auf Deutsch wird er erst übersetzt, das dauert ein paar Minuten.'">Hinweis</p>
+            <button type="button" class="rl-btn rl-primary" @click="$store.listen.choose(mine, 'GERMAN')">Auf Deutsch</button>
+            <button th:if="${voice.versions().original()}" type="button" class="rl-btn rl-soft" @click="$store.listen.choose(mine, 'ORIGINAL')"
+                    th:text="|Im Original (${voice.versions().originalName()})|">Im Original</button>
+          </div>
+        </div>
+      </template>
       <form th:unless="${it.read}" method="post" th:action="@{/read-later/{id}/gelesen(id=${it.itemId})}" class="mt-3">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
-        <input th:if="${place.archive}" type="hidden" name="in" value="archiv">
+        <input th:if="${inShelf != null}" type="hidden" name="in" th:value="${inShelf}">
         <button type="button" class="rl-btn rl-primary" @click="celebrate($el.form)">
           <svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen
         </button>
@@ -167,11 +273,56 @@
       <form method="post" th:action="@{/read-later/{id}/loeschen(id=${it.itemId})}">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
-        <input th:if="${place.archive}" type="hidden" name="in" value="archiv">
+        <input th:if="${inShelf != null}" type="hidden" name="in" th:value="${inShelf}">
         <button type="submit" class="rl-btn rl-ghost rl-delete">
           <svg th:replace="~{fragments/icons :: trash('')}"></svg>Löschen
         </button>
       </form>
+    </div>
+
+    <!-- Leseansicht: der herausgezogene Text, so wie er vorgelesen wird -->
+    <div th:if="${panel == 'text'}" th:with="it=${selected}, a=${article}" class="rl-panel" data-label="Text">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="@{/read-later/{id}(id=${it.itemId})}"><svg th:replace="~{fragments/icons :: back('')}"></svg>Zurück</a>
+      </div>
+      <div class="rl-scroll rl-reader">
+        <p class="rl-kind"><svg th:replace="~{fragments/icons :: doc('')}"></svg>
+          <th:block th:text="${it.host} + ${a.partial ? ' · gekürzt' : (a.minutes != null ? ' · ' + a.minutes + ' Min Lesezeit' : '')} + ${a.language != null ? ' · ' + a.language : ''}">blog.dev · 8 Min Lesezeit</th:block></p>
+        <h2 class="rl-dtitle" th:text="${it.title}">Titel</h2>
+        <p th:if="${a.partial or a.note != null}" class="rl-paywall">
+          <svg th:replace="~{fragments/icons :: lock('')}"></svg>
+          <span th:text="${a.note != null ? a.note : 'Nur ein Teil des Artikels ist frei zugänglich. Vorgelesen wird nur dieser Teil.'}">Bezahlschranke</span></p>
+        <div class="rl-rtext"><p th:each="p : ${a.paragraphs}" th:text="${p}">Absatz</p></div>
+        <p class="rl-rfoot" th:text="|Wörtlich aus der Seite, ohne Werbung und Navigation. ${a.wordsText()} Wörter.|">Wörtlich …</p>
+      </div>
+    </div>
+
+    <!-- Mehr: alles, was selten gebraucht wird. Liegt außerhalb der Liste, damit beim Scrollen
+         nur noch Einträge kommen. -->
+    <div th:if="${panel == 'more'}" class="rl-panel" data-label="Mehr">
+      <div class="rl-bar rl-phone-only">
+        <a class="rl-nav" th:href="@{/read-later}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      </div>
+      <div class="rl-scroll">
+        <h1 class="rl-h1">Mehr</h1>
+        <div class="rl-feet rl-rows mt-2">
+          <a class="rl-foot" th:href="@{/read-later/gelesen}">
+            <svg th:replace="~{fragments/icons :: check('')}"></svg><th:block th:text="|Gelesen · ${readCount}|">Gelesen · 12</th:block></a>
+          <a class="rl-foot" th:href="@{/read-later/archiv}">
+            <svg th:replace="~{fragments/icons :: archive('')}"></svg><th:block th:text="|Archiv · ${archiveCount}|">Archiv · 2</th:block></a>
+          <a class="rl-foot" th:href="${tagsUrl}">
+            <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
+          <a class="rl-foot" th:href="@{/read-later/prompt}">
+            <svg th:replace="~{fragments/icons :: flask('')}"></svg>Prompt zum Zusammenfassen</a>
+          <a class="rl-foot" th:href="@{/read-later/verbrauch}">
+            <svg th:replace="~{fragments/icons :: coin('')}"></svg>Verbrauch</a>
+          <a class="rl-foot" th:href="@{/read-later/mappe}">
+            <svg th:replace="~{fragments/icons :: pencil('')}"></svg>Mappe für die KI</a>
+          <a class="rl-foot" th:href="@{/read-later/teilen}">
+            <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
+        </div>
+      </div>
     </div>
 
     <!-- Tags verwalten -->
@@ -234,11 +385,10 @@
   </section>
 
   <!-- ================= Sheet zum Einfügen ================= -->
-  <template th:unless="${place.archive}" x-teleport="body">
+  <template th:if="${openList}" x-teleport="body">
     <div x-show="sheet === 'add'" x-cloak data-sheet="add">
       <div class="rl-shade" @click="sheet = null"></div>
-      <form class="rl-sheet" method="post" th:action="@{/read-later}" role="dialog" aria-label="Link einfügen"
-            x-data="tagEditor" data-tags="">
+      <form class="rl-sheet" method="post" th:action="@{/read-later}" role="dialog" aria-label="Link einfügen">
         <span class="rl-grab"></span>
         <h3>Link einfügen</h3>
         <div class="rl-field">
@@ -246,9 +396,7 @@
           <input name="url" placeholder="Link einfügen" inputmode="url" autocomplete="off" required
                  aria-label="Link" data-autofocus>
         </div>
-        <div th:replace="~{readlater/fragments :: tagFields(true)}"></div>
-        <template x-for="t in tags" :key="t"><input type="hidden" name="tags" :value="t"></template>
-        <p class="rl-q15">Der Titel kommt von selbst. Über Kurzbefehl oder Bookmarklet kommt der Link ohne Tags rein, das geht dann im Detail.</p>
+        <p class="rl-q15">Der Titel kommt von selbst, Tags vergibst du im Detail. Liegt ein Link in der Zwischenablage, steht er schon im Feld.</p>
         <button type="submit" class="rl-btn rl-primary">Speichern</button>
       </form>
     </div>
@@ -259,6 +407,27 @@
 
   <div th:if="${toast}" x-init="$store.toast.fromServer($el)" hidden
        th:data-text="${toast.text}" th:data-label="${toast.label}" th:data-url="${toast.url}" th:data-link="${toast.link}"></div>
+  <!-- Läuft etwas, das zu einem anderen Artikel gehört: kleine Leiste (Entwurf 24). Sie führt dorthin
+       zurück, spielt weiter und bleibt beim Wechseln stehen. -->
+  <div class="rl-mini" x-cloak x-show="$store.listen.elsewhere($root.dataset.pageItem)">
+    <a class="rl-mt" :href="$store.listen.href">
+      <b x-text="$store.listen.title">Titel</b>
+      <small x-text="$store.listen.miniLine()">0:00 / 0:00</small>
+    </a>
+    <button type="button" class="rl-cb rl-ms" @click="$store.listen.skip(-15)" aria-label="15 Sekunden zurück">
+      <svg th:replace="~{fragments/icons :: back15('')}"></svg></button>
+    <button type="button" class="rl-pp" @click="$store.listen.playPause()"
+            :aria-label="$store.listen.playing ? 'Pause' : 'Abspielen'">
+      <span class="rl-ico" x-show="!$store.listen.playing"><svg th:replace="~{fragments/icons :: playSolid('')}"></svg></span>
+      <span class="rl-ico" x-show="$store.listen.playing" x-cloak><svg th:replace="~{fragments/icons :: pauseSolid('')}"></svg></span>
+    </button>
+    <button type="button" class="rl-cb rl-ms" @click="$store.listen.skip(15)" aria-label="15 Sekunden vor">
+      <svg th:replace="~{fragments/icons :: forward15('')}"></svg></button>
+    <button type="button" class="rl-cb rl-mx" @click="$store.listen.close()" aria-label="Vorlesen beenden">
+      <svg th:replace="~{fragments/icons :: x('')}"></svg></button>
+    <div class="rl-prog"><i :style="`width:${$store.listen.percent()}%`"></i></div>
+  </div>
+
   <form th:if="${toast != null and toast.label != null and !toast.link}" id="rl-toast-action" method="post"
         th:action="${toast.url}" hidden>
     <input th:each="f : ${toast.fields}" type="hidden" th:name="${f.key}" th:value="${f.value}">

@@ -21,4 +21,30 @@
     <Package name="de.realap.questlog.readlater"/>
     <Bug pattern="IMPROPER_UNICODE"/>
   </Match>
+  <!-- ffmpeg bekommt feste Argumente; Dateinamen bildet die App aus Auftragsnummern, die Bitrate
+       prüft SpeechProperties. Nichts davon kommt von Nutzern. -->
+  <Match>
+    <Class name="de.realap.questlog.speech.Mp3Encoder"/>
+    <Bug pattern="COMMAND_INJECTION"/>
+  </Match>
+  <!-- Der Test erzeugt sich mit festen Argumenten einen kurzen Ton, damit das Zusammenfügen
+       echter MP3-Teile geprüft werden kann. -->
+  <Match>
+    <Class name="de.realap.questlog.speech.SpeechTest"/>
+    <Bug pattern="COMMAND_INJECTION"/>
+  </Match>
+  <!-- Spalten, die nur die Datenbank liest (Abfragen, Eindeutigkeit, Nachvollziehbarkeit). -->
+  <Match>
+    <Class name="de.realap.questlog.speech.SpeechJob"/>
+    <Bug pattern="URF_UNREAD_FIELD"/>
+  </Match>
+  <!-- Log-Zeilen bestehen aus Nummern und Aufzählungen; freier Text (Adresse, Hinweis, Sprache)
+       geht vorher durch LogText.oneLine und kann keinen Zeilenumbruch mehr enthalten. -->
+  <Match>
+    <Or>
+      <Package name="de.realap.questlog.readlater"/>
+      <Package name="de.realap.questlog.speech"/>
+    </Or>
+    <Bug pattern="CRLF_INJECTION_LOGS"/>
+  </Match>
 </FindBugsFilter>

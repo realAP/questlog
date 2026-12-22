@@ -67,6 +67,7 @@ class ReadingList {
    * @param activeTag der Filter in der gespeicherten Schreibweise, sonst {@code null}
    * @param openCount alle ungelesenen, nicht archivierten Einträge
    * @param archiveCount alle archivierten, ungelesenen Einträge
+   * @param readCount alle abgehakten Einträge
    */
   record View(
       List<ReadLaterItem> items,
@@ -74,7 +75,8 @@ class ReadingList {
       List<TagCount> tags,
       String activeTag,
       long openCount,
-      long archiveCount) {}
+      long archiveCount,
+      long readCount) {}
 
   @Transactional(readOnly = true)
   View show(Request request) {
@@ -99,7 +101,8 @@ class ReadingList {
         tags,
         active,
         repository.countByReadAtIsNullAndArchivedAtIsNull(),
-        repository.countByReadAtIsNullAndArchivedAtIsNotNull());
+        repository.countByReadAtIsNullAndArchivedAtIsNotNull(),
+        repository.countByReadAtIsNotNull());
   }
 
   @Transactional(readOnly = true)
@@ -151,11 +154,7 @@ class ReadingList {
     return (root, query, cb) -> {
       List<Predicate> rules = new ArrayList<>();
       if (words.isEmpty()) {
-        rules.add(cb.isNull(root.get("readAt")));
-        rules.add(
-            shelf == Shelf.OPEN
-                ? cb.isNull(root.get("archivedAt"))
-                : cb.isNotNull(root.get("archivedAt")));
+        rules.add(shelf.rule(root, cb));
       }
       for (String word : words) {
         rules.add(cb.like(cb.lower(root.get("title")), "%" + escape(word) + "%", '\\'));
