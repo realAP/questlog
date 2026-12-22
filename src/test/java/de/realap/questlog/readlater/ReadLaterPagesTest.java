@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class ReadLaterPagesTest {
 
   private static final String LIST = "/read-later";
+  private static final String READ = "/gelesen";
 
   @Autowired private MockMvc mvc;
   @Autowired private SavedLinks links;
@@ -54,8 +55,7 @@ class ReadLaterPagesTest {
         .andExpect(content().string(containsString("Queue zurück nach Postgres")))
         .andExpect(content().string(containsString("1 ungelesen")))
         .andExpect(content().string(containsString("Link einfügen")))
-        .andExpect(
-            content().string(containsString("class=\"rl-body\" href=\"https://blog.dev/queue\"")))
+        .andExpect(content().string(containsString("class=\"rl-body\" href=\"" + item + "\"")))
         .andExpect(content().string(containsString("class=\"rl-arrow\" href=\"" + item + "\"")))
         .andExpect(content().string(containsString("data-read=\"false\"")))
         .andExpect(content().string(containsString(">heute</span>")));
@@ -82,7 +82,7 @@ class ReadLaterPagesTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("href=\"https://blog.dev/queue\"")))
         .andExpect(content().string(containsString("Zusammenfassung kommt später.")))
-        .andExpect(content().string(containsString(item + "/gelesen")));
+        .andExpect(content().string(containsString(item + READ)));
   }
 
   @Test
@@ -102,7 +102,7 @@ class ReadLaterPagesTest {
 
   @Test
   void readingFromTheListAnswersWithoutPageAndUndoWorks() throws Exception {
-    mvc.perform(post(item + "/gelesen").with(csrf()).header("HX-Request", "true"))
+    mvc.perform(post(item + READ).with(csrf()).header("HX-Request", "true"))
         .andExpect(status().isNoContent());
     mvc.perform(get(LIST)).andExpect(content().string(containsString("0 ungelesen")));
 
@@ -113,15 +113,26 @@ class ReadLaterPagesTest {
 
   @Test
   void readingFromTheDetailGoesBackToTheListWithSearch() throws Exception {
-    mvc.perform(post(item + "/gelesen").with(csrf()).param("q", "queue"))
+    mvc.perform(post(item + READ).with(csrf()).param("q", "queue"))
         .andExpect(redirectedUrl("/read-later?q=queue"));
   }
 
+  /** Archiv, Gelesen und das Menü sind eigene Seiten, ohne Einfügen-Knopf. */
   @Test
-  void archiveIsReachableAndCalm() throws Exception {
+  void archiveReadShelfAndMenuAreTheirOwnPages() throws Exception {
     mvc.perform(get(LIST + "/archiv"))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Im Archiv liegt nichts.")))
         .andExpect(content().string(not(containsString("Link einfügen"))));
+
+    mvc.perform(post(item + READ).with(csrf())).andExpect(status().is3xxRedirection());
+
+    mvc.perform(get(LIST + READ))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("1 gelesen")));
+    mvc.perform(get(LIST + "/mehr"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Gelesen · 1")))
+        .andExpect(content().string(containsString("Mappe für die KI")));
   }
 }

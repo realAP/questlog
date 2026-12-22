@@ -202,7 +202,7 @@
     height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overflow: hidden;
   }
-  .rl-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 28rem; margin: 0 auto; padding: 0 20px 24px; }
+  .rl-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 28rem; margin: 0 auto; padding: 0 20px 10px; }
   .rl-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: rl-in .42s var(--rl-soft) both; }
   .rl-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   @media (max-width: 899.98px) { .rl-hide-phone { display: none !important; } }
@@ -275,6 +275,10 @@
   .rl-leaving { overflow: hidden; animation: rl-leave .4s var(--rl-soft) forwards; }
   /* Umbruch bei vier Punkten: senkrecht reicht der Innenabstand der Zeilen. */
   .rl-feet { display: flex; flex-wrap: wrap; column-gap: 18px; row-gap: 0; }
+  /* Auf der Mehr-Seite untereinander, mit Trennlinien wie eine Liste */
+  .rl-rows { flex-direction: column; }
+  .rl-rows .rl-foot { padding: 15px 0; font-size: 17px; color: var(--color-base-content); border-bottom: 1px solid var(--color-base-300); }
+  .rl-rows .rl-foot svg { width: 22px; height: 22px; color: var(--rl-mu); margin-right: 4px; }
   .rl-foot { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; font-size: 15px; color: var(--rl-mu); }
   .rl-foot svg { width: 18px; height: 18px; }
   .rl-empty { margin-top: 14px; padding: 16px; border-radius: 16px; border: 1.5px dashed var(--color-base-300); font-size: 15px; color: var(--rl-mu); }

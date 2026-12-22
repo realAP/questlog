@@ -11,13 +11,10 @@ final class ListTexts {
     if (place.query() != null) {
       return shown + " Treffer in allen Einträgen" + with;
     }
-    String what = place.archive() ? "archiviert" : "ungelesen";
     if (place.tag() != null) {
-      return shown + " von " + view.baseCount() + " " + what + with;
+      return shown + " von " + view.baseCount() + " " + what(place.shelf()) + with;
     }
-    return place.archive()
-        ? view.baseCount() + " archiviert, lange nicht gelesen"
-        : view.openCount() + " ungelesen";
+    return view.baseCount() + " " + summary(place.shelf());
   }
 
   static String empty(Place place) {
@@ -26,12 +23,38 @@ final class ListTexts {
       return "Kein Titel passt zu „" + place.query() + "“" + with + ".";
     }
     if (place.tag() != null) {
-      return place.archive()
-          ? "Im Archiv liegt nichts mit „" + place.tag() + "“."
-          : "Nichts Ungelesenes mit „" + place.tag() + "“.";
+      return nothing(place.shelf()) + " mit „" + place.tag() + "“.";
     }
-    return place.archive()
-        ? "Im Archiv liegt nichts."
-        : "Alles gelesen. Neue Links kommen über „Link einfügen“ oder das Teilen-Menü.";
+    return switch (place.shelf()) {
+      case OPEN -> "Alles gelesen. Neue Links kommen über „Link einfügen“ oder das Teilen-Menü.";
+      case ARCHIVE -> "Im Archiv liegt nichts.";
+      case READ -> "Noch nichts abgehakt.";
+    };
+  }
+
+  /** Das Wort für die Ablage, wenn ein Tag-Filter davor steht. */
+  private static String what(Shelf shelf) {
+    return switch (shelf) {
+      case OPEN -> "ungelesen";
+      case ARCHIVE -> "archiviert";
+      case READ -> "gelesen";
+    };
+  }
+
+  /** Die Zeile über der ungefilterten Liste, hinter der Anzahl. */
+  private static String summary(Shelf shelf) {
+    return switch (shelf) {
+      case OPEN -> "ungelesen";
+      case ARCHIVE -> "archiviert, lange nicht gelesen";
+      case READ -> "gelesen";
+    };
+  }
+
+  private static String nothing(Shelf shelf) {
+    return switch (shelf) {
+      case OPEN -> "Nichts Ungelesenes";
+      case ARCHIVE -> "Nichts Archiviertes";
+      case READ -> "Nichts Gelesenes";
+    };
   }
 }

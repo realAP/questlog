@@ -54,6 +54,8 @@ interface ReadLaterItemRepository
 
   long countByReadAtIsNullAndArchivedAtIsNotNull();
 
+  long countByReadAtIsNotNull();
+
   /** Legt lange Ungelesenes ins Archiv und sagt, wie viele es waren. */
   @Modifying(clearAutomatically = true)
   @Query(

@@ -129,12 +129,23 @@
           if (swallow && event.target.closest('.rl-row')) event.preventDefault();
         }, true);
       },
-      open(name) {
+      // Sheet auf. Beim Einfügen steht der Link meistens schon in der Zwischenablage, also holen
+      // wir ihn. Ohne Erlaubnis oder ohne Link darin bleibt das Feld leer, dann tippt man eben.
+      async open(name) {
         this.sheet = name;
-        this.$nextTick(() => {
-          const field = document.querySelector(`[data-sheet="${name}"] [data-autofocus]`);
-          if (field) field.focus();
-        });
+        await this.$nextTick();
+        const field = document.querySelector(`[data-sheet="${name}"] [data-autofocus]`);
+        if (field) field.focus();
+        if (name !== 'add' || !field || field.value) return;
+        try {
+          const text = (await navigator.clipboard.readText()).trim();
+          if (/^https?:\/\/\S+$/.test(text)) {
+            field.value = text;
+            field.select();
+          }
+        } catch {
+          // Keine Erlaubnis zum Lesen: nicht weiter schlimm.
+        }
       },
       // Abhaken aus der Liste (Wischen oder Haken am Desktop): Zeile klappt weg, Toast mit Rückgängig
       check(row) {

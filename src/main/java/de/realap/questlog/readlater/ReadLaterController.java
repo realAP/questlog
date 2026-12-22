@@ -1,24 +1,18 @@
 package de.realap.questlog.readlater;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.time.Clock;
-import java.time.Instant;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
- * Die Seiten von Read Later: Liste, Archiv, Detail und Tags. Auf dem Handy ist das Detail eine
- * eigene Seite, auf dem Desktop steht es rechts neben der Liste.
+ * Die Seiten von Read Later: Liste, Archiv, Detail, Mehr und Tags. Auf dem Handy ist das Detail
+ * eine eigene Seite, auf dem Desktop steht es rechts neben der Liste.
  */
 @Controller
 class ReadLaterController {
-
-  /** Standard für Ja-Nein-Parameter in der Adresse. */
-  private static final String FALSE = "false";
 
   static final String VIEW = "readlater/index";
   private static final String PANEL = "panel";
@@ -26,23 +20,13 @@ class ReadLaterController {
   private final ReadingList list;
   private final TagCatalog catalog;
   private final Listening listening;
-  private final Spending costs;
-  private final Briefing mappe;
   private final Clock clock;
 
-  ReadLaterController(
-      ReadingList list,
-      TagCatalog catalog,
-      Listening listening,
-      Clock clock,
-      Spending spending,
-      Briefing briefing) {
+  ReadLaterController(ReadingList list, TagCatalog catalog, Listening listening, Clock clock) {
     this.list = list;
     this.catalog = catalog;
     this.listening = listening;
     this.clock = clock;
-    this.costs = spending;
-    this.mappe = briefing;
   }
 
   /**
@@ -63,38 +47,14 @@ class ReadLaterController {
     return page(Place.from(query, tag, null), model);
   }
 
-  /** Die Sammlung als JSON, zum Weitergeben an eine KI. */
-  @GetMapping(ReadLaterRoutes.BRIEFING)
-  String briefing(
-      @RequestParam(defaultValue = FALSE) boolean alle, Model model, HttpServletResponse out) {
-    Briefing.Folder folder = mappe.folder(!alle, Instant.now(clock));
-    model.addAttribute("folder", folder);
-    model.addAttribute("json", mappe.asJson(folder));
-    model.addAttribute("alle", alle);
-    out.setHeader("Cache-Control", "no-store");
-    return "readlater/briefing";
-  }
-
-  /** Dasselbe zum Herunterladen. */
-  @GetMapping(value = ReadLaterRoutes.BRIEFING + ".json", produces = "application/json")
-  @ResponseBody
-  Briefing.Folder briefingJson(@RequestParam(defaultValue = FALSE) boolean alle) {
-    return mappe.folder(!alle, Instant.now(clock));
-  }
-
-  /** Was die beiden Dienste bisher gekostet haben. */
-  @GetMapping(ReadLaterRoutes.SPENDING)
-  String spending(Model model) {
-    model.addAttribute("overview", costs.overview());
-    return "readlater/spending";
-  }
-
-  @GetMapping(ReadLaterRoutes.ARCHIVE)
-  String archive(
+  /** Die beiden Nebenablagen: lange Liegengebliebenes und Abgehaktes. */
+  @GetMapping(ReadLaterRoutes.LIST + "/{shelf:archiv|gelesen}")
+  String shelf(
+      @PathVariable String shelf,
       @RequestParam(name = "q", required = false) String query,
       @RequestParam(required = false) String tag,
       Model model) {
-    return page(Place.from(query, tag, Place.IN_ARCHIVE), model);
+    return page(Place.from(query, tag, shelf), model);
   }
 
   @GetMapping(ReadLaterRoutes.LIST + "/{itemId:\\d+}")
@@ -125,6 +85,13 @@ class ReadLaterController {
     return page(Place.from(null, null, null), model);
   }
 
+  /** Alles, was selten gebraucht wird: Archiv, Tags, Verbrauch, Mappe, Teilen. */
+  @GetMapping(ReadLaterRoutes.MORE)
+  String more(Model model) {
+    model.addAttribute(PANEL, "more");
+    return page(Place.from(null, null, null), model);
+  }
+
   @GetMapping(ReadLaterRoutes.TAGS)
   String tagPage(@RequestParam(required = false) String tag, Model model) {
     model.addAttribute(PANEL, "tags");
@@ -142,10 +109,15 @@ class ReadLaterController {
             .map(item -> ItemView.from(item, clock, active.itemUrl(item.getId())))
             .toList());
     model.addAttribute("tagLinks", view.tags().stream().map(t -> link(active, t)).toList());
+    model.addAttribute("openList", active.open());
+    model.addAttribute("shelfTitle", active.title());
+    model.addAttribute("shelfPath", active.path());
+    model.addAttribute("inShelf", active.shelfParam());
     model.addAttribute("listUrl", active.listUrl());
     model.addAttribute("clearTagUrl", active.withTag(null).listUrl());
     model.addAttribute("tagsUrl", active.tagsUrl());
     model.addAttribute("archiveCount", view.archiveCount());
+    model.addAttribute("readCount", view.readCount());
     model.addAttribute("countText", ListTexts.count(active, view));
     model.addAttribute("emptyText", ListTexts.empty(active));
     model.addAttribute("tagNames", catalog.names());

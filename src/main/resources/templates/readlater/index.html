@@ -12,20 +12,23 @@
   <!-- ================= Liste ================= -->
   <section class="rl-col rl-left" th:classappend="${panel != 'empty'} ? 'rl-hide-phone'" data-label="Liste">
     <div class="rl-bar">
-      <a th:if="${place.archive}" class="rl-nav" th:href="@{/read-later}">
-        <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
-      <a th:unless="${place.archive}" class="rl-nav" th:href="@{/}">
+      <a th:if="${openList}" class="rl-nav" th:href="@{/}">
         <svg th:replace="~{fragments/icons :: back('')}"></svg>Questlog</a>
+      <a th:unless="${openList}" class="rl-nav" th:href="@{/read-later}">
+        <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      <a th:if="${openList}" class="rl-nav rl-menu" th:href="@{/read-later/mehr}"
+         aria-label="Mehr" title="Mehr">
+        <svg th:replace="~{fragments/icons :: dots('')}"></svg></a>
     </div>
-    <h1 class="rl-h1" th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</h1>
+    <h1 class="rl-h1" th:text="${shelfTitle}">Read Later</h1>
     <p id="rl-count" class="rl-count" th:text="${countText}">9 ungelesen</p>
 
     <form class="rl-field rl-search mt-3.5 mb-1.5" role="search" method="get"
-          th:action="${place.archive} ? @{/read-later/archiv} : @{/read-later}">
+          th:action="@{${shelfPath}}">
       <svg th:replace="~{fragments/icons :: search('')}"></svg>
       <input type="search" name="q" th:value="${place.query}" placeholder="Titel suchen" autocomplete="off"
              aria-label="Titel suchen"
-             th:attr="hx-get=${place.archive} ? @{/read-later/archiv} : @{/read-later}"
+             th:attr="hx-get=@{${shelfPath}}"
              hx-trigger="input changed delay:250ms, search" hx-target="#rl-results" hx-select="#rl-results"
              hx-swap="outerHTML" hx-select-oob="#rl-count" hx-push-url="true" hx-include="closest form">
       <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
@@ -50,7 +53,7 @@
           <div th:unless="${r.read}" class="rl-swipe" aria-hidden="true"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</div>
           <div class="rl-inner">
             <span class="rl-type" th:title="${r.video} ? 'Video' : 'Artikel'"><svg th:replace="~{fragments/icons :: ${r.video ? 'play' : 'doc'}('')}"></svg></span>
-            <a class="rl-body" th:href="${r.url}" target="_blank" rel="noopener noreferrer" draggable="false" hx-boost="false">
+            <a class="rl-body" th:href="${r.href}" draggable="false">
               <b class="rl-title" th:classappend="${r.loading} ? 'rl-loading'"
                  th:text="${r.loading} ? 'Titel wird geladen …' : ${r.title}">Warum wir unsere Queue zurück nach Postgres geholt haben</b>
               <span th:if="${!#strings.isEmpty(r.readingTime) or r.timePending or !#lists.isEmpty(r.tags) or (searching and (r.read or r.archived))}" class="rl-meta">
@@ -73,19 +76,6 @@
 
       <div th:if="${#lists.isEmpty(rows)}" class="rl-empty" th:text="${emptyText}">Alles gelesen.</div>
 
-      <div th:unless="${place.archive}" class="rl-feet">
-        <a class="rl-foot" th:href="@{/read-later/archiv}">
-          <svg th:replace="~{fragments/icons :: archive('')}"></svg><th:block th:text="|Archiv · ${archiveCount}|">Archiv · 2</th:block></a>
-        <a class="rl-foot" th:href="${tagsUrl}">
-          <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
-        <a class="rl-foot" th:href="@{/read-later/verbrauch}">
-          <svg th:replace="~{fragments/icons :: coin('')}"></svg>Verbrauch</a>
-        <a class="rl-foot" th:href="@{/read-later/mappe}">
-          <svg th:replace="~{fragments/icons :: pencil('')}"></svg>Mappe für die KI</a>
-        <a class="rl-foot" th:href="@{/read-later/teilen}">
-          <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
-      </div>
-
       <!-- Filter-Sheet: zählt in der aktuellen Ansicht, deshalb wird es mit der Liste neu geladen -->
       <template x-teleport="body">
         <div x-show="sheet === 'filter'" x-cloak data-sheet="filter">
@@ -105,7 +95,7 @@
       </template>
     </div>
 
-    <button th:unless="${place.archive}" type="button" class="rl-btn rl-primary mt-3" @click="open('add')">
+    <button th:if="${openList}" type="button" class="rl-btn rl-primary mt-3" @click="open('add')">
       <svg th:replace="~{fragments/icons :: plus('')}"></svg>Link einfügen
     </button>
   </section>
@@ -122,7 +112,7 @@
     <div th:if="${panel == 'detail'}" th:with="it=${selected}" class="rl-panel" data-label="Detail">
       <div class="rl-bar rl-phone-only">
         <a class="rl-nav" th:href="${listUrl}">
-          <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${place.archive} ? 'Archiv' : 'Read Later'">Read Later</th:block></a>
+          <svg th:replace="~{fragments/icons :: back('')}"></svg><th:block th:text="${shelfTitle}">Read Later</th:block></a>
       </div>
       <div class="rl-scroll flex flex-col">
         <div class="rl-card">
@@ -275,7 +265,7 @@
       <form th:unless="${it.read}" method="post" th:action="@{/read-later/{id}/gelesen(id=${it.itemId})}" class="mt-3">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
-        <input th:if="${place.archive}" type="hidden" name="in" value="archiv">
+        <input th:if="${inShelf != null}" type="hidden" name="in" th:value="${inShelf}">
         <button type="button" class="rl-btn rl-primary" @click="celebrate($el.form)">
           <svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen
         </button>
@@ -283,7 +273,7 @@
       <form method="post" th:action="@{/read-later/{id}/loeschen(id=${it.itemId})}">
         <input th:if="${place.query}" type="hidden" name="q" th:value="${place.query}">
         <input th:if="${place.tag}" type="hidden" name="tag" th:value="${place.tag}">
-        <input th:if="${place.archive}" type="hidden" name="in" value="archiv">
+        <input th:if="${inShelf != null}" type="hidden" name="in" th:value="${inShelf}">
         <button type="submit" class="rl-btn rl-ghost rl-delete">
           <svg th:replace="~{fragments/icons :: trash('')}"></svg>Löschen
         </button>
@@ -304,6 +294,32 @@
           <span th:text="${a.note != null ? a.note : 'Nur ein Teil des Artikels ist frei zugänglich. Vorgelesen wird nur dieser Teil.'}">Bezahlschranke</span></p>
         <div class="rl-rtext"><p th:each="p : ${a.paragraphs}" th:text="${p}">Absatz</p></div>
         <p class="rl-rfoot" th:text="|Wörtlich aus der Seite, ohne Werbung und Navigation. ${a.wordsText()} Wörter.|">Wörtlich …</p>
+      </div>
+    </div>
+
+    <!-- Mehr: alles, was selten gebraucht wird. Liegt außerhalb der Liste, damit beim Scrollen
+         nur noch Einträge kommen. -->
+    <div th:if="${panel == 'more'}" class="rl-panel" data-label="Mehr">
+      <div class="rl-bar rl-phone-only">
+        <a class="rl-nav" th:href="@{/read-later}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      </div>
+      <div class="rl-scroll">
+        <h1 class="rl-h1">Mehr</h1>
+        <div class="rl-feet rl-rows mt-2">
+          <a class="rl-foot" th:href="@{/read-later/gelesen}">
+            <svg th:replace="~{fragments/icons :: check('')}"></svg><th:block th:text="|Gelesen · ${readCount}|">Gelesen · 12</th:block></a>
+          <a class="rl-foot" th:href="@{/read-later/archiv}">
+            <svg th:replace="~{fragments/icons :: archive('')}"></svg><th:block th:text="|Archiv · ${archiveCount}|">Archiv · 2</th:block></a>
+          <a class="rl-foot" th:href="${tagsUrl}">
+            <svg th:replace="~{fragments/icons :: tag('')}"></svg>Tags verwalten</a>
+          <a class="rl-foot" th:href="@{/read-later/verbrauch}">
+            <svg th:replace="~{fragments/icons :: coin('')}"></svg>Verbrauch</a>
+          <a class="rl-foot" th:href="@{/read-later/mappe}">
+            <svg th:replace="~{fragments/icons :: pencil('')}"></svg>Mappe für die KI</a>
+          <a class="rl-foot" th:href="@{/read-later/teilen}">
+            <svg th:replace="~{fragments/icons :: link('')}"></svg>Teilen einrichten</a>
+        </div>
       </div>
     </div>
 
@@ -367,11 +383,10 @@
   </section>
 
   <!-- ================= Sheet zum Einfügen ================= -->
-  <template th:unless="${place.archive}" x-teleport="body">
+  <template th:if="${openList}" x-teleport="body">
     <div x-show="sheet === 'add'" x-cloak data-sheet="add">
       <div class="rl-shade" @click="sheet = null"></div>
-      <form class="rl-sheet" method="post" th:action="@{/read-later}" role="dialog" aria-label="Link einfügen"
-            x-data="tagEditor" data-tags="">
+      <form class="rl-sheet" method="post" th:action="@{/read-later}" role="dialog" aria-label="Link einfügen">
         <span class="rl-grab"></span>
         <h3>Link einfügen</h3>
         <div class="rl-field">
@@ -379,9 +394,7 @@
           <input name="url" placeholder="Link einfügen" inputmode="url" autocomplete="off" required
                  aria-label="Link" data-autofocus>
         </div>
-        <div th:replace="~{readlater/fragments :: tagFields(true)}"></div>
-        <template x-for="t in tags" :key="t"><input type="hidden" name="tags" :value="t"></template>
-        <p class="rl-q15">Der Titel kommt von selbst. Über Kurzbefehl oder Bookmarklet kommt der Link ohne Tags rein, das geht dann im Detail.</p>
+        <p class="rl-q15">Der Titel kommt von selbst, Tags vergibst du im Detail. Liegt ein Link in der Zwischenablage, steht er schon im Feld.</p>
         <button type="submit" class="rl-btn rl-primary">Speichern</button>
       </form>
     </div>
