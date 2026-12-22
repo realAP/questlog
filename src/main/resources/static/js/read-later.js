@@ -130,21 +130,23 @@
         }, true);
       },
       // Sheet auf. Beim Einfügen steht der Link meistens schon in der Zwischenablage, also holen
-      // wir ihn. Ohne Erlaubnis oder ohne Link darin bleibt das Feld leer, dann tippt man eben.
+      // wir ihn. Das Lesen startet noch im Klick: Handy-Browser erlauben es nur, solange die
+      // Berührung zählt, nach dem ersten await ist die Geste vorbei. Klappt es nicht, bleibt das
+      // Feld leer, dann tippt man eben.
       async open(name) {
+        const clipboard =
+          name === 'add' && navigator.clipboard
+            ? navigator.clipboard.readText().catch(() => '')
+            : null;
         this.sheet = name;
         await this.$nextTick();
         const field = document.querySelector(`[data-sheet="${name}"] [data-autofocus]`);
         if (field) field.focus();
-        if (name !== 'add' || !field || field.value) return;
-        try {
-          const text = (await navigator.clipboard.readText()).trim();
-          if (/^https?:\/\/\S+$/.test(text)) {
-            field.value = text;
-            field.select();
-          }
-        } catch {
-          // Keine Erlaubnis zum Lesen: nicht weiter schlimm.
+        if (!clipboard || !field || field.value) return;
+        const text = (await clipboard).trim();
+        if (/^https?:\/\/\S+$/.test(text)) {
+          field.value = text;
+          field.select();
         }
       },
       // Abhaken aus der Liste (Wischen oder Haken am Desktop): Zeile klappt weg, Toast mit Rückgängig

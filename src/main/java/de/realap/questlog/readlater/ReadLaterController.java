@@ -1,6 +1,7 @@
 package de.realap.questlog.readlater;
 
 import java.time.Clock;
+import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -103,11 +104,14 @@ class ReadLaterController {
     var view = list.show(new ReadingList.Request(place.query(), place.tag(), place.shelf()));
     Place active = place.withTag(view.activeTag());
     model.addAttribute("place", active);
-    model.addAttribute(
-        "rows",
+    List<ItemView> rows =
         view.items().stream()
             .map(item -> ItemView.from(item, clock, active.itemUrl(item.getId())))
-            .toList());
+            .toList();
+    model.addAttribute("rows", rows);
+    // Solange ein Titel noch geholt wird, fragt die Liste von selbst nach. Sonst stünde
+    // „Titel wird geladen …“ da, bis jemand die Seite neu lädt.
+    model.addAttribute("loadingTitles", rows.stream().anyMatch(ItemView::loading));
     model.addAttribute("tagLinks", view.tags().stream().map(t -> link(active, t)).toList());
     model.addAttribute("openList", active.open());
     model.addAttribute("shelfTitle", active.title());
