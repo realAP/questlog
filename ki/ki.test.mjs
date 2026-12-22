@@ -115,6 +115,27 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
 
     const noRaw = await fetch(`http://localhost:${port}/clean`, { method: 'POST', body: '{"text":"  "}' });
     assert.equal(noRaw.status, 400);
+
+    // Chat: Zusammenhang und Verlauf gehen mit, die Antwort kommt als Text zurück.
+    const antwort = await fetch(`http://localhost:${port}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({
+        context: 'Artikel: Queues in der Datenbank.',
+        messages: [
+          { role: 'user', text: 'Lohnt sich das?' },
+          { role: 'ki', text: 'Kommt darauf an.' },
+          { role: 'user', text: 'Worauf denn?' },
+        ],
+      }),
+    });
+    assert.equal(antwort.status, 200);
+    assert.deepEqual(await antwort.json(), { cost: 0, text: 'Dazu: Worauf denn?' });
+
+    const leer = await fetch(`http://localhost:${port}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ context: 'Artikel.', messages: [] }),
+    });
+    assert.equal(leer.status, 400);
   } finally {
     server.close();
   }

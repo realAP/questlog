@@ -16,12 +16,14 @@ const PROMPT = readFileSync(new URL('./prompt.md', import.meta.url), 'utf8');
 const TRANSLATE = readFileSync(new URL('./translate.md', import.meta.url), 'utf8');
 const CLEAN = readFileSync(new URL('./clean.md', import.meta.url), 'utf8');
 const SUMMARIZE = readFileSync(new URL('./summarize.md', import.meta.url), 'utf8');
+const CHAT = readFileSync(new URL('./chat.md', import.meta.url), 'utf8');
 // Kennzeichen des Prompts: So lässt sich später sagen, welche Fassung eine Zusammenfassung schrieb.
 /** Fingerabdruck eines Prompts: steht an der Zusammenfassung, damit man sie zuordnen kann. */
 const promptId = (text) => createHash('sha256').update(text).digest('hex').slice(0, 8);
 const MAX_TEXT = 40_000;
 const MAX_RAW = 200_000;
 const MAX_PROMPT = 8_000;
+const MAX_TURNS = 100;
 // Mit KI_DEBUG=1 landet Claudes Antwort selbst im Log, für die Fehlersuche an einem Artikel.
 const DEBUG = process.env.KI_DEBUG === '1';
 const ALLOWED = [
@@ -34,7 +36,13 @@ const DENIED = ['WebFetch', 'WebSearch', 'Edit', 'Write', 'NotebookEdit'];
 // Liegt nicht am Artikel: Dann soll Questlog später noch einmal fragen, statt aufzugeben.
 const AUTH = /not logged in|login|auth|credit|rate limit|overloaded|401|429|529/i;
 
-let queue = Promise.resolve();
+/**
+ * Zwei Spuren. „jobs“ ist alles, was im Hintergrund läuft: holen, putzen, übersetzen,
+ * zusammenfassen – einer nach dem anderen. „chat“ ist daneben, weil dort jemand auf eine Antwort
+ * wartet und nicht hinter einem vier Minuten langen Auftrag stehen soll. Innerhalb einer Spur
+ * bleibt es bei einem Claude nach dem anderen.
+ */
+const lanes = { jobs: Promise.resolve(), chat: Promise.resolve() };
 
 /** Das letzte JSON-Objekt in Claudes Antwort. */
 export function lastJson(text) {
@@ -223,10 +231,10 @@ function reply(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
-/** Ein Auftrag nach dem anderen: Claude arbeitet nie doppelt. */
-function enqueue(res, work) {
-  const job = queue.then(work);
-  queue = job.catch(() => {});
+/** Ein Auftrag nach dem anderen, je Spur. */
+function enqueue(res, work, lane = 'jobs') {
+  const job = lanes[lane].then(work);
+  lanes[lane] = job.catch(() => {});
   job.then(
     (result) => reply(res, 200, result),
     (e) => {
@@ -272,12 +280,38 @@ export async function checkLogin(fetchJson = fetch) {
   }
 }
 
+/**
+ * Antwortet auf eine Frage zu einem Artikel. Ohne Sitzung: Die App besitzt das Gespräch und
+ * schickt es jedes Mal mit, hier bleibt nichts liegen.
+ */
+export async function chat(context, messages) {
+  const dir = mkdtempSync(join(tmpdir(), 'ki-'));
+  const verlauf = messages
+    .map((m) => `${m.role === 'ki' ? 'Du' : 'Leser'}: ${m.text}`)
+    .join('\n\n');
+  log(`chat: ${messages.length} Beiträge, ${context.length} Zeichen Zusammenhang`);
+  try {
+    const task = CHAT.replace('{{CONTEXT}}', () => context).replace(
+      '{{VERLAUF}}',
+      () => verlauf,
+    );
+    const { text: answer, cost } = await runClaude(task, dir, []);
+    const m = answer.match(/<antwort>([\s\S]*?)<\/antwort>/);
+    const result = (m ? m[1] : '').trim();
+    if (!result) throw new Error('Keine Antwort in der Antwort');
+    log(`chat beantwortet: ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
+    return { text: result, cost };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
   // Der Standard-Prompt, damit die App ihn zeigen und zu ihm zurückkehren kann.
   if (req.method === 'GET' && req.url === '/summarize/prompt')
     return reply(res, 200, { prompt: SUMMARIZE, version: promptId(SUMMARIZE) });
-  if (req.method !== 'POST' || !['/extract', '/translate', '/clean', '/summarize'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
+  if (req.method !== 'POST' || !['/extract', '/translate', '/clean', '/summarize', '/chat'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
   let body = '';
   req.on('data', (d) => (body += d));
   req.on('end', () => {
@@ -299,6 +333,14 @@ export const server = createServer((req, res) => {
       if (prompt.length > MAX_PROMPT) return reply(res, 400, { error: `Prompt mit höchstens ${MAX_PROMPT} Zeichen erwartet` });
       if (prompt.trim() && !prompt.includes('{{TEXT}}')) return reply(res, 400, { error: 'Prompt ohne {{TEXT}} bekommt den Artikel nicht zu sehen' });
       return enqueue(res, () => summarize(text, prompt));
+    }
+    if (req.url === '/chat') {
+      const context = typeof input.context === 'string' ? input.context.trim() : '';
+      const messages = Array.isArray(input.messages) ? input.messages : [];
+      const said = messages.filter((m) => m && typeof m.text === 'string' && m.text.trim());
+      if (!context || context.length > MAX_TEXT) return reply(res, 400, { error: `Zusammenhang mit 1 bis ${MAX_TEXT} Zeichen erwartet` });
+      if (!said.length || said.length > MAX_TURNS) return reply(res, 400, { error: `1 bis ${MAX_TURNS} Beiträge erwartet` });
+      return enqueue(res, () => chat(context, said), 'chat');
     }
     if (req.url === '/translate') {
       const text = typeof input.text === 'string' ? input.text.trim() : '';

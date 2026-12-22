@@ -4,6 +4,11 @@ if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true
 task=$(cat)
 # Übersetzen: jeder Absatz bekommt „DE:“ davor.
 case "$task" in
+  *'<gespraech>'*)
+    # Chat: die letzte Frage kommt umgedreht zurück, damit der Test sie wiedererkennt.
+    body=$(printf '%s' "$task" | sed -n '/<gespraech>/,/<\/gespraech>/p' | grep '^Leser: ' | tail -1 | sed 's/^Leser: //')
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<antwort>\nDazu: "+process.argv[1]+"\n</antwort>"}))' "$body"
+    exit 0;;
   *'Fasse den Artikel'*)
     # Zusammenfassen: der erste Satz des Artikels muss reichen.
     body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | grep -v '^$' | head -1)
