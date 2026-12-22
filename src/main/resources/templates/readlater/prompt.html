@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Prompt', '/js/read-later.js')}"></head>
+<body class="bg-base-100 text-base-content">
+
+<div class="rl" x-data="readLater">
+  <section class="rl-col rl-right">
+    <div class="rl-panel" data-label="Prompt">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="@{/read-later/mehr}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Mehr</a>
+      </div>
+      <div class="rl-scroll flex flex-col">
+        <h1 class="rl-h1">Zusammenfassen</h1>
+        <p class="rl-count" th:text="${prompt.own()}
+            ? |Deine Fassung, geändert ${#temporals.format(prompt.changed(), 'dd.MM.yyyy HH:mm')}|
+            : 'Standard aus dem Container'">Standard aus dem Container</p>
+
+        <p th:if="${note}" class="rl-readnote mt-3" th:text="${note}">Gemerkt.</p>
+
+        <div th:unless="${prompt.reachable()}" class="rl-empty mt-4">
+          Der KI-Container antwortet gerade nicht, deshalb ist auch sein Prompt nicht zu sehen.
+          Später nochmal.
+        </div>
+
+        <form th:if="${prompt.reachable()}" method="post" th:action="@{/read-later/prompt}" class="mt-3">
+          <textarea class="rl-raw rl-prompt" name="text" required maxlength="8000" rows="18"
+                    aria-label="Prompt" th:text="${entwurf} ?: ${prompt.text()}"></textarea>
+          <p class="rl-q15 mt-2">
+            <code>{{TEXT}}</code> muss drinbleiben, dort wird der Artikel eingesetzt. Was du hier
+            änderst, gilt ab der nächsten Zusammenfassung; schon geschriebene bleiben stehen. In der
+            Mappe steht zu jeder Zusammenfassung, aus welcher Fassung sie stammt.
+          </p>
+          <button type="submit" class="rl-btn rl-primary mt-3">Merken</button>
+        </form>
+
+        <form th:if="${prompt.own()}" method="post" th:action="@{/read-later/prompt/standard}" class="mt-2">
+          <button type="submit" class="rl-btn rl-ghost">Zurück zum Standard</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

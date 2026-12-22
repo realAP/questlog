@@ -23,6 +23,9 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
   /** Dieselbe Meldung für jeden Endpunkt: Der Container ist aus oder antwortet nicht. */
   private static final String OFFLINE = "KI-Container nicht erreichbar";
 
+  /** Feldname für den Text in jeder Anfrage an den Container. */
+  private static final String TEXT = "text";
+
   private final RestClient client;
 
   ClaudeContainer(KiProperties properties) {
@@ -79,7 +82,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
   public Article clean(String raw) {
     Cleaned answer;
     try {
-      answer = client.post().uri("/clean").body(Map.of("text", raw)).retrieve().body(Cleaned.class);
+      answer = client.post().uri("/clean").body(Map.of(TEXT, raw)).retrieve().body(Cleaned.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
       throw new Unavailable(OFFLINE, e);
     } catch (RestClientException e) {
@@ -106,7 +109,7 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
           client
               .post()
               .uri("/translate")
-              .body(Map.of("text", text))
+              .body(Map.of(TEXT, text))
               .retrieve()
               .body(Translation.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
@@ -121,16 +124,11 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
   }
 
   @Override
-  public Summary summarize(String text) {
+  public Summary summarize(String text, String prompt) {
     Shortened answer;
+    Map<String, String> body = body(text, prompt);
     try {
-      answer =
-          client
-              .post()
-              .uri("/summarize")
-              .body(Map.of("text", text))
-              .retrieve()
-              .body(Shortened.class);
+      answer = client.post().uri("/summarize").body(body).retrieve().body(Shortened.class);
     } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
       throw new Unavailable(OFFLINE, e);
     } catch (RestClientException e) {
@@ -140,6 +138,26 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
       throw new Summarizer.Failed("Leere Zusammenfassung", null);
     }
     return new Summary(answer.text().strip(), answer.version(), dollars(answer.cost()));
+  }
+
+  /** Der Rumpf fürs Zusammenfassen: ohne eigene Anweisung nimmt der Container seine eigene. */
+  private static Map<String, String> body(String text, String prompt) {
+    return prompt == null || prompt.isBlank()
+        ? Map.of(TEXT, text)
+        : Map.of(TEXT, text, "prompt", prompt);
+  }
+
+  /** Die Prompt-Fassung des Containers, zum Anzeigen. */
+  record Standard(String prompt, String version) {}
+
+  @Override
+  public String defaultPrompt() {
+    try {
+      Standard answer = client.get().uri("/summarize/prompt").retrieve().body(Standard.class);
+      return answer == null || answer.prompt() == null ? "" : answer.prompt();
+    } catch (RestClientException e) {
+      throw new Unavailable(OFFLINE, e);
+    }
   }
 
   @Override

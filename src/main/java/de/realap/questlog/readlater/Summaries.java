@@ -25,18 +25,21 @@ class Summaries {
   private final ReadLaterItemRepository items;
   private final java.time.Clock clock;
   private final Summarizer summarizer;
+  private final Prompts prompts;
   private final KiProperties properties;
   private final TransactionTemplate transaction;
 
   Summaries(
       ReadLaterItemRepository items,
       Summarizer summarizer,
+      Prompts prompts,
       KiProperties properties,
       TransactionTemplate transaction,
       java.time.Clock clock) {
     this.items = items;
     this.clock = clock;
     this.summarizer = summarizer;
+    this.prompts = prompts;
     this.properties = properties;
     this.transaction = transaction;
   }
@@ -83,7 +86,7 @@ class Summaries {
     String enough = text.length() > ENOUGH ? text.substring(0, ENOUGH) : text;
     LOG.info("Eintrag {}: zusammenfassen, {} Zeichen", item.getId(), enough.length());
     try {
-      Summarizer.Summary summary = summarizer.summarize(enough);
+      Summarizer.Summary summary = summarizer.summarize(enough, prompts.own().orElse(null));
       save(item.getId(), summary);
       LOG.info("Eintrag {}: Kurzfassung da, {} Zeichen", item.getId(), summary.text().length());
       return true;

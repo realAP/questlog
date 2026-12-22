@@ -17,9 +17,11 @@ const TRANSLATE = readFileSync(new URL('./translate.md', import.meta.url), 'utf8
 const CLEAN = readFileSync(new URL('./clean.md', import.meta.url), 'utf8');
 const SUMMARIZE = readFileSync(new URL('./summarize.md', import.meta.url), 'utf8');
 // Kennzeichen des Prompts: So lässt sich später sagen, welche Fassung eine Zusammenfassung schrieb.
-const SUMMARIZE_ID = createHash('sha256').update(SUMMARIZE).digest('hex').slice(0, 8);
+/** Fingerabdruck eines Prompts: steht an der Zusammenfassung, damit man sie zuordnen kann. */
+const promptId = (text) => createHash('sha256').update(text).digest('hex').slice(0, 8);
 const MAX_TEXT = 40_000;
 const MAX_RAW = 200_000;
+const MAX_PROMPT = 8_000;
 // Mit KI_DEBUG=1 landet Claudes Antwort selbst im Log, für die Fehlersuche an einem Artikel.
 const DEBUG = process.env.KI_DEBUG === '1';
 const ALLOWED = [
@@ -126,13 +128,18 @@ export async function translate(text) {
   }
 }
 
-/** Fasst einen Artikel in wenigen Sätzen zusammen, immer auf Deutsch. */
-export async function summarize(text) {
+/**
+ * Fasst einen Artikel in wenigen Sätzen zusammen, immer auf Deutsch. Ohne eigenen Prompt gilt
+ * der aus summarize.md; die App darf ihren eigenen mitschicken.
+ */
+export async function summarize(text, prompt) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
-  log(`zusammenfassen: ${text.length} Zeichen`);
+  const template = prompt?.trim() ? prompt : SUMMARIZE;
+  const version = promptId(template);
+  log(`zusammenfassen: ${text.length} Zeichen, Prompt ${version}`);
   try {
     const { text: answer, cost } = await runClaude(
-      SUMMARIZE.replace('{{TEXT}}', () => text),
+      template.replace('{{TEXT}}', () => text),
       dir,
       [],
     );
@@ -141,9 +148,9 @@ export async function summarize(text) {
     if (!result) throw new Error('Keine Zusammenfassung in der Antwort');
     log(
       `zusammengefasst: ${text.length} → ${result.length} Zeichen, ` +
-        `Prompt ${SUMMARIZE_ID}, ${cost.toFixed(4)} USD`,
+        `Prompt ${version}, ${cost.toFixed(4)} USD`,
     );
-    return { text: result, version: SUMMARIZE_ID, cost };
+    return { text: result, version, cost };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -267,6 +274,9 @@ export async function checkLogin(fetchJson = fetch) {
 
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
+  // Der Standard-Prompt, damit die App ihn zeigen und zu ihm zurückkehren kann.
+  if (req.method === 'GET' && req.url === '/summarize/prompt')
+    return reply(res, 200, { prompt: SUMMARIZE, version: promptId(SUMMARIZE) });
   if (req.method !== 'POST' || !['/extract', '/translate', '/clean', '/summarize'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });
   let body = '';
   req.on('data', (d) => (body += d));
@@ -285,7 +295,10 @@ export const server = createServer((req, res) => {
     if (req.url === '/summarize') {
       const text = typeof input.text === 'string' ? input.text.trim() : '';
       if (!text || text.length > MAX_TEXT) return reply(res, 400, { error: `Text mit 1 bis ${MAX_TEXT} Zeichen erwartet` });
-      return enqueue(res, () => summarize(text));
+      const prompt = typeof input.prompt === 'string' ? input.prompt : '';
+      if (prompt.length > MAX_PROMPT) return reply(res, 400, { error: `Prompt mit höchstens ${MAX_PROMPT} Zeichen erwartet` });
+      if (prompt.trim() && !prompt.includes('{{TEXT}}')) return reply(res, 400, { error: 'Prompt ohne {{TEXT}} bekommt den Artikel nicht zu sehen' });
+      return enqueue(res, () => summarize(text, prompt));
     }
     if (req.url === '/translate') {
       const text = typeof input.text === 'string' ? input.text.trim() : '';

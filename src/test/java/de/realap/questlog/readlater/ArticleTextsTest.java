@@ -38,6 +38,7 @@ class ArticleTextsTest {
   @Autowired private SavedLinks links;
   @Autowired private ReadLaterItemRepository items;
   @Autowired private ReadLaterTestData data;
+  @Autowired private Prompts prompts;
 
   @DynamicPropertySource
   static void kiContainer(DynamicPropertyRegistry registry) throws IOException {
@@ -55,6 +56,7 @@ class ArticleTextsTest {
   @BeforeEach
   void clear() {
     data.clear();
+    prompts.reset();
   }
 
   private long save(String url) {
@@ -275,6 +277,24 @@ class ArticleTextsTest {
     assertThat(item.getKiCostMicros()).isEqualTo(4000);
     // Ein zweites Mal gibt es nichts zu tun: Dieselbe Kurzfassung wird nicht noch einmal bezahlt.
     assertThat(summaries.next()).isFalse();
+  }
+
+  @Test
+  void theOwnPromptGoesToTheContainer() {
+    container.answer(
+        EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Queues in der Datenbank.\"}");
+    container.answer(
+        SUMMARIZE, 200, JSON, "{\"text\":\"Kurz.\",\"version\":\"4711abcd\",\"cost\":0.001}");
+    prompts.save("Fass kurz zusammen:\n{{TEXT}}");
+
+    long itemId = save("https://blog.dev/prompt");
+    texts.next();
+    assertThat(summaries.next()).isTrue();
+    ReadLaterItem item = items.findById(itemId).orElseThrow();
+
+    assertThat(container.bodies()).anyMatch(body -> body.contains("Fass kurz zusammen"));
+    // Die Kennung kommt vom Container und sagt, welche Fassung die Kurzfassung geschrieben hat.
+    assertThat(item.getSummaryVersion()).isEqualTo("4711abcd");
   }
 
   @Test

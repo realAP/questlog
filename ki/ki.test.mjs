@@ -93,6 +93,26 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     const nothing = await fetch(`http://localhost:${port}/summarize`, { method: 'POST', body: '{"text":" "}' });
     assert.equal(nothing.status, 400);
 
+    // Eigener Prompt: Die App darf ihren mitschicken, die Kennung ändert sich dann mit.
+    const standard = await (await fetch(`http://localhost:${port}/summarize/prompt`)).json();
+    assert.match(standard.prompt, /\{\{TEXT\}\}/);
+    const eigen = await fetch(`http://localhost:${port}/summarize`, {
+      method: 'POST',
+      body: JSON.stringify({
+        text: 'Queues gehören in die Datenbank.',
+        // „Fasse den Artikel“ und <artikel> braucht der falsche Claude, um zu antworten.
+        prompt: 'Fasse den Artikel ganz kurz.\n<artikel>\n{{TEXT}}\n</artikel>',
+      }),
+    });
+    assert.equal(eigen.status, 200);
+    assert.notEqual((await eigen.json()).version, standard.version);
+
+    const ohnePlatzhalter = await fetch(`http://localhost:${port}/summarize`, {
+      method: 'POST',
+      body: JSON.stringify({ text: 'Egal.', prompt: 'Fass zusammen.' }),
+    });
+    assert.equal(ohnePlatzhalter.status, 400);
+
     const noRaw = await fetch(`http://localhost:${port}/clean`, { method: 'POST', body: '{"text":"  "}' });
     assert.equal(noRaw.status, 400);
   } finally {

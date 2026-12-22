@@ -21,7 +21,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Liste, Archiv und Detail, wie der Browser sie bekommt. */
+/** Liste, Archiv, Detail und die Seiten daneben, wie der Browser sie bekommt. */
+// Eine Seite ist ein Fall; sie alle in einen Test zu pressen hilft niemandem beim Lesen.
+@SuppressWarnings("PMD.TooManyMethods")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({PostgresContainerConfig.class, ReadLaterTestData.class})
@@ -30,10 +32,12 @@ class ReadLaterPagesTest {
 
   private static final String LIST = "/read-later";
   private static final String READ = "/gelesen";
+  private static final String PROMPT = LIST + "/prompt";
 
   @Autowired private MockMvc mvc;
   @Autowired private SavedLinks links;
   @Autowired private ReadLaterTestData data;
+  @Autowired private Prompts prompts;
 
   private String item;
 
@@ -140,5 +144,24 @@ class ReadLaterPagesTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Gelesen · 1")))
         .andExpect(content().string(containsString("Mappe für die KI")));
+  }
+
+  /** Der Prompt fürs Zusammenfassen: ansehen, ändern, zurücksetzen. */
+  @Test
+  void ownSummaryPromptIsKeptAndCanBeDropped() throws Exception {
+    prompts.reset();
+    mvc.perform(post(PROMPT).with(csrf()).param("text", "Ohne Platzhalter"))
+        .andExpect(flash().attribute("note", containsString("{{TEXT}}")));
+
+    mvc.perform(post(PROMPT).with(csrf()).param("text", "Fass kurz zusammen:\n{{TEXT}}"))
+        .andExpect(status().is3xxRedirection());
+    mvc.perform(get(PROMPT))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Fass kurz zusammen:")))
+        .andExpect(content().string(containsString("Deine Fassung")));
+
+    mvc.perform(post(PROMPT + "/standard").with(csrf())).andExpect(status().is3xxRedirection());
+    mvc.perform(get(PROMPT))
+        .andExpect(content().string(not(containsString("Fass kurz zusammen:"))));
   }
 }
