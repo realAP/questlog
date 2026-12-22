@@ -23,6 +23,10 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+      # Lange Artikel gehen in Stücken an MOSS, ffmpeg hängt die MP3 wieder zusammen.
+      # Im Image steckt es drin (Dockerfile), auf dem Runner nicht.
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # Integrationstests starten PostgreSQL per Testcontainers im Docker des Runners.
       - name: Build und alle Tests
         run: ./mvnw -B package
