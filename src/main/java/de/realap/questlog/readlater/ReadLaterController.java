@@ -109,9 +109,6 @@ class ReadLaterController {
             .map(item -> ItemView.from(item, clock, active.itemUrl(item.getId())))
             .toList();
     model.addAttribute("rows", rows);
-    // Solange ein Titel noch geholt wird, fragt die Liste von selbst nach. Sonst stünde
-    // „Titel wird geladen …“ da, bis jemand die Seite neu lädt.
-    model.addAttribute("loadingTitles", rows.stream().anyMatch(ItemView::loading));
     model.addAttribute("tagLinks", view.tags().stream().map(t -> link(active, t)).toList());
     model.addAttribute("openList", active.open());
     model.addAttribute("shelfTitle", active.title());

@@ -35,6 +35,30 @@
     }
   }
 
+  // Titel kommen erst nach dem Speichern aus der Seite. Wir holen nur die Texte und schreiben sie
+  // in die Zeilen, die noch warten. Die Liste auszutauschen wäre kürzer, verschluckt aber Tipper
+  // und baut die Sheets neu auf.
+  async function freshTitles() {
+    const waiting = document.querySelectorAll('.rl-title.rl-loading');
+    if (!waiting.length) return;
+    const response = await fetch(location.pathname + location.search);
+    if (!response.ok) return;
+    const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+    for (const now of waiting) {
+      const row = now.closest('[data-id]');
+      const next = fresh.querySelector(`.rl-row[data-id="${row.dataset.id}"] .rl-title`);
+      if (!next) {
+        // Die Zeile ist weg, etwa weil sie abgehakt wurde. Nichts mehr abzuwarten.
+        now.classList.remove('rl-loading');
+      } else if (!next.classList.contains('rl-loading')) {
+        now.textContent = next.textContent.trim();
+        now.classList.remove('rl-loading');
+      }
+    }
+  }
+
+  setInterval(() => freshTitles().catch(() => {}), 3000);
+
   const lines = (value) => (value ? value.split('\n').filter(Boolean) : []);
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 

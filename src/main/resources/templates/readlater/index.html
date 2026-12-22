@@ -38,10 +38,7 @@
       </button>
     </form>
 
-    <div id="rl-results" class="rl-scroll flex flex-col"
-         th:attr="hx-get=${loadingTitles} ? ${listUrl} : null,
-                  hx-trigger=${loadingTitles} ? 'every 3s' : null"
-         hx-select="#rl-results" hx-swap="outerHTML" hx-select-oob="#rl-count">
+    <div id="rl-results" class="rl-scroll flex flex-col">
       <div th:if="${place.tag}" class="rl-chips mt-1 mb-1.5">
         <a class="rl-chip rl-on" th:href="${clearTagUrl}"
            th:aria-label="|Filter „${place.tag}“ aufheben|">

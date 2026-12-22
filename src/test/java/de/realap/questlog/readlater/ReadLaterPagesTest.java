@@ -59,11 +59,12 @@ class ReadLaterPagesTest {
         .andExpect(content().string(containsString("class=\"rl-arrow\" href=\"" + item + "\"")))
         .andExpect(content().string(containsString("data-read=\"false\"")))
         .andExpect(content().string(containsString(">heute</span>")))
-        .andExpect(content().string(not(containsString("every 3s"))));
+        .andExpect(content().string(not(containsString("rl-loading"))));
 
+    // Ohne Titel steht „wird geladen“ da; daran erkennt die Seite, dass sie nachfragen muss.
     links.save("https://blog.dev/frisch", "", List.of());
 
-    mvc.perform(get(LIST)).andExpect(content().string(containsString("every 3s")));
+    mvc.perform(get(LIST)).andExpect(content().string(containsString("rl-loading")));
   }
 
   @Test
