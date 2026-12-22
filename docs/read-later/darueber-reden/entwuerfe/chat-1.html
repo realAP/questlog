@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Read Later: Darüber reden, Runde 1</title>
+<!--
+  Runde 1 (2026-12-22): Wie die Chat-Seite aussieht (#99, Meilenstein „Read Later: Darüber reden“).
+  1 Blasen: Frage rechts, Antwort links, wie in einem Messenger.
+  2 Protokoll: keine Blasen, Frage fett mit Strich, Antwort als Fließtext darunter.
+  3 Karten: Antworten als Karten, der Artikel bleibt oben ausklappbar stehen, mit Startfragen.
+-->
+<style>
+:root { color-scheme: light dark;
+  --b1: oklch(98.5% 0.006 85); --b2: oklch(95.5% 0.008 85); --b3: oklch(91% 0.01 85);
+  --tx: oklch(28% 0.015 70); --p: oklch(52% 0.07 165); --pc: oklch(98% 0.01 165); }
+:root.dark { --b1: oklch(21% 0.008 70); --b2: oklch(25% 0.01 70); --b3: oklch(31% 0.012 70);
+  --tx: oklch(92% 0.008 85); --p: oklch(72% 0.08 165); --pc: oklch(20% 0.02 165); }
+:root { --mu: color-mix(in oklch, var(--tx) 55%, transparent); --card: oklch(100% 0 0);
+  --out: cubic-bezier(.16,1,.3,1); --bad: oklch(60% 0.15 30); }
+:root.dark { --card: oklch(27% 0.01 70); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--b2); color: var(--tx); font: 16px/1.4 system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button, textarea { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+button { cursor: pointer; }
+svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.wrap { display: flex; gap: 32px; justify-content: center; align-items: flex-start; padding: 28px 20px; min-height: 100%; }
+.ctl { width: 330px; position: sticky; top: 28px; }
+.ctl h1 { font-size: 22px; margin: 0 0 6px; }
+.ctl > p { color: var(--mu); font-size: 14px; margin: 0 0 14px; }
+.var { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; background: var(--b1); border: 1.5px solid transparent; }
+.var b { display: block; font-size: 15px; }
+.var span { display: block; font-size: 13px; color: var(--mu); margin-top: 2px; }
+.var.on { border-color: var(--p); }
+.var i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 2px; }
+.var i.neu { background: var(--p); color: var(--pc); }
+.vhead { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mu); margin: 14px 2px 6px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.toggles button { padding: 8px 12px; border-radius: 999px; background: var(--b1); font-size: 14px; }
+.toggles button.on { background: var(--p); color: var(--pc); font-weight: 600; }
+.pro { font-size: 14px; background: var(--b1); border-radius: 14px; padding: 12px 14px; }
+.pro div + div { margin-top: 6px; }
+.pro .plus::before { content: "+ "; color: var(--p); font-weight: 700; }
+.pro .minus::before { content: "– "; color: var(--bad); font-weight: 700; }
+
+.phone { width: 390px; height: 800px; border-radius: 44px; background: var(--b1); box-shadow: 0 0 0 1px var(--b3), 0 20px 60px rgb(0 0 0 / .12); position: relative; overflow: hidden; flex: none; }
+body.desk .phone { width: 900px; height: 640px; border-radius: 20px; }
+@media (max-width: 760px) {
+  body { background: var(--b1); }
+  .wrap { flex-direction: column; padding: 0; gap: 0; height: 100svh; min-height: 0; align-items: stretch; }
+  .ctl { position: static; width: auto; padding: 10px 12px 8px; border-bottom: 1px solid var(--b3); background: var(--b2); }
+  .ctl h1, .ctl > p { display: none; }
+  .ctl .vars { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .var { flex: none; width: auto; margin: 0; padding: 8px 12px; border-radius: 999px; }
+  .var b { font-size: 14px; white-space: nowrap; }
+  .var span, .vhead { display: none; }
+  .toggles { margin: 8px 0 6px; gap: 6px; }
+  .toggles button { padding: 6px 10px; font-size: 13px; }
+  .pro { font-size: 13px; padding: 8px 10px; }
+  .phone, body.desk .phone { width: 100%; height: auto; flex: 1; min-height: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- Bildschirm ---------- */
+.screen { position: absolute; inset: 0; display: flex; background: var(--b1); }
+.side { display: none; }
+body.desk .side { display: flex; flex-direction: column; width: 440px; flex: none; border-right: 1px solid var(--b3); background: var(--b2); padding: 16px 18px; gap: 2px; overflow-y: auto; }
+body.desk .side h3 { font-size: 20px; margin: 0 0 10px; }
+.srow { padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--b3); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.srow.on { border-color: var(--p); }
+.srow em { display: block; font-style: normal; font-size: 13px; font-weight: 400; color: var(--mu); margin-top: 3px; }
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bar { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--b3); }
+.back { display: inline-flex; align-items: center; gap: 2px; color: var(--p); font-size: 17px; height: 44px; margin-left: -6px; }
+.back svg { width: 20px; height: 20px; }
+.bar .ttl { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 10px; flex: 1; text-align: center; }
+.bar .tools { color: var(--mu); display: flex; }
+.flow { flex: 1; overflow-y: auto; padding: 16px 16px 10px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Kopf mit dem Artikel (3) */
+.head { display: none; flex: none; padding: 12px 16px; border-bottom: 1px solid var(--b3); background: var(--b2); }
+body.v3 .head { display: block; }
+.head b { font-size: 16px; line-height: 1.3; display: block; }
+.head .sum { font-size: 14px; color: var(--mu); margin-top: 6px; display: none; }
+.head.open .sum { display: block; }
+.head .more { font-size: 14px; color: var(--p); font-weight: 600; margin-top: 6px; display: inline-block; }
+
+/* Startfragen (3) */
+.starters { display: none; flex-wrap: wrap; gap: 8px; }
+body.v3 .starters { display: flex; }
+.starters button { padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--b3); font-size: 15px; background: var(--card); }
+.empty { color: var(--mu); font-size: 15px; }
+
+/* 1 Blasen */
+body.v1 .msg.user { align-self: flex-end; max-width: 78%; background: var(--p); color: var(--pc); padding: 11px 14px; border-radius: 18px 18px 4px 18px; }
+body.v1 .msg.ki { align-self: flex-start; max-width: 88%; background: var(--b2); padding: 11px 14px; border-radius: 18px 18px 18px 4px; }
+/* 2 Protokoll */
+body.v2 .msg.user { font-weight: 600; font-size: 17px; border-left: 3px solid var(--p); padding-left: 12px; }
+body.v2 .msg.ki { color: var(--tx); padding-left: 15px; margin-top: -4px; }
+body.v2 .msg.ki::after { content: ""; display: block; height: 1px; background: var(--b3); margin-top: 14px; }
+/* 3 Karten */
+body.v3 .msg.user { font-weight: 600; font-size: 17px; }
+body.v3 .msg.ki { background: var(--card); border: 1px solid var(--b3); border-radius: 18px; padding: 14px 16px; margin-top: -4px; }
+
+.msg .who { display: none; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mu); margin-bottom: 4px; }
+body.v2 .msg.ki .who, body.v3 .msg.ki .who { display: block; }
+.msg.wait { color: var(--mu); font-style: italic; }
+.msg.bad { color: var(--bad); }
+.msg.bad button { color: var(--p); font-weight: 600; margin-left: 6px; }
+.dots span { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: currentColor; animation: blink 1.1s infinite; }
+.dots span:nth-child(2) { animation-delay: .18s; } .dots span:nth-child(3) { animation-delay: .36s; }
+@keyframes blink { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
+
+.ask { flex: none; display: flex; align-items: flex-end; gap: 10px; padding: 10px 14px 16px; border-top: 1px solid var(--b3); background: var(--b1); }
+.ask textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; background: var(--b2); border: 1px solid var(--b3); border-radius: 16px; padding: 11px 14px; font-size: 16px; }
+.ask .send { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--p); color: var(--pc); display: grid; place-items: center; }
+.ask .send svg { width: 20px; height: 20px; stroke-width: 2.2; }
+
+body.hit .msg, body.hit .ask .send, body.hit .starters button, body.hit .srow, body.hit .back, body.hit .head .more { outline: 1.5px dashed color-mix(in oklch, var(--p) 60%, transparent); outline-offset: 2px; }
+</style>
+</head>
+<body class="v1">
+<div class="wrap">
+  <div class="ctl">
+    <h1>Darüber reden</h1>
+    <p>Runde 1 (22.12.). Wie die Chat-Seite zu einem Artikel aussieht — #99. Tippen und abschicken geht, die Antwort kommt nach.</p>
+    <div class="vhead">Runde 1 · neu</div>
+    <div class="vars">
+      <button class="var on" data-v="1"><b><i class="neu">Neu</i>1 Blasen</b><span>Frage rechts, Antwort links. Vertraut aus jedem Messenger.</span></button>
+      <button class="var" data-v="2"><b><i class="neu">Neu</i>2 Protokoll</b><span>Keine Blasen. Frage fett am Strich, Antwort als Text darunter.</span></button>
+      <button class="var" data-v="3"><b><i class="neu">Neu</i>3 Karten</b><span>Antworten als Karten, Artikel oben ausklappbar, mit Startfragen.</span></button>
+    </div>
+    <div class="toggles">
+      <button data-t="hit">Trefferflächen zeigen</button>
+      <button data-t="dark">Dunkel</button>
+      <button data-t="desk">Desktop</button>
+      <button id="reset">Gespräch zurücksetzen</button>
+    </div>
+    <div class="pro" id="pro"></div>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="side">
+        <h3>Read Later</h3>
+        <div class="srow on">Warteschlangen in Postgres statt Kafka<em>heise.de · 8 Min · 3 Fragen</em></div>
+        <div class="srow">Was das neue EU-Gesetz für kleine Anbieter bedeutet<em>zeit.de · 12 Min</em></div>
+        <div class="srow">Warum wir unseren Kubernetes-Cluster abgeschaltet haben<em>blog.dev · 6 Min</em></div>
+      </div>
+      <div class="chat">
+        <div class="bar">
+          <a class="back" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Artikel</a>
+          <div class="ttl">Darüber reden</div>
+          <div class="tools"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></div>
+        </div>
+        <div class="head" id="head">
+          <b>Warteschlangen in Postgres statt Kafka</b>
+          <div class="sum">Der Autor betreibt seit zwei Jahren alle Hintergrundaufträge über eine Tabelle mit <code>for update skip locked</code> und sagt, bis etwa 10.000 Aufträgen pro Minute sei Kafka reine Zusatzarbeit.</div>
+          <span class="more">Kurzfassung zeigen</span>
+        </div>
+        <div class="flow" id="flow"></div>
+        <form class="ask" id="ask">
+          <textarea id="feld" rows="1" placeholder="Frag etwas zum Artikel …"></textarea>
+          <button class="send" type="submit" aria-label="Abschicken"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRO = {
+  1: [['plus','Jeder kennt es. Wer was gesagt hat, sieht man ohne Nachdenken.'],
+      ['plus','Kurze Rückfragen wirken leicht, man traut sich mehr zu fragen.'],
+      ['minus','Lange Antworten in einer Blase lesen sich schlecht — und eine KI antwortet länger als ein Mensch.'],
+      ['minus','Rand und Rundung kosten Breite, auf 390 px spürbar.']],
+  2: [['plus','Volle Breite für die Antwort. Vier Sätze lesen sich wie Text, nicht wie eine Sprechblase.'],
+      ['plus','Ruhig. Passt zu einer App, in der man liest, statt zu plaudern.'],
+      ['minus','Weniger eindeutig, wer spricht — hängt am Strich und am Fettdruck.'],
+      ['minus','Fühlt sich weniger nach „Gespräch“ an, eher nach Notizen.']],
+  3: [['plus','Der Artikel bleibt im Blick, ohne dass man zurückblättert.'],
+      ['plus','Startfragen nehmen die Hürde beim leeren Gespräch.'],
+      ['plus','Karten trennen die Antworten klar, auch bei langem Verlauf.'],
+      ['minus','Der Kopf kostet oben Platz, auf dem Handy rund 60 px.']]
+};
+const ANTWORT = [
+  'Der Artikel behauptet nicht, Kafka sei schlecht, sondern dass die Grenze höher liegt, als die meisten annehmen — rund 10.000 Aufträge pro Minute. Darunter zahlst du für Betrieb und Werkzeuge, die du nicht brauchst. Was er nicht beantwortet: was passiert, wenn du mehrere Dienste hast, die an derselben Warteschlange hängen.',
+  'Drei Dinge nennt er: „skip locked“ muss richtig gesetzt sein, sonst blockieren sich die Arbeiter gegenseitig; die Tabelle braucht ein Aufräumen, sonst wächst sie ewig; und ein Auftrag, der mitten im Lauf stirbt, muss nach einer Weile zurück in die Schlange. Das Letzte ist die Stelle, an der laut ihm die meisten scheitern.',
+  'Nach dem, was hier steht, ja — bei deiner Größenordnung. Er rechnet vor, dass ein einzelner Postgres das bis in den fünfstelligen Bereich pro Minute trägt. Das steht aber im Artikel als Erfahrung, nicht als Messung; eine Zahl aus einem Lasttest gibt er nicht an.'
+];
+const START = ['Worum geht es?', 'Was ist die Kernaussage?', 'Was spricht dagegen?'];
+let runde = 0;
+
+const flow = document.getElementById('flow');
+function leer() {
+  flow.innerHTML = '';
+  runde = 0;
+  const hint = document.createElement('div');
+  hint.className = 'empty';
+  hint.textContent = 'Noch nichts gefragt. Die KI kennt den Artikel, deine Tags und die Kurzfassung.';
+  flow.append(hint);
+  const row = document.createElement('div');
+  row.className = 'starters';
+  for (const s of START) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = s;
+    b.onclick = () => frag(s);
+    row.append(b);
+  }
+  flow.append(row);
+}
+function bubble(cls, who, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  if (who) { const w = document.createElement('div'); w.className = 'who'; w.textContent = who; d.append(w); }
+  const t = document.createElement('div');
+  t.textContent = text;
+  d.append(t);
+  flow.append(d);
+  flow.scrollTop = flow.scrollHeight;
+  return d;
+}
+function frag(text) {
+  flow.querySelector('.empty')?.remove();
+  flow.querySelector('.starters')?.remove();
+  bubble('user', null, text);
+  const warte = bubble('ki wait', 'Claude', '');
+  warte.lastChild.innerHTML = '<span class="dots"><span></span><span></span><span></span></span> denkt nach …';
+  const kaputt = runde === 2;
+  setTimeout(() => {
+    warte.remove();
+    if (kaputt) {
+      const bad = bubble('ki bad', 'Claude', 'Keine Antwort — der Container ist gerade nicht erreichbar. ');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Nochmal versuchen';
+      b.onclick = () => { bad.remove(); runde++; frag(text); };
+      bad.lastChild.append(b);
+    } else {
+      bubble('ki', 'Claude', ANTWORT[runde % ANTWORT.length]);
+    }
+    runde++;
+  }, 1300);
+}
+document.getElementById('ask').onsubmit = (e) => {
+  e.preventDefault();
+  const feld = document.getElementById('feld');
+  const text = feld.value.trim();
+  if (!text) return;
+  feld.value = '';
+  frag(text);
+};
+document.getElementById('head').onclick = function () {
+  this.classList.toggle('open');
+  this.querySelector('.more').textContent = this.classList.contains('open') ? 'Kurzfassung ausblenden' : 'Kurzfassung zeigen';
+};
+document.getElementById('reset').onclick = leer;
+function zeig(v) {
+  document.body.classList.remove('v1', 'v2', 'v3');
+  document.body.classList.add('v' + v);
+  for (const b of document.querySelectorAll('.var')) b.classList.toggle('on', b.dataset.v === v);
+  const box = document.getElementById('pro');
+  box.innerHTML = '';
+  for (const [k, t] of PRO[v]) {
+    const d = document.createElement('div');
+    d.className = k;
+    d.textContent = t;
+    box.append(d);
+  }
+}
+for (const b of document.querySelectorAll('.var')) b.onclick = () => zeig(b.dataset.v);
+for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => {
+  const on = document.body.classList.toggle(b.dataset.t);
+  document.documentElement.classList.toggle('dark', document.body.classList.contains('dark'));
+  b.classList.toggle('on', on);
+};
+leer();
+zeig('1');
+</script>
+</body>
+</html>
