@@ -46,19 +46,23 @@ class ChatMessage {
     // für JPA
   }
 
-  private ChatMessage(long itemId, String role, String text, Instant askedAt) {
+  private ChatMessage(Long itemId, String role, String text, Instant askedAt) {
     this.itemId = itemId;
     this.role = role;
     this.text = text;
     this.askedAt = askedAt;
   }
 
-  static ChatMessage question(long itemId, String text, Instant now) {
+  /**
+   * Eine Frage. Ohne Artikel ({@code itemId} leer) gehört sie zum übergeordneten Gespräch über die
+   * ganze Sammlung.
+   */
+  static ChatMessage question(Long itemId, String text, Instant now) {
     return new ChatMessage(itemId, USER, text, now);
   }
 
   /** Der Platz für die Antwort, noch ohne Text: So sieht man, dass die KI gerade arbeitet. */
-  static ChatMessage pending(long itemId, Instant now) {
+  static ChatMessage pending(Long itemId, Instant now) {
     return new ChatMessage(itemId, ANSWER, null, now);
   }
 

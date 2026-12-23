@@ -14,6 +14,9 @@ final class ReadLaterRoutes {
   static final String BRIEFING = LIST + "/mappe";
   static final String TALKS = LIST + "/gespraeche";
 
+  /** Das übergeordnete Gespräch, über die ganze Sammlung statt über einen Artikel. */
+  static final String META = LIST + "/reden";
+
   private ReadLaterRoutes() {}
 
   static String item(long itemId) {

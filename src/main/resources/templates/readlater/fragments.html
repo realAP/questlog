@@ -93,14 +93,18 @@
 <!-- Der Verlauf eines Gesprächs. Solange eine Antwort aussteht, fragt er alle 3 s nach;
      getauscht wird nur er selbst, damit das Eingabefeld unberührt bleibt. -->
 <div th:fragment="talk" id="rl-talk" class="rl-talk" hx-swap="outerHTML"
-     th:attr="hx-get=${talkWaiting} ? @{/read-later/{id}/reden/verlauf(id=${selected.itemId})} : null,
+     th:attr="hx-get=${talkWaiting}
+              ? (${meta} ? @{/read-later/reden/verlauf} : @{/read-later/{id}/reden/verlauf(id=${selected.itemId})})
+              : null,
               hx-trigger=${talkWaiting} ? 'every 3s' : null">
-  <p th:if="${talk.isEmpty()}" class="rl-tempty">
-    Noch nichts gefragt. Claude kennt den Artikel, deine Tags und die Kurzfassung.</p>
+  <p th:if="${talk.isEmpty()}" class="rl-tempty" th:text="${meta}
+      ? 'Noch nichts gefragt. Claude kennt alle Titel, Tags und Kurzfassungen – keine Volltexte.'
+      : 'Noch nichts gefragt. Claude kennt den Artikel, deine Tags und die Kurzfassung.'">Hinweis</p>
   <div th:if="${talk.isEmpty()}" class="rl-starters">
-    <button type="button" class="rl-chip" onclick="askThis(this)">Worum geht es?</button>
-    <button type="button" class="rl-chip" onclick="askThis(this)">Was ist die Kernaussage?</button>
-    <button type="button" class="rl-chip" onclick="askThis(this)">Was spricht dagegen?</button>
+    <button th:each="f : ${meta}
+            ? ${ {'Was hängt zusammen?', 'Was sollte ich zuerst lesen?', 'Was wiederholt sich?'} }
+            : ${ {'Worum geht es?', 'Was ist die Kernaussage?', 'Was spricht dagegen?'} }"
+            type="button" class="rl-chip" onclick="askThis(this)" th:text="${f}">Frage</button>
   </div>
   <th:block th:each="b : ${talk}">
     <!-- Der Text sitzt direkt auf der Blase: Einrückung im Template wäre sonst in der Blase zu sehen,

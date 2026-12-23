@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 class ChatController {
 
+  private static final String REDIRECT = "redirect:";
+
   private final Chats chats;
   private final ReadingList list;
   private final ListModel pages;
@@ -42,6 +44,7 @@ class ChatController {
         items.findAllById(recent.stream().map(ChatMessage::getItemId).distinct().toList()).stream()
             .collect(Collectors.toMap(ReadLaterItem::getId, ChatController::name, (a, b) -> a));
     model.addAttribute("talks", TalkView.lines(recent, titles, clock));
+    model.addAttribute("metaCount", chats.count(null));
     model.addAttribute(ListModel.PANEL, "talks");
     return pages.fill(Place.from(null, null, null), model);
   }
@@ -70,21 +73,27 @@ class ChatController {
     if (!frage.isBlank()) {
       chats.answerLater(itemId, chats.ask(itemId, frage));
     }
-    return "redirect:" + ReadLaterRoutes.talk(itemId);
+    return REDIRECT + ReadLaterRoutes.talk(itemId);
   }
 
   @PostMapping(ReadLaterRoutes.LIST + "/{itemId:\\d+}/reden/loeschen")
   String clear(@PathVariable long itemId) {
     chats.clear(itemId);
-    return "redirect:" + ReadLaterRoutes.item(itemId);
+    return REDIRECT + ReadLaterRoutes.item(itemId);
+  }
+
+  static void bubbles(Model model, List<ChatMessage> messages, boolean meta) {
+    model.addAttribute("talk", TalkView.bubbles(messages));
+    model.addAttribute("talkWaiting", TalkView.waiting(messages));
+    model.addAttribute("meta", meta);
   }
 
   private void fillTalk(long itemId, Model model) {
+    bubbles(model, chats.history(itemId), false);
     ReadLaterItem entry = list.get(itemId);
-    List<ChatMessage> messages = chats.history(itemId);
     model.addAttribute("selected", ItemView.from(entry, clock, ReadLaterRoutes.item(itemId)));
-    model.addAttribute("talk", TalkView.bubbles(messages));
-    model.addAttribute("talkWaiting", TalkView.waiting(messages));
+    model.addAttribute(
+        "talkTitle", entry.getTitle() == null ? entry.getOpenUrl() : entry.getTitle());
     model.addAttribute("talkSummary", entry.getSummary());
   }
 
