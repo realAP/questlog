@@ -1,6 +1,7 @@
 #!/bin/sh
 if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 0; fi
 # Nur für Tests: tut so, als wäre es Claude Code.
+[ -n "$FAKE_ARGS_FILE" ] && printf '%s\n' "$*" > "$FAKE_ARGS_FILE"
 task=$(cat)
 # Übersetzen: jeder Absatz bekommt „DE:“ davor.
 case "$task" in

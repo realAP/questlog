@@ -32,6 +32,14 @@ const ALLOWED = [
   'Bash(node /opt/ki/tools/blocks.mjs:*)',
 ];
 const DENIED = ['WebFetch', 'WebSearch', 'Edit', 'Write', 'NotebookEdit'];
+/**
+ * Im Chat darf gesucht werden. Nicht abgerufen: Im Zusammenhang steht Artikeltext von fremden
+ * Seiten, und wer eine Adresse bestimmen darf, kann daran hängen, was er gerade weiß. Eine
+ * Suchanfrage landet bei der Suchmaschine, nicht bei dem, der den Artikel geschrieben hat.
+ */
+const CHAT_TOOLS = ['WebSearch'];
+/** Genug Züge zum Suchen, Lesen und Antworten – aber keine Endlosrecherche. */
+const CHAT_TURNS = 8;
 
 // Liegt nicht am Artikel: Dann soll Questlog später noch einmal fragen, statt aufzugeben.
 const AUTH = /not logged in|login|auth|credit|rate limit|overloaded|401|429|529/i;
@@ -75,10 +83,17 @@ function log(message) {
 }
 
 /** Ruft Claude Code ohne Oberfläche auf; die Aufgabe kommt über stdin. Ergebnis: Claudes Antworttext. */
-function runClaude(task, dir, tools) {
-  const args = ['-p', '--output-format', 'json', '--max-turns', tools.length ? '25' : '1'];
+function runClaude(task, dir, tools, turns = tools.length ? 25 : 1) {
+  const args = ['-p', '--output-format', 'json', '--max-turns', String(turns)];
   if (tools.length) args.push('--allowedTools', ...tools);
-  args.push('--disallowedTools', ...DENIED, ...(tools.length ? [] : ['Bash']));
+  // Was erlaubt ist, darf nicht gleichzeitig verboten sein – „verboten“ gewinnt sonst. Bash bleibt
+  // gesperrt, solange nicht ausdrücklich ein Bash-Aufruf erlaubt wurde.
+  const bash = tools.some((tool) => tool.startsWith('Bash'));
+  args.push(
+    '--disallowedTools',
+    ...DENIED.filter((tool) => !tools.includes(tool)),
+    ...(bash ? [] : ['Bash']),
+  );
   return new Promise((done, fail) => {
     const child = spawn(CLAUDE, args, { cwd: dir, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
@@ -295,7 +310,7 @@ export async function chat(context, messages) {
       '{{VERLAUF}}',
       () => verlauf,
     );
-    const { text: answer, cost } = await runClaude(task, dir, []);
+    const { text: answer, cost } = await runClaude(task, dir, CHAT_TOOLS, CHAT_TURNS);
     const m = answer.match(/<antwort>([\s\S]*?)<\/antwort>/);
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Antwort in der Antwort');

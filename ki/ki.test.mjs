@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { blocks, cut, list, parseRanges } from './tools/blocks.mjs';
 
@@ -30,6 +32,8 @@ test('Bereiche: sortiert, ohne Doppelte, außerhalb wird ignoriert', () => {
 
 test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async () => {
   process.env.CLAUDE_BIN = new URL('./fake-claude.sh', import.meta.url).pathname;
+  const argsFile = join(tmpdir(), `ki-args-${Date.now()}`);
+  process.env.FAKE_ARGS_FILE = argsFile;
   const { server } = await import(`./server.mjs?${Date.now()}`);
   await new Promise((r) => server.listen(0, r));
   const { port } = server.address();
@@ -136,6 +140,15 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
       body: JSON.stringify({ context: 'Artikel.', messages: [] }),
     });
     assert.equal(leer.status, 400);
+
+    // Im Chat darf gesucht, aber nicht abgerufen werden – sonst könnte ein manipulierter
+    // Artikel eine Adresse bestimmen und Inhalte der Sammlung daran hängen.
+    const args = readFileSync(argsFile, 'utf8');
+    assert.match(args, /--allowedTools WebSearch/);
+    assert.doesNotMatch(args, /--disallowedTools[^\n]*WebSearch/);
+    assert.match(args, /--disallowedTools[^\n]*WebFetch/);
+    assert.match(args, /--disallowedTools[^\n]*Bash/);
+    assert.match(args, /--max-turns 8/);
   } finally {
     server.close();
   }
