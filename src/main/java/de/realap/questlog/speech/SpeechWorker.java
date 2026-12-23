@@ -155,12 +155,22 @@ class SpeechWorker implements DisposableBean {
       if (task.succeeded()) {
         finish(job, task);
       } else if (task.failed()) {
+        // MOSS lässt einen Auftrag auch an sich selbst scheitern, oft Sekunden nach der Abgabe.
+        // Dann hilft ein zweiter Anlauf mit demselben Stück – begrenzt, weil jeder Geld kostet.
+        job.taskFailed(task.reason(), now().plus(properties.pause()), now());
+        boolean again = job.getAttempts() < properties.taskAttempts();
+        if (!again) {
+          job.stop(JobStatus.FAILED, task.reason(), now());
+        }
         LOG.warn(
-            "Vorlese-Auftrag {} ist bei MOSS fehlgeschlagen, {} Zeichen abgeschickt: {}",
+            "Vorlese-Auftrag {} ist bei MOSS fehlgeschlagen ({}. Anlauf von {}), "
+                + "{} Zeichen abgeschickt, {}: {}",
             job.getId(),
+            job.getAttempts(),
+            properties.taskAttempts(),
             parts(job).get(job.getPartIndex()).length(),
+            again ? "kommt noch einmal dran" : "aufgegeben",
             task.reason());
-        job.stop(JobStatus.FAILED, task.reason(), now());
         jobs.save(job);
       } else {
         later(job, task);
