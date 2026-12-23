@@ -53,6 +53,16 @@ class Chats {
     return messages.countByItemId(itemId);
   }
 
+  /** Über wie viele Artikel geredet wurde. */
+  long talks() {
+    return messages.countTalks();
+  }
+
+  /** Die jüngsten Beiträge über alle Artikel, für die Übersicht. */
+  List<ChatMessage> recent() {
+    return messages.findTop300ByOrderByAskedAtDescMessageIdDesc();
+  }
+
   /**
    * Eine Frage stellen. Sie wird sofort gespeichert, dazu ein leerer Platz für die Antwort.
    *

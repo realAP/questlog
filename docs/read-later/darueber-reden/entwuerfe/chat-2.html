@@ -166,16 +166,16 @@ body.e6 .cta { display: flex; }
 .cta svg { width: 19px; height: 19px; stroke-width: 2.3; }
 body.hit .row, body.hit .foot, body.hit .talk, body.hit .chips button, body.hit .cta, body.hit .talkbtn { outline: 1.5px dashed color-mix(in oklch, var(--p) 60%, transparent); outline-offset: 2px; }
 </style>
-<body class="e4">
+<body class="e6">
 <div class="wrap">
   <div class="ctl">
     <h1>Darüber reden</h1>
-    <p>Runde 2 (23.12.). Der Einstieg über zwei Ebenen — am Artikel und allgemein (#101). Der Chat selbst ist Fassung 3 aus Runde 1.</p>
+    <p>Runde 2 (23.12.). Der Einstieg über zwei Ebenen — am Artikel und allgemein (#101). Gewählt und eingebaut: <b>6</b>. Der Chat ist hier noch in Fassung 3 gezeigt; eingebaut sind die Blasen aus Runde 1.</p>
     <div class="vhead">Runde 2 · neu</div>
     <div class="vars">
-      <button class="var on" data-v="4"><b><i class="neu">Neu</i>4 Im Menü „Mehr“</b><span>„Gespräche · 3“ zwischen den anderen Menüpunkten. Nichts Neues in der Leiste.</span></button>
-      <button class="var" data-v="5"><b><i class="neu">Neu</i>5 Als vierte Ablage</b><span>Offen · Archiv · Gelesen · Gespräche, direkt über der Liste.</span></button>
-      <button class="var" data-v="6"><b><i class="neu">Neu</i>6 Eigener Punkt in der Leiste</b><span>Sprechblase oben rechts mit Zähler, plus ein freies Gespräch über alles.</span></button>
+      <button class="var on" data-v="4"><b><i class="alt">Alt</i>4 Im Menü „Mehr“</b><span>„Gespräche · 3“ zwischen den anderen Menüpunkten. Nichts Neues in der Leiste.</span></button>
+      <button class="var" data-v="5"><b><i class="alt">Alt</i>5 Als vierte Ablage</b><span>Offen · Archiv · Gelesen · Gespräche, direkt über der Liste.</span></button>
+      <button class="var" data-v="6"><b><i class="app">In der App</i>6 Eigener Punkt in der Leiste</b><span>Sprechblase oben rechts mit Zähler, plus ein freies Gespräch über alles.</span></button>
     </div>
     <div class="toggles">
       <button data-t="hit">Trefferflächen zeigen</button>
@@ -435,7 +435,7 @@ for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => {
 bauListe();
 bauGespraeche();
 leer(false);
-zeig('4');
+zeig('6');
 </script>
 </body>
 </html>

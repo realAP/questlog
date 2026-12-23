@@ -12,10 +12,16 @@ final class ReadLaterRoutes {
   static final String SHARE = LIST + "/teilen";
   static final String SPENDING = LIST + "/verbrauch";
   static final String BRIEFING = LIST + "/mappe";
+  static final String TALKS = LIST + "/gespraeche";
 
   private ReadLaterRoutes() {}
 
   static String item(long itemId) {
     return LIST + "/" + itemId;
+  }
+
+  /** Das Gespräch über einen Artikel. */
+  static String talk(long itemId) {
+    return item(itemId) + "/reden";
   }
 }

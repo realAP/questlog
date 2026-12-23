@@ -81,9 +81,37 @@
     <span class="rl-vi"><svg th:replace="~{fragments/icons :: doc('')}"></svg></span><b>Text</b></a>
   <div th:if="${voice.waiting()}" class="rl-tile rl-wait">
     <span class="rl-vi"><span class="rl-spin"></span></span><b>Text</b></div>
+  <!-- Dieselbe Sprechblase wie in der Leiste: beides führt zu einem Gespräch. -->
+  <a th:if="${voice.hasText()}" class="rl-tile" th:href="@{/read-later/{id}/reden(id=${tileItem})}">
+    <span class="rl-vi"><svg th:replace="~{fragments/icons :: chat('')}"></svg></span><b>Reden</b>
+    <small th:if="${tileTalks != null and tileTalks > 0}" th:text="|${tileTalks} Beiträge|">4 Beiträge</small></a>
   <a th:if="${hnUrl}" class="rl-tile" th:href="${hnUrl}" target="_blank" rel="noopener noreferrer" hx-boost="false">
-    <span class="rl-vi"><svg th:replace="~{fragments/icons :: chat('')}"></svg></span><b>Diskussion</b></a>
+    <span class="rl-vi"><svg th:replace="~{fragments/icons :: external('')}"></svg></span><b>Diskussion</b></a>
   <th:block th:if="${oob}"><div th:replace="~{readlater/fragments :: langs}"></div></th:block>
+</div>
+
+<!-- Der Verlauf eines Gesprächs. Solange eine Antwort aussteht, fragt er alle 3 s nach;
+     getauscht wird nur er selbst, damit das Eingabefeld unberührt bleibt. -->
+<div th:fragment="talk" id="rl-talk" class="rl-talk" hx-swap="outerHTML"
+     th:attr="hx-get=${talkWaiting} ? @{/read-later/{id}/reden/verlauf(id=${selected.itemId})} : null,
+              hx-trigger=${talkWaiting} ? 'every 3s' : null">
+  <p th:if="${talk.isEmpty()}" class="rl-tempty">
+    Noch nichts gefragt. Claude kennt den Artikel, deine Tags und die Kurzfassung.</p>
+  <div th:if="${talk.isEmpty()}" class="rl-starters">
+    <button type="button" class="rl-chip" onclick="askThis(this)">Worum geht es?</button>
+    <button type="button" class="rl-chip" onclick="askThis(this)">Was ist die Kernaussage?</button>
+    <button type="button" class="rl-chip" onclick="askThis(this)">Was spricht dagegen?</button>
+  </div>
+  <th:block th:each="b : ${talk}">
+    <!-- Der Text sitzt direkt auf der Blase: Einrückung im Template wäre sonst in der Blase zu sehen,
+         weil Zeilenumbrüche aus der Antwort erhalten bleiben (white-space: pre-wrap). -->
+    <div th:if="${b.waiting()}" class="rl-bub rl-theirs"><span class="rl-tdots"
+         aria-label="Claude denkt nach"><i></i><i></i><i></i></span></div>
+    <div th:if="${b.failed()}" class="rl-bub rl-theirs rl-tbad"
+         th:text="'Keine Antwort — der Container ist gerade nicht erreichbar.'">Fehler</div>
+    <div th:unless="${b.waiting() or b.failed()}" class="rl-bub"
+         th:classappend="${b.mine()} ? 'rl-mine' : 'rl-theirs'" th:text="${b.text()}">Text</div>
+  </th:block>
 </div>
 
 <!-- Fassungen im Player: die gewählte gefüllt, eine noch nicht erzeugte gestrichelt mit + (#91) -->

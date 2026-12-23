@@ -33,6 +33,8 @@ class ReadLaterPagesTest {
   private static final String LIST = "/read-later";
   private static final String READ = "/gelesen";
   private static final String PROMPT = LIST + "/prompt";
+  private static final String TALKS = LIST + "/gespraeche";
+  private static final String TALK = "/reden";
 
   @Autowired private MockMvc mvc;
   @Autowired private SavedLinks links;
@@ -50,6 +52,34 @@ class ReadLaterPagesTest {
             .item()
             .getId();
     item = LIST + "/" + itemId;
+  }
+
+  @Test
+  void theQuestionLandsInTheTalkAndTheOverviewFindsItAgain() throws Exception {
+    mvc.perform(get(TALKS))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Öffne einen Artikel")));
+
+    mvc.perform(post(item + TALK).param("frage", "Lohnt sich das?").with(csrf()))
+        .andExpect(redirectedUrl(item + TALK));
+
+    mvc.perform(get(item + TALK))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Lohnt sich das?")))
+        .andExpect(content().string(containsString("rl-bub rl-mine")));
+
+    // Auf dem Handy führt nur die Übersicht zurück in ein altes Gespräch.
+    mvc.perform(get(TALKS))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Queue zurück nach Postgres")))
+        // Was im Vorschautext steht, hängt davon ab, wie weit der Hintergrund ist –
+        // geprüft wird, dass das Gespräch überhaupt wiederzufinden ist.
+        .andExpect(content().string(containsString("1 Gespräch")))
+        .andExpect(content().string(containsString(item + TALK)));
+
+    mvc.perform(post(item + TALK + "/loeschen").with(csrf())).andExpect(redirectedUrl(item));
+    // Der Titel steht links weiter in der Liste – die Übersicht selbst ist wieder leer.
+    mvc.perform(get(TALKS)).andExpect(content().string(containsString("Noch keins.")));
   }
 
   @Test

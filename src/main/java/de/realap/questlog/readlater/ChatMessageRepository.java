@@ -2,6 +2,7 @@ package de.realap.questlog.readlater;
 
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /** Die Beiträge eines Gesprächs, ältester zuerst. */
 interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
@@ -11,4 +12,14 @@ interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
   long countByItemId(long itemId);
 
   void deleteByItemId(long itemId);
+
+  /**
+   * Die jüngsten Beiträge über alle Artikel, zum Bauen der Übersicht. Der Deckel hält die Abfrage
+   * klein; wer mehr Gespräche hat, als hier hineinpassen, findet die alten über den Artikel.
+   */
+  List<ChatMessage> findTop300ByOrderByAskedAtDescMessageIdDesc();
+
+  /** Über wie viele Artikel geredet wurde – der Zähler an der Sprechblase. */
+  @Query("select count(distinct m.itemId) from ChatMessage m")
+  long countTalks();
 }
