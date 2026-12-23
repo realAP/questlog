@@ -1,9 +1,22 @@
 #!/bin/sh
 if [ -n "$FAKE_LOGGED_OUT" ]; then printf '%s' '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 0; fi
 # Nur für Tests: tut so, als wäre es Claude Code.
+[ -n "$FAKE_ARGS_FILE" ] && printf '%s\n' "$*" > "$FAKE_ARGS_FILE"
 task=$(cat)
 # Übersetzen: jeder Absatz bekommt „DE:“ davor.
 case "$task" in
+  *'<gespraech>'*)
+    # Chat: die letzte Frage kommt umgedreht zurück, damit der Test sie wiedererkennt.
+    body=$(printf '%s' "$task" | sed -n '/<gespraech>/,/<\/gespraech>/p' | grep '^Leser: ' | tail -1 | sed 's/^Leser: //')
+    # Mit stream-json tut er so, als suchte er, und lässt sich dabei kurz Zeit – so kann ein Test
+    # nachsehen, was /chat/live während des Laufs meldet.
+    case "$*" in
+      *stream-json*)
+        printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"WebSearch","input":{"query":"Kafka Grenzen"}}]}}'
+        sleep "${FAKE_SEARCH_SECONDS:-1}";;
+    esac
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<antwort>\nDazu: "+process.argv[1]+"\n</antwort>"})+"\n")' "$body"
+    exit 0;;
   *'Fasse den Artikel'*)
     # Zusammenfassen: der erste Satz des Artikels muss reichen.
     body=$(printf '%s' "$task" | sed -n '/<artikel>/,/<\/artikel>/p' | sed '1d;$d' | grep -v '^$' | head -1)

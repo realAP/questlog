@@ -23,6 +23,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param requestTimeout Zeitlimit bis zur Antwort auf einen API-Aufruf
  * @param stallTimeout so lange darf ein Download ohne neue Daten hängen
  * @param sendAttempts Versuche, einen Auftrag abzuschicken, solange er sicher nicht ankam
+ * @param taskAttempts Anläufe je Stück, wenn MOSS den Auftrag selbst scheitern lässt
  * @param downloadAttempts Versuche je Download, jeweils dort fortgesetzt, wo er abbrach
  * @param pause Wartezeit zwischen zwei Versuchen
  */
@@ -40,6 +41,7 @@ record SpeechProperties(
     @DefaultValue("60s") Duration requestTimeout,
     @DefaultValue("30s") Duration stallTimeout,
     @DefaultValue("5") int sendAttempts,
+    @DefaultValue("3") int taskAttempts,
     @DefaultValue("10") int downloadAttempts,
     @DefaultValue("5s") Duration pause) {
 

@@ -23,7 +23,8 @@ import org.springframework.test.context.DynamicPropertySource;
 /** Aufträge von der Abgabe bis zur fertigen Datei, gegen einen MOSS-Stub und echte PostgreSQL. */
 @SpringBootTest
 @Import(PostgresContainerConfig.class)
-@SuppressWarnings("PMD.AvoidDuplicateLiterals") // Jeder Test schreibt seine Stub-Antwort selbst.
+// Jeder Test schreibt seine Stub-Antwort selbst, und jeder Weg durch MOSS braucht seinen eigenen.
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 class SpeechTest {
 
   private static final byte[] MP3 = {'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0, 1, 2, 3};
@@ -88,6 +89,61 @@ class SpeechTest {
         .get()
         .satisfies(p -> assertThat(Files.readAllBytes(p)).isEqualTo(MP3));
     assertThat(speech.audio(jobId).orElseThrow().getFileName().toString()).endsWith(".mp3");
+  }
+
+  @Test
+  void whenMossFailsAtItselfTheSamePieceGoesOutAgain() throws IOException, InterruptedException {
+    String failed =
+        "{\"id\":\"f1\",\"status\":\"FAILED\","
+            + "\"error\":{\"error_code\":14001,\"error_msg\":\"model request failed\"}}";
+    stub.answer(
+            "/v1/audio/speech",
+            json(200, "{\"id\":\"f1\",\"status\":\"PENDING\",\"retry_after\":0}"))
+        .answer(
+            "/v1/audio/tasks/f1",
+            json(200, failed),
+            json(
+                200,
+                "{\"id\":\"f1\",\"status\":\"SUCCESS\",\"usage\":{\"input_characters\":11},"
+                    + "\"url\":\""
+                    + stub.url("/files/f1")
+                    + "\"}"))
+        .answer("/files/f1", file(MP3, Integer.MAX_VALUE));
+
+    final long before = stub.posts();
+    long jobId = speech.request("Guten Abend", Language.GERMAN);
+    worker.advance(); // abschicken
+    worker.advance(); // MOSS meldet: gescheitert – zurück in die Schlange
+    assertThat(speech.job(jobId)).get().extracting(Speech.Job::status).isEqualTo(JobStatus.QUEUED);
+    worker.advance(); // dasselbe Stück noch einmal abschicken
+    worker.advance(); // diesmal fertig
+
+    assertThat(speech.job(jobId).orElseThrow().status()).isEqualTo(JobStatus.READY);
+    // Zweimal abgeschickt: der erste Anlauf und der zweite.
+    assertThat(stub.posts() - before).isEqualTo(2);
+  }
+
+  @Test
+  void whatKeepsFailingIsGivenUpOn() throws IOException, InterruptedException {
+    stub.answer(
+            "/v1/audio/speech",
+            json(200, "{\"id\":\"f2\",\"status\":\"PENDING\",\"retry_after\":0}"))
+        .answer(
+            "/v1/audio/tasks/f2",
+            json(
+                200,
+                "{\"id\":\"f2\",\"status\":\"FAILED\","
+                    + "\"error\":{\"error_msg\":\"model request failed\"}}"));
+
+    final long before = stub.posts();
+    long jobId = speech.request("Immer kaputt", Language.GERMAN);
+    for (int i = 0; i < 8; i++) {
+      worker.advance();
+    }
+
+    assertThat(speech.job(jobId).orElseThrow().status()).isEqualTo(JobStatus.FAILED);
+    // Drei Anläufe, dann Schluss – sonst liefe es endlos gegen eine Schnittstelle, die Geld kostet.
+    assertThat(stub.posts() - before).isEqualTo(3);
   }
 
   @Test

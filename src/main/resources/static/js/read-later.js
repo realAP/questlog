@@ -509,3 +509,19 @@
     }));
   });
 })();
+
+/** Der Verlauf steht unten: Das Neueste soll zu sehen sein, ohne zu scrollen. */
+function talkToEnd() {
+  const flow = document.querySelector('.rl-tflow');
+  if (flow) flow.scrollTop = flow.scrollHeight;
+}
+document.addEventListener('DOMContentLoaded', talkToEnd);
+document.body.addEventListener('htmx:afterSwap', talkToEnd);
+
+/** Startfrage antippen: Text ins Feld und abschicken. Kein Alpine nötig, das Formular steht da. */
+function askThis(button) {
+  const form = document.querySelector('.rl-ask');
+  if (!form) return;
+  form.querySelector('textarea').value = button.textContent.trim();
+  form.requestSubmit();
+}

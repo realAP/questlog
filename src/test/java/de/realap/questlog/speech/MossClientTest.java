@@ -40,6 +40,7 @@ class MossClientTest {
         Duration.ofSeconds(5),
         Duration.ofMillis(300),
         3,
+        3,
         4,
         Duration.ofMillis(1));
   }

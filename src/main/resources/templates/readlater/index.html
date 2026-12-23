@@ -16,9 +16,15 @@
         <svg th:replace="~{fragments/icons :: back('')}"></svg>Questlog</a>
       <a th:unless="${openList}" class="rl-nav" th:href="@{/read-later}">
         <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
-      <a th:if="${openList}" class="rl-nav rl-menu" th:href="@{/read-later/mehr}"
-         aria-label="Mehr" title="Mehr">
-        <svg th:replace="~{fragments/icons :: dots('')}"></svg></a>
+      <span th:if="${openList}" class="rl-navs">
+        <a class="rl-nav rl-talks" th:href="@{/read-later/gespraeche}"
+           aria-label="Gespräche" title="Gespräche">
+          <svg th:replace="~{fragments/icons :: chat('')}"></svg>
+          <b th:if="${talkCount > 0}" th:text="${talkCount}">3</b></a>
+        <a class="rl-nav rl-menu" th:href="@{/read-later/mehr}"
+           aria-label="Mehr" title="Mehr">
+          <svg th:replace="~{fragments/icons :: dots('')}"></svg></a>
+      </span>
     </div>
     <h1 class="rl-h1" th:text="${shelfTitle}">Read Later</h1>
     <p id="rl-count" class="rl-count" th:text="${countText}">9 ungelesen</p>
@@ -126,7 +132,7 @@
             <svg th:replace="~{fragments/icons :: external('')}"></svg>Öffnen</a>
         </div>
         <p th:if="${it.read}" class="rl-readnote"><svg th:replace="~{fragments/icons :: check('')}"></svg>Gelesen</p>
-        <th:block th:with="tileItem=${it.itemId}, tileTitle=${it.title}, hnUrl=${it.hnUrl}">
+        <th:block th:with="tileItem=${it.itemId}, tileTitle=${it.title}, hnUrl=${it.hnUrl}, tileTalks=${itemTalks}">
           <div th:replace="~{readlater/fragments :: tiles}"></div>
         </th:block>
         <!-- Rettungsweg, wenn sich der Artikel nicht holen lässt: Rohtext rein, die KI putzt ihn.
@@ -278,6 +284,65 @@
           <svg th:replace="~{fragments/icons :: trash('')}"></svg>Löschen
         </button>
       </form>
+    </div>
+
+    <!-- Darüber reden: Blasen, Frage unten. Der Verlauf frischt sich selbst auf (#98).
+         Ohne Artikel ist es das übergeordnete Gespräch über die ganze Sammlung (#100). -->
+    <div th:if="${panel == 'chat'}" class="rl-panel rl-chat" data-label="Darüber reden"
+         th:with="ziel=${meta} ? @{/read-later/reden} : @{/read-later/{id}/reden(id=${selected.itemId})}">
+      <div class="rl-bar">
+        <a class="rl-nav" th:href="${meta} ? @{/read-later/gespraeche} : @{/read-later/{id}(id=${selected.itemId})}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>
+          <th:block th:text="${meta} ? 'Gespräche' : 'Artikel'">Artikel</th:block></a>
+        <form method="post" th:action="@{${ziel} + '/loeschen'}">
+          <button type="submit" class="rl-nav" aria-label="Gespräch löschen" title="Gespräch löschen">
+            <svg th:replace="~{fragments/icons :: trash('')}"></svg></button>
+        </form>
+      </div>
+      <div class="rl-thead" x-data="{ mehr: false }">
+        <b th:text="${talkTitle}">Titel</b>
+        <p th:if="${meta}" class="rl-tsum" th:text="${metaLine}">14 offen · 4 gelesen</p>
+        <p th:if="${talkSummary}" class="rl-tsum" x-show="mehr" x-cloak th:text="${talkSummary}">Kurzfassung</p>
+        <button th:if="${talkSummary}" type="button" class="rl-tmore" @click="mehr = !mehr"
+                x-text="mehr ? 'Kurzfassung ausblenden' : 'Kurzfassung zeigen'">Kurzfassung zeigen</button>
+      </div>
+      <div class="rl-tflow">
+        <div th:replace="~{readlater/fragments :: talk}"></div>
+      </div>
+      <form class="rl-ask" method="post" th:action="${ziel}">
+        <textarea name="frage" rows="1" maxlength="2000"
+                  th:placeholder="${meta} ? 'Über alles fragen …' : 'Frag etwas zum Artikel …'"
+                  x-data @keydown.enter.prevent="$el.value.trim() &amp;&amp; $el.form.requestSubmit()"></textarea>
+        <button type="submit" class="rl-send" aria-label="Abschicken">
+          <svg th:replace="~{fragments/icons :: next('')}"></svg></button>
+      </form>
+    </div>
+
+    <!-- Alle Gespräche an einem Ort (#101) -->
+    <div th:if="${panel == 'talks'}" class="rl-panel" data-label="Gespräche">
+      <div class="rl-bar rl-phone-only">
+        <a class="rl-nav" th:href="@{/read-later}">
+          <svg th:replace="~{fragments/icons :: back('')}"></svg>Read Later</a>
+      </div>
+      <div class="rl-scroll">
+        <h2 class="rl-h1">Gespräche</h2>
+        <p th:unless="${talks.isEmpty()}" class="rl-count"
+           th:text="|${talks.size()} ${talks.size() == 1 ? 'Gespräch' : 'Gespräche'} zu Artikeln|">3 Gespräche</p>
+        <a class="rl-btn rl-primary mt-4" th:href="@{/read-later/reden}">
+          <svg th:replace="~{fragments/icons :: chat('')}"></svg>Über alles reden<th:block
+            th:if="${metaCount > 0}" th:text="| · ${metaCount} Beiträge|"></th:block></a>
+        <p class="rl-q15 mt-2">Über die ganze Sammlung statt über einen Artikel: was zusammenhängt,
+          was sich wiederholt, was du zuerst lesen solltest.</p>
+        <p th:if="${talks.isEmpty()}" class="rl-tempty mt-4">
+          Zu einzelnen Artikeln ist noch nichts besprochen. Öffne einen und tippe auf „Reden“.</p>
+        <div th:unless="${talks.isEmpty()}" class="rl-tlist mt-4">
+          <a th:each="t : ${talks}" class="rl-trow" th:href="${t.href()}">
+            <b th:text="${t.title()}">Titel</b>
+            <span class="rl-tlast" th:text="${t.last()}">Letzter Beitrag</span>
+            <small th:text="|${t.when()} · ${t.count()} ${t.count() == 1 ? 'Beitrag' : 'Beiträge'}|">vor 2 Std. · 5 Beiträge</small>
+          </a>
+        </div>
+      </div>
     </div>
 
     <!-- Leseansicht: der herausgezogene Text, so wie er vorgelesen wird -->
