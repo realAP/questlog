@@ -24,14 +24,21 @@ class ChatController {
   private final ReadingList list;
   private final ListModel pages;
   private final ReadLaterItemRepository items;
+  private final ChatPartner partner;
   private final Clock clock;
 
   ChatController(
-      Chats chats, ReadingList list, ListModel pages, ReadLaterItemRepository items, Clock clock) {
+      Chats chats,
+      ReadingList list,
+      ListModel pages,
+      ReadLaterItemRepository items,
+      ChatPartner partner,
+      Clock clock) {
     this.chats = chats;
     this.list = list;
     this.pages = pages;
     this.items = items;
+    this.partner = partner;
     this.clock = clock;
   }
 
@@ -82,14 +89,17 @@ class ChatController {
     return REDIRECT + ReadLaterRoutes.item(itemId);
   }
 
-  static void bubbles(Model model, List<ChatMessage> messages, boolean meta) {
+  static void bubbles(Model model, List<ChatMessage> messages, boolean meta, ChatPartner partner) {
+    boolean waiting = TalkView.waiting(messages);
     model.addAttribute("talk", TalkView.bubbles(messages));
-    model.addAttribute("talkWaiting", TalkView.waiting(messages));
+    model.addAttribute("talkWaiting", waiting);
+    // Nur nachfragen, solange wirklich jemand wartet – sonst eine Anfrage je Seitenaufruf umsonst.
+    model.addAttribute("talkSearching", waiting ? partner.searching() : null);
     model.addAttribute("meta", meta);
   }
 
   private void fillTalk(long itemId, Model model) {
-    bubbles(model, chats.history(itemId), false);
+    bubbles(model, chats.history(itemId), false, partner);
     ReadLaterItem entry = list.get(itemId);
     model.addAttribute("selected", ItemView.from(entry, clock, ReadLaterRoutes.item(itemId)));
     model.addAttribute(

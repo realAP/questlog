@@ -8,7 +8,14 @@ case "$task" in
   *'<gespraech>'*)
     # Chat: die letzte Frage kommt umgedreht zurück, damit der Test sie wiedererkennt.
     body=$(printf '%s' "$task" | sed -n '/<gespraech>/,/<\/gespraech>/p' | grep '^Leser: ' | tail -1 | sed 's/^Leser: //')
-    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<antwort>\nDazu: "+process.argv[1]+"\n</antwort>"}))' "$body"
+    # Mit stream-json tut er so, als suchte er, und lässt sich dabei kurz Zeit – so kann ein Test
+    # nachsehen, was /chat/live während des Laufs meldet.
+    case "$*" in
+      *stream-json*)
+        printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"WebSearch","input":{"query":"Kafka Grenzen"}}]}}'
+        sleep "${FAKE_SEARCH_SECONDS:-1}";;
+    esac
+    node -e 'process.stdout.write(JSON.stringify({type:"result",is_error:false,result:"<antwort>\nDazu: "+process.argv[1]+"\n</antwort>"})+"\n")' "$body"
     exit 0;;
   *'Fasse den Artikel'*)
     # Zusammenfassen: der erste Satz des Artikels muss reichen.

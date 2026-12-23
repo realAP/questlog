@@ -83,8 +83,11 @@ function log(message) {
 }
 
 /** Ruft Claude Code ohne Oberfläche auf; die Aufgabe kommt über stdin. Ergebnis: Claudes Antworttext. */
-function runClaude(task, dir, tools, turns = tools.length ? 25 : 1) {
-  const args = ['-p', '--output-format', 'json', '--max-turns', String(turns)];
+function runClaude(task, dir, tools, turns = tools.length ? 25 : 1, onTool = null) {
+  // Mit Horcher Zeile für Zeile (stream-json), damit man schon während des Laufs sieht, womit
+  // Claude sich gerade beschäftigt. Ohne Horcher bleibt es beim einen Brocken am Ende.
+  const format = onTool ? ['stream-json', '--verbose'] : ['json'];
+  const args = ['-p', '--output-format', ...format, '--max-turns', String(turns)];
   if (tools.length) args.push('--allowedTools', ...tools);
   // Was erlaubt ist, darf nicht gleichzeitig verboten sein – „verboten“ gewinnt sonst. Bash bleibt
   // gesperrt, solange nicht ausdrücklich ein Bash-Aufruf erlaubt wurde.
@@ -98,7 +101,29 @@ function runClaude(task, dir, tools, turns = tools.length ? 25 : 1) {
     const child = spawn(CLAUDE, args, { cwd: dir, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
-    child.stdout.on('data', (d) => (out += d));
+    // Beim Mitlesen steht das Ergebnis in der letzten Zeile, nicht in der ganzen Ausgabe.
+    let streamed = null;
+    let rest = '';
+    child.stdout.on('data', (d) => {
+      out += d;
+      if (!onTool) return;
+      rest += d;
+      const lines = rest.split('\n');
+      rest = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        let event;
+        try {
+          event = JSON.parse(line);
+        } catch {
+          continue; // Halbe Zeile oder Geplapper: überspringen, das Ergebnis kommt noch.
+        }
+        if (event.type === 'result') streamed = event;
+        if (event.type === 'assistant')
+          for (const block of event.message?.content ?? [])
+            if (block.type === 'tool_use') onTool(block.name, block.input);
+      }
+    });
     child.stderr.on('data', (d) => (err += d));
     child.stdin.end(task);
     const timer = setTimeout(() => child.kill('SIGKILL'), TIMEOUT_MS);
@@ -113,7 +138,7 @@ function runClaude(task, dir, tools, turns = tools.length ? 25 : 1) {
         return fail(e);
       }
       try {
-        const wrapper = JSON.parse(out);
+        const wrapper = streamed ?? JSON.parse(out);
         // Was der Durchlauf gekostet hat: Runden, Dauer, Dollar. Steht so in Claudes Antwort.
         log(
           `claude fertig: ${wrapper.num_turns ?? '?'} Runden, ` +
@@ -299,6 +324,13 @@ export async function checkLogin(fetchJson = fetch) {
  * Antwortet auf eine Frage zu einem Artikel. Ohne Sitzung: Die App besitzt das Gespräch und
  * schickt es jedes Mal mit, hier bleibt nichts liegen.
  */
+/**
+ * Wonach gerade gesucht wird, oder null. Eine einzige Veränderliche reicht, weil die Chat-Spur
+ * immer nur ein Gespräch gleichzeitig bedient.
+ * ponytail: eine Suche gleichzeitig; bei mehreren Spuren müsste das je Auftrag stehen.
+ */
+let searching = null;
+
 export async function chat(context, messages) {
   const dir = mkdtempSync(join(tmpdir(), 'ki-'));
   const verlauf = messages
@@ -310,13 +342,24 @@ export async function chat(context, messages) {
       '{{VERLAUF}}',
       () => verlauf,
     );
-    const { text: answer, cost } = await runClaude(task, dir, CHAT_TOOLS, CHAT_TURNS);
+    const { text: answer, cost } = await runClaude(
+      task,
+      dir,
+      CHAT_TOOLS,
+      CHAT_TURNS,
+      (tool, input) => {
+        if (tool !== 'WebSearch') return;
+        searching = String(input?.query ?? '').slice(0, 120);
+        log(`chat sucht: ${searching}`);
+      },
+    );
     const m = answer.match(/<antwort>([\s\S]*?)<\/antwort>/);
     const result = (m ? m[1] : '').trim();
     if (!result) throw new Error('Keine Antwort in der Antwort');
     log(`chat beantwortet: ${result.length} Zeichen, ${cost.toFixed(4)} USD`);
     return { text: result, cost };
   } finally {
+    searching = null;
     rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -324,6 +367,10 @@ export async function chat(context, messages) {
 export const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { status: 'up' });
   // Der Standard-Prompt, damit die App ihn zeigen und zu ihm zurückkehren kann.
+  // Wonach gerade gesucht wird. Die App fragt das beim Nachladen des Verlaufs ab, damit im
+  // Gespräch steht, womit Claude sich beschäftigt, statt nur „denkt nach“.
+  if (req.method === 'GET' && req.url === '/chat/live')
+    return reply(res, 200, { query: searching });
   if (req.method === 'GET' && req.url === '/summarize/prompt')
     return reply(res, 200, { prompt: SUMMARIZE, version: promptId(SUMMARIZE) });
   if (req.method !== 'POST' || !['/extract', '/translate', '/clean', '/summarize', '/chat'].includes(req.url)) return reply(res, 404, { error: 'unbekannt' });

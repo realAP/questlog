@@ -36,6 +36,14 @@ interface ChatPartner {
    */
   Answer answer(String context, List<Turn> conversation);
 
+  /**
+   * Wonach gerade gesucht wird, oder {@code null}. Nur zum Anzeigen, während die Antwort unterwegs
+   * ist – wer nichts darüber weiß, sagt nichts.
+   */
+  default String searching() {
+    return null;
+  }
+
   /** Auf diese Frage kam keine Antwort. */
   final class Failed extends RuntimeException {
 

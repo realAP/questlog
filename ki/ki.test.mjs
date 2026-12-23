@@ -141,6 +141,21 @@ test('Server: Auftrag mit falschem Claude endet beim wörtlichen Text', async ()
     });
     assert.equal(leer.status, 400);
 
+    // Während gesucht wird, sagt /chat/live wonach – sonst steht im Gespräch nur „denkt nach“.
+    const läuft = fetch(`http://localhost:${port}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ context: 'Artikel.', messages: [{ role: 'leser', text: 'Und?' }] }),
+    });
+    let live = {};
+    for (let i = 0; i < 20 && !live.query; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      live = await (await fetch(`http://localhost:${port}/chat/live`)).json();
+    }
+    assert.equal(live.query, 'Kafka Grenzen');
+    await läuft;
+    // Danach ist nichts mehr unterwegs.
+    assert.equal((await (await fetch(`http://localhost:${port}/chat/live`)).json()).query, null);
+
     // Im Chat darf gesucht, aber nicht abgerufen werden – sonst könnte ein manipulierter
     // Artikel eine Adresse bestimmen und Inhalte der Sammlung daran hängen.
     const args = readFileSync(argsFile, 'utf8');

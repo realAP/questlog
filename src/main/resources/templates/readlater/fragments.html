@@ -109,8 +109,13 @@
   <th:block th:each="b : ${talk}">
     <!-- Der Text sitzt direkt auf der Blase: Einrückung im Template wäre sonst in der Blase zu sehen,
          weil Zeilenumbrüche aus der Antwort erhalten bleiben (white-space: pre-wrap). -->
-    <div th:if="${b.waiting()}" class="rl-bub rl-theirs"><span class="rl-tdots"
-         aria-label="Claude denkt nach"><i></i><i></i><i></i></span></div>
+    <div th:if="${b.waiting()}" class="rl-bub rl-theirs rl-bwait">
+      <span class="rl-tdots" aria-label="Claude denkt nach"><i></i><i></i><i></i></span>
+      <!-- Sucht er gerade, steht hier wonach – sonst sieht man einer Minute Warten nicht an,
+           ob überhaupt etwas passiert. -->
+      <span th:if="${talkSearching}" class="rl-tsearch"
+            th:text="'sucht nach „' + ${talkSearching} + '“'">sucht</span>
+    </div>
     <div th:if="${b.failed()}" class="rl-bub rl-theirs rl-tbad"
          th:text="'Keine Antwort — der Container ist gerade nicht erreichbar.'">Fehler</div>
     <div th:unless="${b.waiting() or b.failed()}" class="rl-bub"

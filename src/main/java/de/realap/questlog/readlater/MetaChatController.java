@@ -19,11 +19,13 @@ class MetaChatController {
   private final Chats chats;
   private final ChatContext context;
   private final ListModel pages;
+  private final ChatPartner partner;
 
-  MetaChatController(Chats chats, ChatContext context, ListModel pages) {
+  MetaChatController(Chats chats, ChatContext context, ListModel pages, ChatPartner partner) {
     this.chats = chats;
     this.context = context;
     this.pages = pages;
+    this.partner = partner;
   }
 
   /** Das übergeordnete Gespräch: nicht über einen Artikel, sondern über die ganze Sammlung. */
@@ -55,7 +57,7 @@ class MetaChatController {
   }
 
   private void fill(Model model) {
-    ChatController.bubbles(model, chats.history(null), true);
+    ChatController.bubbles(model, chats.history(null), true, partner);
     model.addAttribute("talkTitle", "Über alles reden");
     model.addAttribute("talkSummary", null);
     model.addAttribute("metaLine", context.line());

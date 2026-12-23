@@ -173,6 +173,20 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
     return new ChatPartner.Answer(answer.text().strip(), dollars(answer.cost()));
   }
 
+  /** Wonach der Container gerade sucht. */
+  record Live(String query) {}
+
+  @Override
+  public String searching() {
+    try {
+      Live live = client.get().uri("/chat/live").retrieve().body(Live.class);
+      return live == null || live.query() == null || live.query().isBlank() ? null : live.query();
+    } catch (RestClientException e) {
+      // Nur Beiwerk: Wenn der Container schweigt, steht im Gespräch eben weiter „denkt nach“.
+      return null;
+    }
+  }
+
   /** Die Prompt-Fassung des Containers, zum Anzeigen. */
   record Standard(String prompt, String version) {}
 
