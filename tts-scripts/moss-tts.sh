@@ -9,11 +9,12 @@
 #
 # Überschreibbar per Umgebungsvariable, z.B.:
 #   VOICE_ID=... MODEL=moss-tts-2.0-flash-preview LANGUAGE=English ./moss-tts.sh text.txt
+#   ASYNC=1 ./moss-tts.sh text.txt        -> Pro doch asynchron (Standard: Pro direkt, Rest asynchron)
 #   YES=1 ./moss-tts.sh text.txt          -> ohne Kosten-Rückfrage
 #   MP3=0 ./moss-tts.sh text.txt          -> WAV so lassen, wie die API sie liefert
 #   KEEP_WAV=1 ./moss-tts.sh text.txt     -> MP3 erzeugen, WAV zusätzlich behalten
 #
-# Bricht ein Lauf nach dem Bezahlen ab (Netz, Strg+C), einfach dasselbe nochmal starten:
+# Nur asynchron: Bricht ein Lauf nach dem Bezahlen ab (Netz, Strg+C), einfach dasselbe nochmal starten:
 # das Skript merkt sich den Auftrag (.text.txt.moss-task) und holt ihn ohne neue Kosten ab.
 #
 # ============================================================================
@@ -35,8 +36,11 @@
 #
 # 2) API behaviour (POST /v1/audio/speech):
 #    - Synchronous call for long text (~14k chars) takes >100 s -> CDN returns HTTP 524,
-#      BUT the request is still billed (credits lost, no task id to recover). => always async:
+#      BUT the request is still billed (credits lost, no task id to recover). => async where possible:
 #      async=true + delivery_method=url, then poll GET /v1/audio/tasks/{id}, then download url.
+#    - Exception moss-tts-2.0-pro-preview: the model page lists "Async task API: —". Async worked on
+#      2026-12-19, but on 2026-12-31 the task was accepted and then FAILED (error_code 14001), while
+#      flash async succeeded with the same text. => pro runs synchronously; keep its texts short.
 #    - Async result ignored response_format=mp3 and returned WAV (48 kHz, stereo, 16 bit,
 #      ~11.5 MB/min). Docs: for async the task result's response_format is authoritative.
 #      => detect format from file magic bytes, then convert WAV -> MP3 (mono) with ffmpeg.
@@ -67,6 +71,11 @@ API_BASE="https://api.mosi.cn/v1"
 EUR_PER_CNY="${EUR_PER_CNY:-0.14}"   # Wechselkurs, bei Bedarf anpassen
 MP3_BITRATE="${MP3_BITRATE:-64k}"   # WAV wird danach in MP3 (Mono) umgewandelt; MP3=0 schaltet das ab
 KEEP_WAV="${KEEP_WAV:-0}"           # 1 = Original-WAV nach dem Umwandeln behalten
+case "$MODEL" in                    # Pro kann laut Modellseite kein async
+  moss-tts-2.0-pro-preview*) ASYNC="${ASYNC:-0}" ;;
+  *)                         ASYNC="${ASYNC:-1}" ;;
+esac
+SYNC_WARN_CHARS=6000                # direkt: ab hier droht der CDN-Abbruch nach ~100 s (HTTP 524)
 LOG_FILE="${LOG_FILE:-$(cd "$(dirname "$0")" && pwd)/moss-tts.log}"
 # ----------------------------------------------------------------------------
 
@@ -130,7 +139,7 @@ api_call() {
 # Fehlermeldung der API lesbar ausgeben
 api_error() {
   local status="$1" msg
-  msg=$(jq -r '.error | "\(.code // .type): \(.message)"' "$tmp" 2>/dev/null) || msg=$(head -c 500 "$tmp")
+  msg=$(jq -r '.error | "\(.code // .error_code // .type): \(.message // .error_msg)\(if .internal_error_msg then " / \(.internal_error_msg)" else "" end)"' "$tmp" 2>/dev/null) || msg=$(head -c 500 "$tmp")
   trace=$(jq -r '.trace_id // empty' "$tmp" 2>/dev/null || true)
   die "HTTP $status – $msg${trace:+ (trace_id $trace – für den MOSS-Support)}"
 }
@@ -158,11 +167,12 @@ esac
 [[ -s "$input" ]] || die "Datei ist leer: $input"
 
 # JSON sicher bauen (Sonderzeichen, Umlaute, Zeilenumbrüche).
-# Asynchron: lange Texte würden sonst am Cloudflare-Timeout (HTTP 524) scheitern.
+# Asynchron, wo das Modell es kann: lange Texte scheitern sonst am CDN-Timeout (HTTP 524).
 payload=$(jq -n --rawfile text "$input" \
-  --arg model "$MODEL" --arg voice "$VOICE_ID" --arg fmt "$format" --arg lang "$LANGUAGE" \
+  --arg model "$MODEL" --arg voice "$VOICE_ID" --arg fmt "$format" --arg lang "$LANGUAGE" --arg async "$ASYNC" \
   '{model: $model, input: $text, voice_id: $voice, response_format: $fmt,
-    delivery_method: "url", async: true}
+    delivery_method: "url"}
+   + (if $async == "1" then {async: true} else {} end)
    + (if $lang != "" then {language: $lang} else {} end)')
 
 # Gemerkter Auftrag: gleicher Text + gleiche Einstellungen => kein neuer (bezahlter) Request
@@ -200,6 +210,9 @@ elif [[ -n "$credits_per_10k" ]]; then
 else
   echo "Hinweis: kein Preis für Modell '$MODEL' hinterlegt – Kosten unbekannt" >&2
 fi
+if [[ -z "$task_id" && "$ASYNC" != 1 && $chars -gt $SYNC_WARN_CHARS ]]; then
+  echo "Achtung: $chars Zeichen ohne async. Dauert es über ~100 s, bricht MOSS ab, berechnet es aber trotzdem." >&2
+fi
 # Bei interaktivem Aufruf nachfragen (überspringen mit YES=1)
 if [[ -z "$task_id" && -t 0 && "${YES:-0}" != 1 ]]; then
   read -r -p "Fortfahren? [j/N] " answer
@@ -212,11 +225,15 @@ if [[ -n "$task_id" ]]; then
   log "Fortsetzen von gemerktem Auftrag $task_id (kein neuer Request)"
 else
   log "Request-Payload (Text gekürzt): $(jq -c '.input |= (.[0:80] + "…")' <<< "$payload")"
-  echo "Sende an $MODEL (asynchron) ..." >&2
+  if [[ "$ASYNC" == 1 ]]; then
+    echo "Sende an $MODEL (asynchron) ..." >&2; post_max=60
+  else
+    echo "Sende an $MODEL (direkt, die Antwort kommt erst, wenn das Audio fertig ist) ..." >&2; post_max=180
+  fi
   # Neuer Versuch nur, wenn der TLS-Verbindungsaufbau nie fertig wurde:
   # dann wurde die Anfrage nicht gesendet, also auch nichts abgerechnet.
   for attempt in 1 2 3 4 5; do
-    api_call POST "/audio/speech" 60 "$payload"
+    api_call POST "/audio/speech" "$post_max" "$payload"
     [[ $CURL_RC -eq 0 ]] && break
     if [[ $TLS_DONE -eq 0 && $attempt -lt 5 ]]; then
       echo "  Verbindungsaufbau fehlgeschlagen (curl $CURL_RC), neuer Versuch in $((attempt * 5)) s ..." >&2
@@ -232,7 +249,7 @@ else
   url=$(jq -r '.url // empty' "$tmp" 2>/dev/null || true)
   [[ -n "$task_id" || -n "$url" ]] || die "Unerwartete Antwort: $(head -c 500 "$tmp")"
   log "Auftrag: id=${task_id:-?} url_sofort=${url:+ja}"
-  [[ -n "$task_id" ]] && echo "$payload_hash $task_id" > "$state_file"
+  [[ -n "$task_id" && -z "$url" ]] && echo "$payload_hash $task_id" > "$state_file"
 fi
 
 # Auf Fertigstellung warten (max. ~30 Minuten)
@@ -278,7 +295,7 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
   echo "  Download hängt/abgebrochen (curl $dl_rc) bei $(du -h "$tmp" | cut -f1) – Versuch $((attempt + 1)) in 3 s ..." >&2
   sleep 3
 done
-[[ $dl_rc -eq 0 ]] || die "Download nach 10 Versuchen fehlgeschlagen. Später einfach nochmal starten (keine neuen Kosten)."
+[[ $dl_rc -eq 0 ]] || die "Download nach 10 Versuchen fehlgeschlagen. Audio ist bezahlt, Datei manuell laden: $url"
 
 # Wir nehmen, was zurückkommt: Format am Dateiinhalt erkennen, nicht an der Anfrage
 magic=$(head -c 12 "$tmp" | od -An -tx1 | tr -d ' \n')
