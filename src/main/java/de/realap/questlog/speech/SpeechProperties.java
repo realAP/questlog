@@ -30,7 +30,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("questlog.speech")
 record SpeechProperties(
     @DefaultValue("") String apiKey,
-    @DefaultValue("https://api.mosi.cn/v1") URI apiBase,
+    @DefaultValue("https://api.moss.cn/v1") URI apiBase,
     @DefaultValue("moss-tts-2.0-pro-preview") String model,
     @DefaultValue("94aa4989-c7e9-5007-ae42-ab401823e6c9") String voiceId,
     @DefaultValue("data/audio") Path audioDir,

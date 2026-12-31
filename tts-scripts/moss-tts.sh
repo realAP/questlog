@@ -10,6 +10,7 @@
 # Überschreibbar per Umgebungsvariable, z.B.:
 #   VOICE_ID=... MODEL=moss-tts-2.0-flash-preview LANGUAGE=English ./moss-tts.sh text.txt
 #   ASYNC=0 ./moss-tts.sh text.txt        -> direkt statt asynchron (nur kurze Texte)
+#   CHUNK=1500 ./moss-tts.sh text.txt     -> in Stücken bis 1500 Zeichen sprechen (Schnitt nur am Absatz), eine MP3
 #   YES=1 ./moss-tts.sh text.txt          -> ohne Kosten-Rückfrage
 #   MP3=0 ./moss-tts.sh text.txt          -> WAV so lassen, wie die API sie liefert
 #   KEEP_WAV=1 ./moss-tts.sh text.txt     -> MP3 erzeugen, WAV zusätzlich behalten
@@ -38,9 +39,10 @@
 #    - Synchronous call for long text (~14k chars) takes >100 s -> CDN returns HTTP 524,
 #      BUT the request is still billed (credits lost, no task id to recover). => async where possible:
 #      async=true + delivery_method=url, then poll GET /v1/audio/tasks/{id}, then download url.
-#    - 2026-12-31: pro + async via the old host api.mosi.cn was accepted, then FAILED (error_code 14001).
-#      MOSS moved the API to api.moss.cn (docs/reference#api-address-migration). The pro model page
-#      still lists "Async task API: —"; if 14001 comes back, try ASYNC=0.
+#    - 2026-12-31: pro fails server-side with error_code 14001 ("inference request failed"), on both
+#      api.mosi.cn and api.moss.cn, async (206-1679 chars, also dated snapshot and
+#      text_normalization_mode=basic) AND synchronously (HTTP 502). Not caused by async or length;
+#      flash works. Non-streaming 2.0 input is now capped at 5000 characters (HTTP 400).
 #    - Async result ignored response_format=mp3 and returned WAV (48 kHz, stereo, 16 bit,
 #      ~11.5 MB/min). Docs: for async the task result's response_format is authoritative.
 #      => detect format from file magic bytes, then convert WAV -> MP3 (mono) with ffmpeg.
@@ -72,6 +74,7 @@ EUR_PER_CNY="${EUR_PER_CNY:-0.14}"   # Wechselkurs, bei Bedarf anpassen
 MP3_BITRATE="${MP3_BITRATE:-64k}"   # WAV wird danach in MP3 (Mono) umgewandelt; MP3=0 schaltet das ab
 KEEP_WAV="${KEEP_WAV:-0}"           # 1 = Original-WAV nach dem Umwandeln behalten
 ASYNC="${ASYNC:-1}"                 # 0 = direkt; bricht dann die Verbindung ab, ist der Auftrag bezahlt und weg
+CHUNK="${CHUNK:-0}"                 # >0: Text stückeln, gegen wandernde Stimme bei langen Texten; 0 = am Stück
 SYNC_WARN_CHARS=6000                # direkt: ab hier droht der CDN-Abbruch nach ~100 s (HTTP 524)
 LOG_FILE="${LOG_FILE:-$(cd "$(dirname "$0")" && pwd)/moss-tts.log}"
 # ----------------------------------------------------------------------------
@@ -185,6 +188,9 @@ if [[ -f "$state_file" ]]; then
   fi
 fi
 
+[[ "$CHUNK" =~ ^[0-9]+$ ]] || die "CHUNK muss eine Zahl sein"
+[[ $CHUNK -eq 0 ]] || task_id=""   # gestückelt merkt sich jedes Stück seinen eigenen Auftrag
+
 # ---- Kosten (Stand Preisliste platform.moss.cn/en/pricing; 20 Credits = 1 CNY) ----
 case "$MODEL" in
   moss-tts-2.0-flash-preview*|moss-tts-2.0-pro-preview*) credits_per_10k=4 ;;
@@ -214,6 +220,37 @@ fi
 if [[ -z "$task_id" && -t 0 && "${YES:-0}" != 1 ]]; then
   read -r -p "Fortfahren? [j/N] " answer
   [[ "$answer" =~ ^[jJyY]$ ]] || die "Abgebrochen durch Nutzer"
+fi
+
+# ---- Gestückelt: jedes Stück ist ein eigener Lauf dieses Skripts, danach wird zusammengefügt ----
+if [[ $CHUNK -gt 0 && $chars -gt $CHUNK ]]; then
+  command -v ffmpeg >/dev/null || die "Zum Zusammenfügen fehlt ffmpeg"
+  # Ordner hängt an Text + Einstellungen: nach einem Abbruch werden fertige Stücke nicht neu bezahlt
+  dir="$(dirname "$input")/.$(basename "$input").${payload_hash:0:12}-$CHUNK"
+  mkdir -p "$dir"
+  n=0; piece=""
+  flush() { [[ -z "$piece" ]] || { n=$((n + 1)); printf '%s' "$piece" > "$dir/$(printf '%03d' "$n").txt"; piece=""; }; }
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ [^[:space:]] ]] || continue
+    [[ -z "$piece" || $((${#piece} + ${#line} + 2)) -le $CHUNK ]] || flush
+    piece+="${piece:+$'\n\n'}$line"   # ein einzelner Absatz über CHUNK bleibt ganz
+  done < "$input"
+  flush
+  : > "$dir/liste.txt"
+  for ((i = 1; i <= n; i++)); do
+    part=$(printf '%03d' "$i")
+    echo "== Stück $i von $n ($(wc -m < "$dir/$part.txt") Zeichen)" >&2
+    [[ -s "$dir/$part.mp3" ]] || CHUNK=0 YES=1 MP3=1 "$0" "$dir/$part.txt" "$dir/$part.mp3" \
+      || die "Stück $i gescheitert. Nochmal starten: fertige Stücke werden nicht neu bezahlt."
+    [[ -s "$dir/$part.mp3" ]] || die "Stück $i ist keine MP3 geworden, siehe $dir"
+    echo "file '$part.mp3'" >> "$dir/liste.txt"
+  done
+  output="${output%.*}.mp3"
+  ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i "$dir/liste.txt" -c copy "$output" \
+    || die "Zusammenfügen fehlgeschlagen, die Stücke liegen in $dir"
+  log "Fertig: $output aus $n Stücken"
+  echo "Fertig: $output aus $n Stücken (Einzelteile: $dir)" >&2
+  exit 0
 fi
 
 url=""
