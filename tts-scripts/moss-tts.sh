@@ -9,7 +9,7 @@
 #
 # Überschreibbar per Umgebungsvariable, z.B.:
 #   VOICE_ID=... MODEL=moss-tts-2.0-flash-preview LANGUAGE=English ./moss-tts.sh text.txt
-#   ASYNC=1 ./moss-tts.sh text.txt        -> Pro doch asynchron (Standard: Pro direkt, Rest asynchron)
+#   ASYNC=0 ./moss-tts.sh text.txt        -> direkt statt asynchron (nur kurze Texte)
 #   YES=1 ./moss-tts.sh text.txt          -> ohne Kosten-Rückfrage
 #   MP3=0 ./moss-tts.sh text.txt          -> WAV so lassen, wie die API sie liefert
 #   KEEP_WAV=1 ./moss-tts.sh text.txt     -> MP3 erzeugen, WAV zusätzlich behalten
@@ -38,9 +38,9 @@
 #    - Synchronous call for long text (~14k chars) takes >100 s -> CDN returns HTTP 524,
 #      BUT the request is still billed (credits lost, no task id to recover). => async where possible:
 #      async=true + delivery_method=url, then poll GET /v1/audio/tasks/{id}, then download url.
-#    - Exception moss-tts-2.0-pro-preview: the model page lists "Async task API: —". Async worked on
-#      2026-12-19, but on 2026-12-31 the task was accepted and then FAILED (error_code 14001), while
-#      flash async succeeded with the same text. => pro runs synchronously; keep its texts short.
+#    - 2026-12-31: pro + async via the old host api.mosi.cn was accepted, then FAILED (error_code 14001).
+#      MOSS moved the API to api.moss.cn (docs/reference#api-address-migration). The pro model page
+#      still lists "Async task API: —"; if 14001 comes back, try ASYNC=0.
 #    - Async result ignored response_format=mp3 and returned WAV (48 kHz, stereo, 16 bit,
 #      ~11.5 MB/min). Docs: for async the task result's response_format is authoritative.
 #      => detect format from file magic bytes, then convert WAV -> MP3 (mono) with ffmpeg.
@@ -67,14 +67,11 @@ API_KEY="${MOSS_API_KEY:-HIER_DEIN_API_TOKEN}"
 MODEL="${MODEL:-moss-tts-2.0-pro-preview}"
 VOICE_ID="${VOICE_ID:-94aa4989-c7e9-5007-ae42-ab401823e6c9}"   # Beispiel-Stimme aus der Doku
 LANGUAGE="${LANGUAGE:-German}"   # für pro-preview empfohlen; z.B. German, English, Chinese
-API_BASE="https://api.mosi.cn/v1"
+API_BASE="${API_BASE:-https://api.moss.cn/v1}"   # neue Adresse laut Doku; alt: api.mosi.cn
 EUR_PER_CNY="${EUR_PER_CNY:-0.14}"   # Wechselkurs, bei Bedarf anpassen
 MP3_BITRATE="${MP3_BITRATE:-64k}"   # WAV wird danach in MP3 (Mono) umgewandelt; MP3=0 schaltet das ab
 KEEP_WAV="${KEEP_WAV:-0}"           # 1 = Original-WAV nach dem Umwandeln behalten
-case "$MODEL" in                    # Pro kann laut Modellseite kein async
-  moss-tts-2.0-pro-preview*) ASYNC="${ASYNC:-0}" ;;
-  *)                         ASYNC="${ASYNC:-1}" ;;
-esac
+ASYNC="${ASYNC:-1}"                 # 0 = direkt; bricht dann die Verbindung ab, ist der Auftrag bezahlt und weg
 SYNC_WARN_CHARS=6000                # direkt: ab hier droht der CDN-Abbruch nach ~100 s (HTTP 524)
 LOG_FILE="${LOG_FILE:-$(cd "$(dirname "$0")" && pwd)/moss-tts.log}"
 # ----------------------------------------------------------------------------
