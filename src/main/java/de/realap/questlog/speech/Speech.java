@@ -55,8 +55,8 @@ public class Speech {
   }
 
   /**
-   * Was MOSS für so viele Zeichen berechnet. Abgerechnet wird je Eingabezeichen, der Preis steht in
-   * den Einstellungen.
+   * Was der Anbieter für so viele Zeichen berechnet. Abgerechnet wird je Eingabezeichen, der Preis
+   * steht in den Einstellungen.
    *
    * @return Preis in Cent, aufgerundet auf Zehntel
    */
@@ -67,6 +67,16 @@ public class Speech {
         .divide(BigDecimal.valueOf(10_000), 4, RoundingMode.HALF_UP)
         .multiply(BigDecimal.valueOf(100))
         .setScale(1, RoundingMode.HALF_UP);
+  }
+
+  /**
+   * Derselbe Preis zum Anzeigen, etwa {@code 3,4 ct}. Ein gratis Modell sagt das auch so, damit vor
+   * dem Antippen klar ist, dass nichts berechnet wird.
+   */
+  public String priceText(long characters) {
+    return properties.free()
+        ? "gratis"
+        : price(characters).toPlainString().replace('.', ',') + "\u00a0ct";
   }
 
   /** Was bisher insgesamt vorgelesen wurde, in berechneten Zeichen. */

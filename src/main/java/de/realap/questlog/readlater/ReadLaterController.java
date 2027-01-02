@@ -1,7 +1,6 @@
 package de.realap.questlog.readlater;
 
 import java.time.Clock;
-import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,37 +14,37 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 class ReadLaterController {
 
-  static final String VIEW = "readlater/index";
-  private static final String PANEL = "panel";
+  static final String VIEW = ListModel.VIEW;
+  private static final String PANEL = ListModel.PANEL;
 
   private final ReadingList list;
   private final TagCatalog catalog;
+  private final Chats chats;
+  private final ListModel pages;
   private final Listening listening;
   private final Clock clock;
 
-  ReadLaterController(ReadingList list, TagCatalog catalog, Listening listening, Clock clock) {
+  ReadLaterController(
+      ReadingList list,
+      TagCatalog catalog,
+      Chats chats,
+      ListModel pages,
+      Listening listening,
+      Clock clock) {
     this.list = list;
     this.catalog = catalog;
+    this.chats = chats;
+    this.pages = pages;
     this.listening = listening;
     this.clock = clock;
   }
-
-  /**
-   * Ein Tag im Filter-Sheet.
-   *
-   * @param name Name
-   * @param count Einträge in der aktuellen Ansicht
-   * @param active ob gerade danach gefiltert wird
-   * @param href setzt den Filter, oder hebt ihn auf, wenn er aktiv ist
-   */
-  record TagLink(String name, int count, boolean active, String href) {}
 
   @GetMapping(ReadLaterRoutes.LIST)
   String open(
       @RequestParam(name = "q", required = false) String query,
       @RequestParam(required = false) String tag,
       Model model) {
-    return page(Place.from(query, tag, null), model);
+    return pages.fill(Place.from(query, tag, null), model);
   }
 
   /** Die beiden Nebenablagen: lange Liegengebliebenes und Abgehaktes. */
@@ -55,7 +54,7 @@ class ReadLaterController {
       @RequestParam(name = "q", required = false) String query,
       @RequestParam(required = false) String tag,
       Model model) {
-    return page(Place.from(query, tag, shelf), model);
+    return pages.fill(Place.from(query, tag, shelf), model);
   }
 
   @GetMapping(ReadLaterRoutes.LIST + "/{itemId:\\d+}")
@@ -69,8 +68,9 @@ class ReadLaterController {
     var item = ItemView.from(entry, clock, ReadLaterRoutes.item(itemId));
     model.addAttribute("selected", item);
     model.addAttribute("voice", listening.voice(entry));
+    model.addAttribute("itemTalks", chats.count(itemId));
     model.addAttribute(PANEL, "detail");
-    return page(Place.from(query, tag, shelf), model);
+    return pages.fill(Place.from(query, tag, shelf), model);
   }
 
   /** Der herausgezogene Artikeltext zum Lesen, so wie er vorgelesen wird. */
@@ -83,55 +83,20 @@ class ReadLaterController {
     model.addAttribute("selected", ItemView.from(entry, clock, ReadLaterRoutes.item(itemId)));
     model.addAttribute("article", ArticleView.from(entry));
     model.addAttribute(PANEL, "text");
-    return page(Place.from(null, null, null), model);
+    return pages.fill(Place.from(null, null, null), model);
   }
 
   /** Alles, was selten gebraucht wird: Archiv, Tags, Verbrauch, Mappe, Teilen. */
   @GetMapping(ReadLaterRoutes.MORE)
   String more(Model model) {
     model.addAttribute(PANEL, "more");
-    return page(Place.from(null, null, null), model);
+    return pages.fill(Place.from(null, null, null), model);
   }
 
   @GetMapping(ReadLaterRoutes.TAGS)
   String tagPage(@RequestParam(required = false) String tag, Model model) {
     model.addAttribute(PANEL, "tags");
     model.addAttribute("usage", catalog.usage());
-    return page(Place.from(null, tag, null), model);
-  }
-
-  private String page(Place place, Model model) {
-    var view = list.show(new ReadingList.Request(place.query(), place.tag(), place.shelf()));
-    Place active = place.withTag(view.activeTag());
-    model.addAttribute("place", active);
-    List<ItemView> rows =
-        view.items().stream()
-            .map(item -> ItemView.from(item, clock, active.itemUrl(item.getId())))
-            .toList();
-    model.addAttribute("rows", rows);
-    model.addAttribute("tagLinks", view.tags().stream().map(t -> link(active, t)).toList());
-    model.addAttribute("openList", active.open());
-    model.addAttribute("shelfTitle", active.title());
-    model.addAttribute("shelfPath", active.path());
-    model.addAttribute("inShelf", active.shelfParam());
-    model.addAttribute("listUrl", active.listUrl());
-    model.addAttribute("clearTagUrl", active.withTag(null).listUrl());
-    model.addAttribute("tagsUrl", active.tagsUrl());
-    model.addAttribute("archiveCount", view.archiveCount());
-    model.addAttribute("readCount", view.readCount());
-    model.addAttribute("countText", ListTexts.count(active, view));
-    model.addAttribute("emptyText", ListTexts.empty(active));
-    model.addAttribute("tagNames", catalog.names());
-    model.addAttribute("searching", active.query() != null);
-    if (!model.containsAttribute(PANEL)) {
-      model.addAttribute(PANEL, "empty");
-    }
-    return VIEW;
-  }
-
-  private static TagLink link(Place place, ReadingList.TagCount count) {
-    boolean chosen = count.name().equals(place.tag());
-    String href = place.withTag(chosen ? null : count.name()).listUrl();
-    return new TagLink(count.name(), count.count(), chosen, href);
+    return pages.fill(Place.from(null, tag, null), model);
   }
 }

@@ -24,6 +24,9 @@ class SpeechJob {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long jobId;
 
+  /** Felder auf null zu setzen ist hier Absicht: „gibt es nicht mehr“ steht so in der Spalte. */
+  private static final String NULLED = "PMD.NullAssignment";
+
   /** SHA-256 über Modell, Stimme, Sprache und Text: gleicher Auftrag, gleicher Fingerabdruck. */
   private String fingerprint;
 
@@ -41,6 +44,9 @@ class SpeechJob {
 
   /** Welches Stück des Textes als Nächstes an MOSS geht; 0, solange der Text am Stück passt. */
   private int partIndex;
+
+  /** Wie oft das laufende Stück schon bei MOSS gescheitert ist; ein fertiges Stück setzt zurück. */
+  private int attempts;
 
   private String error;
   private Instant nextAttemptAt;
@@ -111,7 +117,7 @@ class SpeechJob {
     move(next, when, now);
   }
 
-  @SuppressWarnings("PMD.NullAssignment") // Fertig heißt: kein Fehler mehr.
+  @SuppressWarnings(NULLED) // Fertig heißt: kein Fehler mehr.
   void ready(String file, Integer billed, Instant now) {
     this.audioFile = file;
     this.billedCharacters = add(billed);
@@ -123,9 +129,10 @@ class SpeechJob {
    * Ein Stück ist geladen, das nächste kann abgeschickt werden. Die abgerechneten Zeichen zählen
    * sich auf, die Auftragsnummer gilt nur fürs erledigte Stück.
    */
-  @SuppressWarnings("PMD.NullAssignment") // Das nächste Stück hat noch keine Nummer.
+  @SuppressWarnings(NULLED) // Das nächste Stück hat noch keine Nummer.
   void partDone(Integer billed, Instant now) {
     this.partIndex++;
+    this.attempts = 0;
     this.billedCharacters = add(billed);
     this.taskId = null;
     move(JobStatus.QUEUED, now, now);
@@ -138,17 +145,34 @@ class SpeechJob {
     return billedCharacters == null ? billed : billedCharacters + billed;
   }
 
+  int getAttempts() {
+    return attempts;
+  }
+
+  /**
+   * MOSS hat das Stück selbst für gescheitert erklärt. Noch einmal abschicken, aber nur dieses
+   * Stück: Was schon geladen und bezahlt ist, bleibt stehen.
+   */
+  @SuppressWarnings(NULLED) // Der nächste Anlauf bekommt eine neue Nummer.
+  void taskFailed(String reason, Instant when, Instant now) {
+    this.attempts++;
+    this.taskId = null;
+    this.error = reason;
+    move(JobStatus.QUEUED, when, now);
+  }
+
   void stop(JobStatus end, String reason, Instant now) {
     this.error = reason;
     move(end, now, now);
   }
 
   /** Nach einem Fehler noch einmal von vorn, mit neuem (bezahltem) Auftrag. */
-  @SuppressWarnings("PMD.NullAssignment") // Neu anfangen: alte Nummer und alter Fehler weg.
+  @SuppressWarnings(NULLED) // Neu anfangen: alte Nummer und alter Fehler weg.
   void requeue(Instant now) {
     this.taskId = null;
     this.error = null;
     this.partIndex = 0;
+    this.attempts = 0;
     this.billedCharacters = null;
     move(JobStatus.QUEUED, now, now);
   }

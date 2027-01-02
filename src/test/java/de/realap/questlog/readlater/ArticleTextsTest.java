@@ -29,6 +29,8 @@ class ArticleTextsTest {
   private static final String EXTRACT = "/extract";
   private static final String CLEAN = "/clean";
   private static final String SUMMARIZE = "/summarize";
+  private static final String CHAT = "/chat";
+  private static final String BROKEN = "{\"error\":\"kaputt\"}";
   private static final String ABO = "https://zeitung.dev/abo";
   private static final String RAW = "Menü Start\nErster Absatz.\n\nWerbung\nZweiter Absatz.";
   private static StubServer container;
@@ -39,6 +41,7 @@ class ArticleTextsTest {
   @Autowired private ReadLaterItemRepository items;
   @Autowired private ReadLaterTestData data;
   @Autowired private Prompts prompts;
+  @Autowired private Chats chats;
 
   @DynamicPropertySource
   static void kiContainer(DynamicPropertyRegistry registry) throws IOException {
@@ -59,8 +62,55 @@ class ArticleTextsTest {
     prompts.reset();
   }
 
+  /** Wartet, bis die Antwort aus dem Hintergrund da ist – oder feststeht, dass keine kommt. */
+  @SuppressWarnings("PMD.DoNotUseThreads") // Der Hintergrund braucht Zeit; abwarten ist der Test.
+  private List<ChatMessage> settled(long itemId) throws InterruptedException {
+    for (int tries = 0; tries < 100; tries++) {
+      List<ChatMessage> talk = chats.history(itemId);
+      if (talk.size() == 2 && !talk.get(1).isWaiting()) {
+        return talk;
+      }
+      Thread.sleep(50);
+    }
+    throw new AssertionError("Die Antwort blieb aus");
+  }
+
   private long save(String url) {
     return links.save(url, "Titel", List.of()).item().getId();
+  }
+
+  @Test
+  void theQuestionGoesToTheContainerWithArticleAndHistory() throws InterruptedException {
+    container.answer(CHAT, 200, JSON, "{\"text\":\"Darum geht es.\",\"cost\":0.01}");
+    long itemId = save("https://blog.dev/reden");
+    ReadLaterItem item = items.findById(itemId).orElseThrow();
+    item.storeText(TextStatus.COMPLETE, "Postgres kann Warteschlangen.", "de", null, 3);
+    items.save(item);
+
+    chats.answerLater(itemId, chats.ask(itemId, "Lohnt sich das?"));
+
+    List<ChatMessage> talk = settled(itemId);
+    assertThat(talk.get(0).getText()).isEqualTo("Lohnt sich das?");
+    assertThat(talk.get(1).getText()).isEqualTo("Darum geht es.");
+    assertThat(container.bodies().getLast())
+        .contains("Postgres kann Warteschlangen.")
+        .contains("Lohnt sich das?");
+    assertThat(items.findById(itemId).orElseThrow().getKiCostMicros()).isEqualTo(10_000);
+  }
+
+  @Test
+  void anAnswerThatNeverComesLeavesTheQuestionStanding() throws InterruptedException {
+    container.answer(CHAT, 502, JSON, BROKEN);
+    long itemId = save("https://blog.dev/stumm");
+
+    chats.answerLater(itemId, chats.ask(itemId, "Und nun?"));
+
+    List<ChatMessage> talk = settled(itemId);
+    assertThat(talk.get(0).getText()).isEqualTo("Und nun?");
+    assertThat(talk.get(1).isFailed()).isTrue();
+
+    chats.clear(itemId);
+    assertThat(chats.history(itemId)).isEmpty();
   }
 
   @Test
@@ -103,7 +153,7 @@ class ArticleTextsTest {
 
   @Test
   void givesUpAfterThreeFailures() {
-    container.answer(EXTRACT, 502, JSON, "{\"error\":\"kaputt\"}");
+    container.answer(EXTRACT, 502, JSON, BROKEN);
     long itemId = save("https://blog.dev/kaputt");
 
     texts.next();
@@ -146,7 +196,7 @@ class ArticleTextsTest {
   /** Der Knopf „Nochmal versuchen“: aufgegeben heißt nicht endgültig. */
   @Test
   void retryingFetchesTheTextAgain() {
-    container.answer(EXTRACT, 502, JSON, "{\"error\":\"kaputt\"}");
+    container.answer(EXTRACT, 502, JSON, BROKEN);
     long itemId = save("https://blog.dev/nochmal");
     for (int i = 0; i < 3; i++) {
       texts.next();
@@ -300,7 +350,7 @@ class ArticleTextsTest {
   @Test
   void stopsSummarizingAfterTooManyFailures() {
     container.answer(EXTRACT, 200, JSON, "{\"status\":\"ok\",\"text\":\"Irgendein Text.\"}");
-    container.answer(SUMMARIZE, 500, JSON, "{\"error\":\"kaputt\"}");
+    container.answer(SUMMARIZE, 500, JSON, BROKEN);
     long itemId = save("https://blog.dev/kaputt");
     texts.next();
 

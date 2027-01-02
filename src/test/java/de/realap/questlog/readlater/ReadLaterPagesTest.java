@@ -33,6 +33,9 @@ class ReadLaterPagesTest {
   private static final String LIST = "/read-later";
   private static final String READ = "/gelesen";
   private static final String PROMPT = LIST + "/prompt";
+  private static final String TALKS = LIST + "/gespraeche";
+  private static final String TALK = "/reden";
+  private static final String META = LIST + TALK;
 
   @Autowired private MockMvc mvc;
   @Autowired private SavedLinks links;
@@ -50,6 +53,58 @@ class ReadLaterPagesTest {
             .item()
             .getId();
     item = LIST + "/" + itemId;
+  }
+
+  @Test
+  void theQuestionLandsInTheTalkAndTheOverviewFindsItAgain() throws Exception {
+    mvc.perform(get(TALKS))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Öffne einen und tippe auf")));
+
+    mvc.perform(post(item + TALK).param("frage", "Lohnt sich das?").with(csrf()))
+        .andExpect(redirectedUrl(item + TALK));
+
+    mvc.perform(get(item + TALK))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Lohnt sich das?")))
+        .andExpect(content().string(containsString("rl-bub rl-mine")));
+
+    // Auf dem Handy führt nur die Übersicht zurück in ein altes Gespräch.
+    mvc.perform(get(TALKS))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Queue zurück nach Postgres")))
+        // Was im Vorschautext steht, hängt davon ab, wie weit der Hintergrund ist –
+        // geprüft wird, dass das Gespräch überhaupt wiederzufinden ist.
+        .andExpect(content().string(containsString("1 Gespräch")))
+        .andExpect(content().string(containsString(item + TALK)));
+
+    mvc.perform(post(item + TALK + "/loeschen").with(csrf())).andExpect(redirectedUrl(item));
+    // Der Titel steht links weiter in der Liste – die Übersicht selbst ist wieder leer.
+    mvc.perform(get(TALKS))
+        .andExpect(content().string(containsString("Zu einzelnen Artikeln ist noch nichts")));
+  }
+
+  @Test
+  void theMetaTalkKnowsTheWholeCollectionAndStandsOnItsOwn() throws Exception {
+    mvc.perform(get(TALKS))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Über alles reden")));
+
+    mvc.perform(get(META))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Was hängt zusammen?")))
+        .andExpect(content().string(containsString("1 Artikel, davon 0 gelesen")));
+
+    mvc.perform(post(META).param("frage", "Was wiederholt sich?").with(csrf()))
+        .andExpect(redirectedUrl(META));
+    mvc.perform(get(META)).andExpect(content().string(containsString("Was wiederholt sich?")));
+
+    // Es hängt an keinem Artikel: Die Übersicht der Artikelgespräche bleibt leer.
+    mvc.perform(get(TALKS))
+        .andExpect(content().string(containsString("Zu einzelnen Artikeln ist noch nichts")));
+
+    mvc.perform(post(META + "/loeschen").with(csrf())).andExpect(redirectedUrl(TALKS));
+    mvc.perform(get(META)).andExpect(content().string(containsString("Noch nichts gefragt")));
   }
 
   @Test

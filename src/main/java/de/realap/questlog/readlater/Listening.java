@@ -90,13 +90,16 @@ class Listening {
     return state(all.getFirst(), choice);
   }
 
-  /** Was das Vorlesen dieses Artikels kosten wird; MOSS rechnet je Eingabezeichen ab. */
+  /**
+   * Was das Vorlesen dieses Artikels kosten wird. Abgerechnet wird je Eingabezeichen; steht es vor
+   * dem Antippen in der Kachel, weiß man vorher, worauf man sich einlässt.
+   */
   private String price(ReadLaterItem item) {
     String text = item.getArticleText();
     if (text == null || text.isBlank()) {
       return "";
     }
-    return speech.price(text.length()).toPlainString().replace('.', ',') + "\u00a0ct";
+    return speech.priceText(text.length());
   }
 
   /** Die fertige Audiodatei einer Fassung. */

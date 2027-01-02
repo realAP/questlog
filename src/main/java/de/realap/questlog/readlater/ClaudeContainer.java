@@ -2,6 +2,7 @@ package de.realap.questlog.readlater;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,7 @@ import org.springframework.web.client.RestClientException;
  * (#91) und Zusammenfassen gehen über denselben Container.
  */
 @Component
-class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summarizer {
+class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summarizer, ChatPartner {
 
   private static final Duration CONNECT = Duration.ofSeconds(5);
 
@@ -63,6 +64,9 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
    * @param cost was der Durchlauf gekostet hat
    */
   record Shortened(String text, String version, Double cost) {}
+
+  /** Was der Container auf eine Frage antwortet. */
+  record Replied(String text, Double cost) {}
 
   /**
    * Geputzter Rohtext.
@@ -145,6 +149,42 @@ class ClaudeContainer implements ArticleSource, Translator, TextCleaner, Summari
     return prompt == null || prompt.isBlank()
         ? Map.of(TEXT, text)
         : Map.of(TEXT, text, "prompt", prompt);
+  }
+
+  @Override
+  public ChatPartner.Answer answer(String context, List<ChatPartner.Turn> conversation) {
+    Replied answer;
+    try {
+      answer =
+          client
+              .post()
+              .uri("/chat")
+              .body(Map.of("context", context, "messages", conversation))
+              .retrieve()
+              .body(Replied.class);
+    } catch (ResourceAccessException | HttpServerErrorException.ServiceUnavailable e) {
+      throw new Unavailable(OFFLINE, e);
+    } catch (RestClientException e) {
+      throw new ChatPartner.Failed("Keine Antwort", e);
+    }
+    if (answer == null || answer.text() == null || answer.text().isBlank()) {
+      throw new ChatPartner.Failed("Leere Antwort", null);
+    }
+    return new ChatPartner.Answer(answer.text().strip(), dollars(answer.cost()));
+  }
+
+  /** Wonach der Container gerade sucht. */
+  record Live(String query) {}
+
+  @Override
+  public String searching() {
+    try {
+      Live live = client.get().uri("/chat/live").retrieve().body(Live.class);
+      return live == null || live.query() == null || live.query().isBlank() ? null : live.query();
+    } catch (RestClientException e) {
+      // Nur Beiwerk: Wenn der Container schweigt, steht im Gespräch eben weiter „denkt nach“.
+      return null;
+    }
   }
 
   /** Die Prompt-Fassung des Containers, zum Anzeigen. */

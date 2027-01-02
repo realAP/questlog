@@ -85,7 +85,7 @@ record ItemView(
         && !HackerNews.isThread(item.getOpenUrl());
   }
 
-  private static String hostOf(String url) {
+  static String hostOf(String url) {
     String host = URI.create(url).getHost();
     return host == null ? url : host;
   }

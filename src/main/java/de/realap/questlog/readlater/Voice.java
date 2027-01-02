@@ -20,7 +20,8 @@ import java.util.List;
  * @param poll ob die Seite nachfragen soll, weil sich gleich etwas ändert
  * @param seconds Länge des Audios, sobald bekannt
  * @param position wo man beim Hören stand, in Sekunden
- * @param price was das Erzeugen kosten wird, etwa „3,4 ct“; leer, wenn es nichts mehr kostet
+ * @param price was das Erzeugen kosten wird, etwa „3,4 ct“ oder „gratis“; leer, wenn es nichts mehr
+ *     kostet
  * @param versions welche Fassungen es gibt und welche gerade gilt
  */
 record Voice(
@@ -135,7 +136,8 @@ record Voice(
 
   private static String line(State state, Integer seconds, int position, String price) {
     if (state == State.NEW && !price.isEmpty()) {
-      return state.line + " · etwa " + price;
+      // „etwa“ nur bei einem echten Betrag: geschätzt wird der Preis, nicht das Gratis-Sein.
+      return state.line + ("gratis".equals(price) ? " · " : " · etwa ") + price;
     }
     if (state != State.READY || seconds == null) {
       return state.line;
