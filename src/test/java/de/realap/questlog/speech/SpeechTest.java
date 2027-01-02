@@ -38,6 +38,10 @@ class SpeechTest {
   static void moss(DynamicPropertyRegistry registry) throws IOException {
     stub = MossStub.start();
     Path audio = Files.createTempDirectory("audio");
+    // Die Wege durch MOSS sind hier gemeint; OpenRouter prüft MossClientTest.
+    registry.add("questlog.speech.provider", () -> "moss");
+    registry.add("questlog.speech.voice-id", () -> "stimme");
+    registry.add("questlog.speech.price-per10k", () -> "0.024");
     registry.add("questlog.speech.api-key", () -> "test");
     registry.add("questlog.speech.api-base", () -> stub.url("/v1"));
     registry.add("questlog.speech.audio-dir", audio::toString);

@@ -27,13 +27,11 @@ for c in curl jq ffmpeg; do command -v "$c" >/dev/null || die "$c fehlt"; done
 # Qwen rechnet nach Tokens ab, grob 3,2 je Mio. Zeichen. Preise vom 02.01.2027, Stand selbst prüfen:
 #   curl -s https://openrouter.ai/api/v1/models?output_modalities=speech | jq '.data[]|{id,pricing}'
 PRESETS="
-voxtral    |mistralai/voxtral-mini-tts-3-1  |voice_481                        |13 |Heidi, läuft erprobt
-chatterbox |resembleai/chatterbox-multilingual|default                        |1  |23 Sprachen, eine Stimme
-fish-free  |fish-audio/s3-pro:free          |                                 |0  |gratis, Deutsch ungewiss
-fish-drama |fish-audio/drama-3              |                                 |10 |keine feste dt. Stimme
-mai        |microsoft/mai-voice-2.1-flash   |de-DE-Harper:MAI-Voice-2.1-Flash |15 |4 echte dt. Stimmen
-inworld    |inworld/inworld-tts-2-flash     |Heidi                            |15 |499 Stimmen
-qwen       |qwen/qwen-audio-3.1-tts-flash   |qwen-audio-3.1-tts-flash-lerche_de|3.2|lieferte schon mal nichts
+fish-free  |fish-audio/s3-pro:free          |                                 |0  |gut und gratis, in der App
+fish-drama |fish-audio/drama-3              |                                 |10 |gut
+mai        |microsoft/mai-voice-2.1-flash   |de-DE-Harper:MAI-Voice-2.1-Flash |15 |gut, 4 dt. Stimmen
+voxtral    |mistralai/voxtral-mini-tts-3-1  |voice_481                        |13 |Heidi, naja
+qwen       |qwen/qwen-audio-3.1-tts-flash   |qwen-audio-3.1-tts-flash-lerche_de|3.2|nicht so gut
 "
 feld() { awk -F'|' -v n="$1" -v f="$2" '$1 ~ "^"n" *$" {gsub(/^ +| +$/,"",$f); print $f}' <<< "$PRESETS"; }
 namen() { awk -F'|' 'NF>1 {gsub(/ /,"",$1); print $1}' <<< "$PRESETS"; }

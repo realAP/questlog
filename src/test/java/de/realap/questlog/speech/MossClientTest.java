@@ -15,9 +15,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Der MOSS-Client gegen einen Stub, der sich so unzuverlässig benimmt wie das echte CDN. */
+/** Der TTS-Client gegen einen Stub, der sich so unzuverlässig benimmt wie das echte MOSS-CDN. */
+// Jeder Weg durch die API braucht seinen eigenen Test, beide Anbieter auch.
+@SuppressWarnings("PMD.TooManyMethods")
 class MossClientTest {
 
+  private static final String BASE = "/v1";
   private static final String SPEECH = "/v1/audio/speech";
   private static final String TASK = "/v1/audio/tasks/t1";
   private static final String TEXT = "Text";
@@ -27,11 +30,16 @@ class MossClientTest {
   private MossClient client;
 
   static SpeechProperties properties(URI base, Path audio) {
+    return properties("moss", base, audio, "stimme");
+  }
+
+  static SpeechProperties properties(String provider, URI base, Path audio, String voice) {
     return new SpeechProperties(
+        provider,
         "geheim",
         base,
         "moss-tts-2.0-pro-preview",
-        "stimme",
+        voice,
         audio,
         "64k",
         new java.math.BigDecimal("0.024"),
@@ -49,7 +57,7 @@ class MossClientTest {
   void start() throws IOException {
     stub = MossStub.start();
     client =
-        new MossClient(properties(URI.create(stub.url("/v1")), dir), JsonMapper.builder().build());
+        new MossClient(properties(URI.create(stub.url(BASE)), dir), JsonMapper.builder().build());
   }
 
   @AfterEach
@@ -75,6 +83,49 @@ class MossClientTest {
   }
 
   @Test
+  void speaksOpenRoutersDialect() throws InterruptedException {
+    var openrouter =
+        new MossClient(
+            properties("openrouter", URI.create(stub.url(BASE)), dir, ""),
+            JsonMapper.builder().build());
+    stub.answer("/v1/audio/speech/jobs", json(202, "{\"id\":\"j1\",\"status\":\"pending\"}"));
+    stub.answer(
+        "/v1/audio/speech/jobs/j1",
+        json(
+            200,
+            "{\"status\":\"completed\",\"url\":\"https://cdn.example/a.mp3\","
+                + "\"usage\":{\"input_characters\":42}}"));
+
+    MossClient.Task sent = openrouter.submit("Hallo Welt", Language.GERMAN);
+    MossClient.Task done = openrouter.task("j1");
+
+    assertThat(sent.number()).isEqualTo("j1");
+    // Ohne Stimme bleibt das Feld weg, sonst lehnt OpenRouter das Modell ab.
+    assertThat(stub.requests().getFirst().body())
+        .contains("\"model\":\"moss-tts-2.0-pro-preview\"")
+        .contains("\"response_format\":\"mp3\"")
+        .doesNotContain("voice")
+        .doesNotContain("async");
+    assertThat(done.succeeded()).isTrue();
+    assertThat(done.failed()).isFalse();
+    assertThat(done.url()).isEqualTo("https://cdn.example/a.mp3");
+    assertThat(done.billedCharacters()).isEqualTo(42);
+  }
+
+  @Test
+  void namesTheVoiceForOpenRouterWhenThereIsOne() throws InterruptedException {
+    var openrouter =
+        new MossClient(
+            properties("openrouter", URI.create(stub.url(BASE)), dir, "voice_481"),
+            JsonMapper.builder().build());
+    stub.answer("/v1/audio/speech/jobs", json(202, "{\"id\":\"j2\"}"));
+
+    openrouter.submit(TEXT, Language.GERMAN);
+
+    assertThat(stub.requests().getFirst().body()).contains("\"voice\":\"voice_481\"");
+  }
+
+  @Test
   void neverResendsWhenTheConnectionBreaksAfterSending() {
     stub.answer(SPEECH, hangUp());
 
@@ -89,7 +140,7 @@ class MossClientTest {
   void retriesOnlyWhileNoConnectionComesUp() throws IOException {
     String closed;
     try (MossStub gone = MossStub.start()) {
-      closed = gone.url("/v1");
+      closed = gone.url(BASE);
     }
     var nowhere = new MossClient(properties(URI.create(closed), dir), JsonMapper.builder().build());
 

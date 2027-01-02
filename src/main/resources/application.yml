@@ -44,12 +44,22 @@ questlog:
     # KI-Container (Prototyp): zieht den Artikeltext heraus. Leer heißt: aus.
     url: ${QUESTLOG_KI_URL:}
   speech:
-    # Schlüssel für die MOSS-TTS-API (Vorlesen). Leer heißt: Vorlesen ist aus, Aufträge warten.
-    api-key: ${QUESTLOG_MOSS_API_KEY:}
-      # Was 10.000 Eingabezeichen kosten, in Euro: MOSS rechnet CNY 0,20 ab.
-    price-per10k: ${QUESTLOG_MOSS_PREIS:0.024}
-      # MOSS nimmt rund 10.000 Zeichen je Anfrage. Längere Artikel gehen stückweise hin.
-    max-characters: ${QUESTLOG_MOSS_MAX_ZEICHEN:8000}
+    # Anbieter fürs Vorlesen: openrouter oder moss. Beide sprechen fast dieselbe API.
+    provider: ${QUESTLOG_TTS_ANBIETER:openrouter}
+    # Schlüssel des Anbieters. Leer heißt: Vorlesen ist aus, Aufträge warten.
+    api-key: ${OPENROUTER_API_KEY:${QUESTLOG_MOSS_API_KEY:}}
+    api-base: ${QUESTLOG_TTS_URL:https://openrouter.ai/api/v1}
+    # fish-audio/s3-pro:free kostet nichts. Andere Modelle und Preise zeigt
+    # tts-scripts/openrouter-tts.sh liste; für MOSS: moss-tts-2.0-pro-preview.
+    model: ${QUESTLOG_TTS_MODELL:fish-audio/s3-pro:free}
+    # Stimme; leer heißt, das Modell nimmt seine eigene. MOSS braucht immer eine.
+    voice-id: ${QUESTLOG_TTS_STIMME:}
+    # Was 10.000 Eingabezeichen kosten, in Euro. 0 heißt gratis, so steht es auch in der App.
+    # Voxtral 3.1 wären 0.011, MOSS 0.024.
+    price-per10k: ${QUESTLOG_TTS_PREIS:0}
+    # So viele Zeichen gehen in einem Auftrag hin, längere Artikel stückweise. Kurze Stücke
+    # halten den Grundton stabiler und kosten bei einem Fehlschlag weniger.
+    max-characters: ${QUESTLOG_TTS_MAX_ZEICHEN:1500}
     audio-dir: ${QUESTLOG_AUDIO_DIR:data/audio}
 
 management:

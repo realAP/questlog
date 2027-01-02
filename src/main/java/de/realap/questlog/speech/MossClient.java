@@ -21,8 +21,12 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Spricht mit der MOSS-TTS-API: Auftrag abschicken und Stand abfragen. Das Laden der fertigen Datei
+ * Spricht mit der TTS-API: Auftrag abschicken und Stand abfragen. Das Laden der fertigen Datei
  * macht {@link AudioDownload}.
+ *
+ * <p>Zwei Anbieter, fast dieselbe API (siehe {@code tts-scripts/openrouter-tts.sh}). Es
+ * unterscheiden sich nur die Pfade, der Name des Stimmen-Feldes und die Wörter für „fertig“ und
+ * „gescheitert“. OpenRouter hält ein fertiges Audio 24 Stunden bereit, MOSS nur kurz.
  *
  * <p>Die API liegt hinter einem Alibaba-CDN, das jede zweite bis zehnte Verbindung hängen lässt
  * oder abbricht. Deshalb gilt (gemessen mit {@code tts-scripts/moss-tts.sh}, Dezember 2026):
@@ -64,7 +68,8 @@ class MossClient {
    *
    * @param mainNumber Auftragsnummer ({@code id})
    * @param altNumber dieselbe Nummer als {@code task_id}
-   * @param status PENDING, PROCESSING, SUCCESS oder FAILED
+   * @param status bei MOSS PENDING, PROCESSING, SUCCESS oder FAILED; bei OpenRouter pending,
+   *     processing, completed oder failed
    * @param url Download-Adresse, sobald fertig; nur kurz gültig
    * @param usage abgerechnete Menge
    * @param retryAfter Sekunden bis zur nächsten sinnvollen Abfrage
@@ -85,11 +90,14 @@ class MossClient {
     }
 
     boolean succeeded() {
-      return "SUCCESS".equals(status) || status == null && url != null;
+      // MOSS schreibt SUCCESS, OpenRouter completed.
+      return "SUCCESS".equals(status)
+          || "completed".equals(status)
+          || status == null && url != null;
     }
 
     boolean failed() {
-      return "FAILED".equals(status);
+      return "FAILED".equals(status) || "failed".equals(status);
     }
 
     /**
@@ -98,7 +106,7 @@ class MossClient {
      */
     String reason() {
       if (body == null || body.isBlank()) {
-        return "MOSS meldet FAILED, ohne Begründung";
+        return "Der Anbieter meldet FAILED, ohne Begründung";
       }
       String kurz = body.strip().replaceAll("\\s+", " ");
       return kurz.length() <= REASON_MAX ? kurz : kurz.substring(0, REASON_MAX) + " …";
@@ -146,35 +154,21 @@ class MossClient {
    * @return die Antwort mit Auftragsnummer
    */
   Task submit(String text, Language language) throws InterruptedException {
-    Map<String, Object> payload =
-        Map.of(
-            "model",
-            properties.model(),
-            "input",
-            text,
-            "voice_id",
-            properties.voiceId(),
-            "response_format",
-            "mp3",
-            "delivery_method",
-            "url",
-            "async",
-            true,
-            "language",
-            language.mossName());
     HttpRequest request =
-        api("/audio/speech")
+        api(properties.openrouter() ? "/audio/speech/jobs" : "/audio/speech")
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(payload)))
+            .POST(
+                HttpRequest.BodyPublishers.ofByteArray(
+                    json.writeValueAsBytes(payload(text, language))))
             .build();
     for (int attempt = 1; ; attempt++) {
       try {
         return accepted(client.send(request, HttpResponse.BodyHandlers.ofByteArray()));
       } catch (ConnectException | HttpConnectTimeoutException | SSLHandshakeException e) {
         if (attempt >= properties.sendAttempts()) {
-          throw new MossException(MossException.Kind.RETRY, "Keine Verbindung zu MOSS", e);
+          throw new MossException(MossException.Kind.RETRY, "Keine Verbindung zur TTS-API", e);
         }
-        LOG.info("Keine Verbindung zu MOSS, Auftrag nicht gesendet");
+        LOG.info("Keine Verbindung zur TTS-API, Auftrag nicht gesendet");
         TimeUnit.MILLISECONDS.sleep(properties.pause().toMillis() * attempt);
       } catch (IOException e) {
         throw new MossException(
@@ -183,6 +177,38 @@ class MossClient {
             e);
       }
     }
+  }
+
+  /** Der Auftrag selbst. OpenRouter kennt kein async-Feld, dort ist dieser Pfad immer asynchron. */
+  private Map<String, Object> payload(String text, Language language) {
+    if (properties.openrouter()) {
+      return properties.voiceId().isBlank()
+          ? Map.of("model", properties.model(), "input", text, "response_format", "mp3")
+          : Map.of(
+              "model",
+              properties.model(),
+              "input",
+              text,
+              "response_format",
+              "mp3",
+              "voice",
+              properties.voiceId());
+    }
+    return Map.of(
+        "model",
+        properties.model(),
+        "input",
+        text,
+        "voice_id",
+        properties.voiceId(),
+        "response_format",
+        "mp3",
+        "delivery_method",
+        "url",
+        "async",
+        true,
+        "language",
+        language.mossName());
   }
 
   private Task accepted(HttpResponse<byte[]> response) {
@@ -205,7 +231,11 @@ class MossClient {
     try {
       response =
           client.send(
-              api("/audio/tasks/" + taskNumber).GET().build(),
+              api(properties.openrouter()
+                      ? "/audio/speech/jobs/" + taskNumber
+                      : "/audio/tasks/" + taskNumber)
+                  .GET()
+                  .build(),
               HttpResponse.BodyHandlers.ofByteArray());
     } catch (IOException e) {
       throw new MossException(
