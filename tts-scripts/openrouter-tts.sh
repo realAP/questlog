@@ -2,11 +2,13 @@
 # Text-Datei -> MP3 über OpenRouter (ein Schlüssel, viele Stimmen-Modelle).
 # Doku: https://openrouter.ai/docs/guides/overview/multimodal/tts  (Abschnitt "Async Speech Jobs")
 #
-#   ./openrouter-tts.sh qwen    text.txt [ausgabe.mp3]     Qwen-Audio-3.1 Flash, Stimme Lerche
-#   ./openrouter-tts.sh voxtral text.txt [ausgabe.mp3]     Voxtral Mini TTS 3.1, Stimme Heidi
+#   ./openrouter-tts.sh voxtral text.txt [ausgabe.mp3]     ein Modell, siehe Liste unten
+#   ./openrouter-tts.sh all text.txt                       alle Modelle zum Vergleichen
+#   ./openrouter-tts.sh liste                              Modelle, Stimmen und Preise zeigen
 #   VOICE=... PREIS=15 ./openrouter-tts.sh fish-audio/s3-pro text.txt    jedes andere Modell
 #
 #   CHUNK=1500  Zeichen je Stück, Schnitt nur am Absatz      YES=1  ohne Kosten-Rückfrage
+#   NUR="voxtral chatterbox"  schränkt "all" ein
 #
 # Jedes Stück ist ein Async-Auftrag. Seine Nummer wird sofort gespeichert, das Audio liegt 24 h bei
 # OpenRouter. Nach einem Abbruch denselben Befehl noch einmal starten: Fertige Stücke bleiben,
@@ -17,17 +19,59 @@ CHUNK="${CHUNK:-1500}"
 die() { echo "Fehler: $*" >&2; exit 1; }
 
 for c in curl jq ffmpeg; do command -v "$c" >/dev/null || die "$c fehlt"; done
-[[ $# -ge 2 && -s "$2" ]] || die "Nutzung: $0 qwen|voxtral|<modell-id> <textdatei> [ausgabe.mp3]"
-[[ -n "${OPENROUTER_API_KEY:-}" ]] || die "OPENROUTER_API_KEY ist nicht gesetzt"
+[[ "${1:-}" == liste ]] || [[ $# -ge 2 && -s "$2" ]] || die "Nutzung: $0 all|liste|<name>|<modell-id> <textdatei> [ausgabe.mp3]"
+[[ -n "${OPENROUTER_API_KEY:-}" || "${1:-}" == liste ]] || die "OPENROUTER_API_KEY ist nicht gesetzt"
 [[ "$CHUNK" =~ ^[1-9][0-9]*$ ]] || die "CHUNK muss eine Zahl über 0 sein"
 
-# PREIS: US-Dollar je 1 Mio. Zeichen, nur für die Schätzung. Qwen rechnet nach Tokens ab, grob 3,2.
-case "$1" in
-  qwen)    model=qwen/qwen-audio-3.1-tts-flash; voice=qwen-audio-3.1-tts-flash-lerche_de; price=3.2 ;;
-  voxtral) model=mistralai/voxtral-mini-tts-3-1; voice=voice_481; price=13 ;;
-  */*)     model="$1"; voice=""; price="" ;;
-  *)       die "Unbekanntes Modell: $1" ;;
-esac
+# Name, Modell, Stimme, PREIS (US-Dollar je 1 Mio. Zeichen, nur für die Schätzung), Bemerkung.
+# Qwen rechnet nach Tokens ab, grob 3,2 je Mio. Zeichen. Preise vom 02.01.2027, Stand selbst prüfen:
+#   curl -s https://openrouter.ai/api/v1/models?output_modalities=speech | jq '.data[]|{id,pricing}'
+PRESETS="
+voxtral    |mistralai/voxtral-mini-tts-3-1  |voice_481                        |13 |Heidi, läuft erprobt
+chatterbox |resembleai/chatterbox-multilingual|default                        |1  |23 Sprachen, eine Stimme
+fish-free  |fish-audio/s3-pro:free          |                                 |0  |gratis, Deutsch ungewiss
+fish-drama |fish-audio/drama-3              |                                 |10 |keine feste dt. Stimme
+mai        |microsoft/mai-voice-2.1-flash   |de-DE-Harper:MAI-Voice-2.1-Flash |15 |4 echte dt. Stimmen
+inworld    |inworld/inworld-tts-2-flash     |Heidi                            |15 |499 Stimmen
+qwen       |qwen/qwen-audio-3.1-tts-flash   |qwen-audio-3.1-tts-flash-lerche_de|3.2|lieferte schon mal nichts
+"
+feld() { awk -F'|' -v n="$1" -v f="$2" '$1 ~ "^"n" *$" {gsub(/^ +| +$/,"",$f); print $f}' <<< "$PRESETS"; }
+namen() { awk -F'|' 'NF>1 {gsub(/ /,"",$1); print $1}' <<< "$PRESETS"; }
+
+if [[ "$1" == liste ]]; then
+  awk -F'|' 'NF>1 {printf "%-11s %-34s %-33s %4s $/Mio.  %s\n",$1,$2,$3,$4,$5}' <<< "$PRESETS"
+  exit 0
+fi
+
+# "all": jedes Modell einzeln, damit ein Ausfall die anderen nicht mitreißt.
+if [[ "$1" == all ]]; then
+  zeichen=$(wc -m < "$2"); liste="${NUR:-$(namen)}"; summe=0
+  echo "Vergleich mit $(basename "$2"), $zeichen Zeichen:" >&2
+  for name in $liste; do
+    pr=$(feld "$name" 4); [[ -n "$pr" ]] || die "Unbekanntes Modell: $name"
+    summe=$(awk -v s="$summe" -v c="$zeichen" -v p="$pr" 'BEGIN{print s + c*p/1000000}')
+    printf '  %-11s %-34s %s\n' "$name" "$(feld "$name" 2)" "$(awk -v c="$zeichen" -v p="$pr" 'BEGIN{printf "%.2f US-Cent", c*p/10000}')" >&2
+  done
+  echo "Zusammen grob $(awk -v s="$summe" 'BEGIN{printf "%.2f", s*100}') US-Cent. Schon erzeugte Stücke kosten nichts mehr." >&2
+  if [[ "${YES:-0}" != 1 ]]; then
+    read -r -p "Alle erzeugen? [j/N] " answer
+    [[ "$answer" =~ ^[jJyY]$ ]] || die "Abgebrochen"
+  fi
+  fehler=0
+  for name in $liste; do
+    echo "=== $name" >&2
+    YES=1 "$0" "$name" "$2" || { echo "$name ist gescheitert, weiter mit dem nächsten." >&2; fehler=1; }
+  done
+  echo "Fertig. Zum Anhören: ${2%.*}-*.mp3" >&2
+  exit $fehler
+fi
+
+if [[ "$1" == */* ]]; then
+  model="$1"; voice=""; price=""
+else
+  model=$(feld "$1" 2); [[ -n "$model" ]] || die "Unbekanntes Modell: $1 (siehe $0 liste)"
+  voice=$(feld "$1" 3); price=$(feld "$1" 4)
+fi
 voice="${VOICE:-$voice}"; price="${PREIS:-$price}"
 input="$2"; output="${3:-${input%.*}-${1##*/}.mp3}"
 
